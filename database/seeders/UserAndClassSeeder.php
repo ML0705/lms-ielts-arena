@@ -2,6 +2,7 @@
 
 namespace Database\Seeders;
 
+use App\Services\IeltsScoreService;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -110,6 +111,62 @@ class UserAndClassSeeder extends Seeder
                 'role_id' => 4, // Student
                 'qualification_id' => null,
                 'created_at' => now(), 'updated_at' => now()
+            ],
+            [
+                'id' => 5,
+                'name' => 'Nguyễn Thị Học Viên B',
+                'gender' => 'Nữ',
+                'dob' => '2004-03-12',
+                'phone' => '0977777778',
+                'avatar' => null,
+                'email' => 'hocvienb@gmail.com',
+                'password' => Hash::make('12345678'),
+                'status' => 'active',
+                'role_id' => 4, // Student
+                'qualification_id' => null,
+                'created_at' => now(), 'updated_at' => now()
+            ],
+            [
+                'id' => 6,
+                'name' => 'Lê Văn Học Viên C',
+                'gender' => 'Nam',
+                'dob' => '2003-07-18',
+                'phone' => '0977777779',
+                'avatar' => null,
+                'email' => 'hocvienc@gmail.com',
+                'password' => Hash::make('12345678'),
+                'status' => 'active',
+                'role_id' => 4, // Student
+                'qualification_id' => null,
+                'created_at' => now(), 'updated_at' => now()
+            ],
+            [
+                'id' => 7,
+                'name' => 'Phạm Thị Học Viên D',
+                'gender' => 'Nữ',
+                'dob' => '2004-11-05',
+                'phone' => '0977777780',
+                'avatar' => null,
+                'email' => 'hocviend@gmail.com',
+                'password' => Hash::make('12345678'),
+                'status' => 'active',
+                'role_id' => 4, // Student
+                'qualification_id' => null,
+                'created_at' => now(), 'updated_at' => now()
+            ],
+            [
+                'id' => 8,
+                'name' => 'Hoàng Văn Học Viên E',
+                'gender' => 'Nam',
+                'dob' => '2005-02-22',
+                'phone' => '0977777781',
+                'avatar' => null,
+                'email' => 'hocviene@gmail.com',
+                'password' => Hash::make('12345678'),
+                'status' => 'active',
+                'role_id' => 4, // Student
+                'qualification_id' => null,
+                'created_at' => now(), 'updated_at' => now()
             ]
         ]);
 
@@ -141,11 +198,50 @@ class UserAndClassSeeder extends Seeder
             'created_at' => now(), 'updated_at' => now()
         ]);
 
-        // Gán Giảng viên (2), Trợ lý (3) và Học viên (4) vào lớp (1)
+        // Gán Giảng viên (2), Trợ lý (3) và Học viên (4-8) vào lớp (1)
         DB::table('class_user')->insert([
-            ['course_class_id' => 1, 'user_id' => 2, 'status' => null, 'created_at' => now(), 'updated_at' => now()],
-            ['course_class_id' => 1, 'user_id' => 3, 'status' => null, 'created_at' => now(), 'updated_at' => now()],
-            ['course_class_id' => 1, 'user_id' => 4, 'status' => 'Đang học', 'created_at' => now(), 'updated_at' => now()],
+            [
+                'course_class_id' => 1, 'user_id' => 2,
+                'status' => null, 'reserved_at' => null, 'resumed_at' => null,
+                're_l' => null, 're_r' => null, 're_w' => null, 're_s' => null, 're_overall' => null,
+                'created_at' => now(), 'updated_at' => now(),
+            ],
+            [
+                'course_class_id' => 1, 'user_id' => 3,
+                'status' => null, 'reserved_at' => null, 'resumed_at' => null,
+                're_l' => null, 're_r' => null, 're_w' => null, 're_s' => null, 're_overall' => null,
+                'created_at' => now(), 'updated_at' => now(),
+            ],
+            [
+                'course_class_id' => 1, 'user_id' => 4,
+                'status' => 'Đang học', 'reserved_at' => null, 'resumed_at' => null,
+                're_l' => null, 're_r' => null, 're_w' => null, 're_s' => null, 're_overall' => null,
+                'created_at' => now(), 'updated_at' => now(),
+            ],
+            [
+                'course_class_id' => 1, 'user_id' => 5,
+                'status' => 'Bảo lưu', 'reserved_at' => Carbon::now()->subDays(10)->toDateString(), 'resumed_at' => null,
+                're_l' => null, 're_r' => null, 're_w' => null, 're_s' => null, 're_overall' => null,
+                'created_at' => now(), 'updated_at' => now(),
+            ],
+            [
+                'course_class_id' => 1, 'user_id' => 6,
+                'status' => 'Tiếp tục học', 'reserved_at' => Carbon::now()->subDays(20)->toDateString(), 'resumed_at' => Carbon::now()->subDays(5)->toDateString(),
+                're_l' => 6.5, 're_r' => 6.5, 're_w' => 6.5, 're_s' => 6.5, 're_overall' => 6.5,
+                'created_at' => now(), 'updated_at' => now(),
+            ],
+            [
+                'course_class_id' => 1, 'user_id' => 7,
+                'status' => 'Hủy', 'reserved_at' => Carbon::now()->subDays(30)->toDateString(), 'resumed_at' => null,
+                're_l' => 5.0, 're_r' => 5.0, 're_w' => 5.0, 're_s' => 5.0, 're_overall' => 5.0,
+                'created_at' => now(), 'updated_at' => now(),
+            ],
+            [
+                'course_class_id' => 1, 'user_id' => 8,
+                'status' => 'Đang học', 'reserved_at' => null, 'resumed_at' => null,
+                're_l' => null, 're_r' => null, 're_w' => null, 're_s' => null, 're_overall' => null,
+                'created_at' => now(), 'updated_at' => now(),
+            ],
         ]);
 
         // ==========================================
@@ -250,6 +346,7 @@ class UserAndClassSeeder extends Seeder
             ['id' => 1, 'option_letter' => 'A', 'option_content' => 'Deforestation.', 'is_correct' => false, 'question_id' => 1, 'created_at' => now(), 'updated_at' => now()],
             ['id' => 2, 'option_letter' => 'B', 'option_content' => 'Excessive CO2 emissions.', 'is_correct' => true, 'question_id' => 1, 'created_at' => now(), 'updated_at' => now()],
             ['id' => 3, 'option_letter' => 'C', 'option_content' => 'Solar cycles.', 'is_correct' => false, 'question_id' => 1, 'created_at' => now(), 'updated_at' => now()],
+            ['id' => 4, 'option_letter' => 'D', 'option_content' => 'Ocean currents.', 'is_correct' => false, 'question_id' => 1, 'created_at' => now(), 'updated_at' => now()],
         ]);
 
         // Câu 2: Listening (Điền từ)
@@ -357,19 +454,23 @@ class UserAndClassSeeder extends Seeder
         // ==========================================
         // 15. SEED BẢNG KẾT QUẢ TỔNG HỢP (LEARNING_RESULTS)
         // ==========================================
+        $gkScores = [6.5, 6.5, 6.5, 6.5];
         DB::table('learning_results')->insert([
             'id' => 1,
             'user_id' => 4,
             'course_class_id' => 1,
-            
-            // ĐỔI THÀNH CÁC CỘT CÓ TRONG MIGRATION CỦA BẠN
-            'midterm_grade' => 7.00,  // Điểm giữa khóa
-            'final_grade' => 8.00,    // Điểm cuối khóa (nullable, có thể truyền hoặc bỏ qua)
-            'approved_date' => now()->toDateString(), 
-            'approval_status' => 'Đã duyệt', 
-            
-            'created_at' => now(), 
-            'updated_at' => now()
+            'gk_listening' => $gkScores[0],
+            'gk_reading' => $gkScores[1],
+            'gk_writing' => $gkScores[2],
+            'gk_speaking' => $gkScores[3],
+            'midterm_grade' => IeltsScoreService::calculateOverall($gkScores), // Điểm overall giữa khóa theo làm tròn IELTS
+            'ck_listening' => null,
+            'ck_reading' => null,
+            'ck_writing' => null,
+            'ck_speaking' => null,
+            'final_grade' => null,
+            'created_at' => now(),
+            'updated_at' => now(),
         ]);
     }
 }
