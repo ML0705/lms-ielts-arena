@@ -1,65 +1,53 @@
-@extends('layouts.admin')
+@extends('layouts.app')
 
 @section('title', 'Cập nhật khóa học')
 
-@section('admin_content')
-<div class="mb-4 container-fluid" style="max-width: 750px;">
-    <a href="{{ route('admin.courses.index') }}" class="text-decoration-none text-secondary fw-medium">
-        <i class="bi bi-arrow-left"></i> Quay lại danh sách khóa học
-    </a>
-</div>
+@section('content')
+<div class="max-w-3xl mx-auto space-y-6">
+    <div>
+        <x-button :href="route('admin.courses.index')" variant="outline" size="sm">
+            ← Quay lại danh sách khóa học
+        </x-button>
+    </div>
 
-<div class="card shadow-sm border-0 mx-auto mb-5" style="max-width: 750px; border-radius: 8px;">
-    <div class="card-body p-5">
-        <h4 class="text-center fw-bold mb-5" style="color: #990000; letter-spacing: 0.5px;">CẬP NHẬT THÔNG TIN KHÓA HỌC</h4>
-
-        <form action="{{ route('admin.courses.update', $course->id) }}" method="POST">
+    <x-card title="CẬP NHẬT THÔNG TIN KHÓA HỌC">
+        <form action="{{ route('admin.courses.update', $course->id) }}" method="POST" class="space-y-5">
             @csrf
-            @method('PUT') {{-- Bắt buộc phải có để Laravel hiểu đây là request cập nhật dữ liệu --}}
-            
-            <div class="row g-4">
-                {{-- Tên khóa học --}}
-                <div class="col-md-12">
-                    <label class="form-label fw-semibold text-secondary">Tên khóa học <span class="text-danger">*</span></label>
-                    <input type="text" class="form-control @error('name') is-invalid @enderror" name="name" 
-                           style="height: 44px;" value="{{ old('name', $course->name) }}">
-                    @error('name') <div class="invalid-feedback">{{ $message }}</div> @enderror
-                </div>
+            @method('PUT')
 
-                {{-- Thời lượng khóa học --}}
-                <div class="col-md-6">
-                    <label class="form-label fw-semibold text-secondary">Thời lượng khóa học</label>
-                    <input type="text" class="form-control @error('duration') is-invalid @enderror" name="duration" 
-                           style="height: 44px;" value="{{ old('duration', $course->duration) }}">
-                    @error('duration') <div class="invalid-feedback">{{ $message }}</div> @enderror
-                </div>
+            <x-form-input
+                name="name"
+                label="Tên khóa học"
+                :value="$course->name"
+                :required="true"
+            />
 
-                {{-- Chuẩn đầu ra --}}
-                <div class="col-md-6">
-                    <label class="form-label fw-semibold text-secondary">Chuẩn đầu ra (Cam kết)</label>
-                    <input type="text" class="form-control @error('output_target') is-invalid @enderror" name="output_target" 
-                           style="height: 44px;" value="{{ old('output_target', $course->output_target) }}">
-                    @error('output_target') <div class="invalid-feedback">{{ $message }}</div> @enderror
-                </div>
-
-                {{-- Mô tả tóm tắt khóa học --}}
-                <div class="col-md-12">
-                    <label class="form-label fw-semibold text-secondary">Mô tả tóm tắt</label>
-                    <textarea class="form-control @error('description') is-invalid @enderror" name="description" rows="4">{{ old('description', $course->description) }}</textarea>
-                    @error('description') <div class="invalid-feedback">{{ $message }}</div> @enderror
-                </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <x-form-input
+                    name="duration"
+                    label="Thời lượng khóa học"
+                    :value="$course->duration"
+                />
+                <x-form-input
+                    name="output_target"
+                    label="Chuẩn đầu ra (Cam kết)"
+                    :value="$course->output_target"
+                />
             </div>
 
-            {{-- Cụm nút gửi biểu mẫu --}}
-            <div class="text-center mt-5">
-                <button type="submit" class="btn text-white fw-bold px-5 shadow-sm" style="background-color: #990000; height: 46px; border-radius: 4px;">
-                    CẬP NHẬT KHÓA HỌC
-                </button>
-                <a href="{{ route('admin.courses.index') }}" class="btn btn-light border fw-semibold ms-2 px-4" style="height: 46px; line-height: 32px; border-radius: 4px;">
-                    Hủy bỏ
-                </a>
+            <x-form-input
+                name="description"
+                type="textarea"
+                label="Mô tả tóm tắt"
+                rows="4"
+                :value="$course->description"
+            />
+
+            <div class="flex justify-center gap-3 pt-4 border-t border-slate-100">
+                <x-button type="submit" variant="primary" size="lg">Cập nhật khóa học</x-button>
+                <x-button :href="route('admin.courses.index')" variant="outline" size="lg">Hủy bỏ</x-button>
             </div>
         </form>
-    </div>
+    </x-card>
 </div>
 @endsection

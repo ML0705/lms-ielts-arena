@@ -31,7 +31,7 @@ class AppServiceProvider extends ServiceProvider
 
         Gate::policy(Material::class, MaterialPolicy::class);
 
-        View::composer('layouts.sidebar', function ($view) {
+        View::composer(['layouts.app', 'layouts.sidebar'], function ($view) {
             $view->with(
                 'unreadNotificationCount',
                 Auth::check() ? Auth::user()->unreadNotifications()->count() : 0

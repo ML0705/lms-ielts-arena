@@ -1,101 +1,83 @@
-@extends('layouts.classroom')
+@extends('layouts.app')
 
 @section('title', 'Chi tiết bài tập đã giao')
 
-@section('classroom_content')
-<div class="container py-4">
-    <div class="mb-4 d-flex justify-content-between align-items-center">
-        <a href="{{ route('teacher.assignments.index') }}" class="text-decoration-none text-secondary fw-medium">
-            <i class="bi bi-arrow-left"></i> Quay lại danh sách lớp
-        </a>
-        <span class="badge {{ $assignment->is_visible ? 'bg-success' : 'bg-secondary' }} px-3 py-2">
+@section('content')
+<div class="max-w-5xl mx-auto space-y-6">
+    <div class="flex flex-wrap items-center justify-between gap-3">
+        <x-button :href="route('teacher.assignments.index')" variant="outline" size="sm">
+            ← Quay lại danh sách lớp
+        </x-button>
+        <x-badge :variant="$assignment->is_visible ? 'success' : 'secondary'">
             Trạng thái: {{ $assignment->is_visible ? 'Đang mở hiển thị' : 'Đang ẩn với học sinh' }}
-        </span>
+        </x-badge>
     </div>
 
-    {{-- Cấu hình phân phối của Bài tập tại Lớp học này --}}
-    <div class="card shadow-sm border-0 mb-4" style="border-radius: 8px;">
-        <div class="card-body p-4 bg-white" style="border-left: 5px solid #990000; border-radius: 8px;">
-            <div class="row align-items-center">
-                <div class="col-md-8">
-                    <small class="text-muted text-uppercase fw-bold">Chi tiết bài kiểm tra được giao</small>
-                    <h4 class="fw-bold text-dark mt-1 mb-2">{{ $assignment->exam->title ?? $assignment->title }}</h4>
-                    <p class="text-muted m-0 fs-7">
-                        Hình thức: <strong class="text-primary">{{ method_exists($assignment, 'typeLabel') ? $assignment->typeLabel() : (($assignment->exam ?? null) ? $assignment->exam->typeLabel() : 'Trắc nghiệm') }}</strong> &nbsp;|&nbsp; 
-                        Lớp học nhận bài: <strong class="text-dark">{{ $assignment->courseClass->class_name }}</strong> &nbsp;|&nbsp;
-                        Số bài học viên đã nộp: <strong class="text-danger">{{ $assignment->submissions_count ?? 0 }} bài</strong>
-                    </p>
-                </div>
-                <div class="col-md-4 text-md-end mt-3 mt-md-0">
-                    <span class="d-block text-muted small fw-medium">Hạn cuối nộp bài:</span>
-                    <span class="fw-bold text-danger fs-5">{{ $assignment->due_time ? $assignment->due_time->format('d/m/Y H:i') : 'Không giới hạn' }}</span>
-                </div>
+    <x-card :accent="true">
+        <div class="flex flex-wrap items-center justify-between gap-4">
+            <div>
+                <div class="text-xs font-bold uppercase text-slate-500">Chi tiết bài kiểm tra được giao</div>
+                <h2 class="text-xl font-bold text-slate-800 mt-1">{{ $assignment->exam->title ?? $assignment->title }}</h2>
+                <p class="text-xs text-slate-500 mt-1">
+                    Hình thức: <strong class="text-sky-700">{{ method_exists($assignment, 'typeLabel') ? $assignment->typeLabel() : (($assignment->exam ?? null) ? $assignment->exam->typeLabel() : 'Trắc nghiệm') }}</strong>
+                    | Lớp học nhận bài: <strong class="text-slate-800">{{ $assignment->courseClass->class_name }}</strong>
+                    | Số bài học viên đã nộp: <strong class="text-red-600">{{ $assignment->submissions_count ?? 0 }} bài</strong>
+                </p>
             </div>
-            
-            {{-- Nếu đề thi gốc trong ngân hàng đề có chứa file tài liệu đính kèm --}}
-            @if(($assignment->exam->file_path ?? $assignment->file_path))
-            <div class="mt-3 pt-3 border-top">
-                <a href="{{ route('teacher.exams.download', $assignment->exam_id) }}" class="btn btn-sm btn-outline-danger fw-bold">
-                    <i class="bi bi-download"></i> Tải đề bài / File nghe đính kèm từ Ngân hàng đề
-                </a>
+            <div class="text-right">
+                <div class="text-xs text-slate-500 font-medium">Hạn cuối nộp bài:</div>
+                <div class="text-lg font-bold text-red-600">{{ $assignment->due_time ? $assignment->due_time->format('d/m/Y H:i') : 'Không giới hạn' }}</div>
             </div>
-            @endif
         </div>
-    </div>
 
-    {{-- HIỂN THỊ NỘI DUNG CHI TIẾT ĐỀ THI LẤY TỪ NGÂN HÀNG ĐỀ --}}
+        @if(($assignment->exam->file_path ?? $assignment->file_path))
+            <div class="mt-4 pt-4 border-t border-slate-100">
+                <x-button :href="route('teacher.exams.download', [$assignment->exam_id ?? $assignment->id, 'de'])" variant="outline-primary" size="xs">
+                    Tải đề bài / File nghe đính kèm từ Ngân hàng đề
+                </x-button>
+            </div>
+        @endif
+    </x-card>
+
     @if(($assignment->exam ?? $assignment)->isEssay())
-        {{-- Khối tự luận (IELTS Writing / Speaking) --}}
-        <div class="card shadow-sm border-0">
-            <div class="card-header bg-light fw-bold py-3 text-dark">
-                <i class="bi bi-file-earmark-text-fill text-danger me-2"></i>NỘI DUNG ĐỀ BÀI TỰ LUẬN
+        <x-card title="NỘI DUNG ĐỀ BÀI TỰ LUẬN">
+            <div class="p-4 bg-slate-50 rounded-lg text-sm text-slate-800 whitespace-pre-line leading-relaxed">
+                {{ $assignment->exam->content ?? $assignment->content }}
             </div>
-            <div class="card-body p-4">
-                <div class="p-3 bg-light rounded text-dark" style="white-space: pre-line; line-height: 1.6;">
-                    {{ $assignment->exam->content ?? $assignment->content }}
-                </div>
-            </div>
-        </div>
+        </x-card>
     @else
-        {{-- Khối trắc nghiệm (IELTS Listening / Reading / Grammar Quiz) --}}
-        <div class="d-flex justify-content-between align-items-center mb-3">
-            <h5 class="fw-bold m-0 text-dark">
-                <i class="bi bi-list-ol text-danger me-2"></i>DANH SÁCH CÂU HỎI TRONG ĐỀ THI ĐÃ GIAO ({{ ($assignment->exam->questions ?? $assignment->questions)->count() }} câu)
-            </h5>
-            <a href="{{ route('teacher.exams.export', $assignment->exam_id) }}" class="btn btn-sm btn-success fw-bold">
-                <i class="bi bi-file-earmark-spreadsheet"></i> Xuất File câu hỏi (.CSV)
-            </a>
+        <div class="flex flex-wrap items-center justify-between gap-3">
+            <h3 class="text-base font-bold text-slate-800">
+                DANH SÁCH CÂU HỎI TRONG ĐỀ THI ĐÃ GIAO ({{ ($assignment->exam->questions ?? $assignment->questions)->count() }} câu)
+            </h3>
+            <x-button :href="route('teacher.exams.export', $assignment->exam_id)" variant="success" size="xs">
+                Xuất File câu hỏi (.CSV)
+            </x-button>
         </div>
 
-        {{-- Duyệt mảng câu hỏi từ quan hệ dữ liệu Ngân hàng đề gốc --}}
-        @forelse(($assignment->exam->questions ?? $assignment->questions) as $index => $question)
-        <div class="card shadow-sm border-0 mb-3" style="border-radius: 6px;">
-            <div class="card-body p-4">
-                <div class="d-flex justify-content-between align-items-start mb-3">
-                    <span class="fw-bold text-dark">Câu {{ $index + 1 }}: {{ $question->question_text }}</span>
-                    <span class="badge bg-light text-secondary border fw-medium px-2 py-1 fs-7">Trắc nghiệm</span>
-                </div>
-                <div class="row g-2">
-                    <div class="col-md-6 py-2 px-3 rounded border {{ $question->correct_option === 'A' ? 'border-success bg-success-subtle text-success fw-bold' : 'bg-light text-dark' }}">
-                        <span class="me-2 fw-bold">A.</span> {{ $question->option_a }} {!! $question->correct_option === 'A' ? '<i class="bi bi-check-lg text-success ms-2"></i>' : '' !!}
+        <div class="space-y-4">
+            @forelse(($assignment->exam->questions ?? $assignment->questions) as $index => $question)
+                <x-card>
+                    <div class="flex items-start justify-between gap-3 mb-3">
+                        <span class="font-bold text-slate-800">Câu {{ $index + 1 }}: {{ $question->question_text }}</span>
+                        <x-badge variant="secondary">Trắc nghiệm</x-badge>
                     </div>
-                    <div class="col-md-6 py-2 px-3 rounded border {{ $question->correct_option === 'B' ? 'border-success bg-success-subtle text-success fw-bold' : 'bg-light text-dark' }}">
-                        <span class="me-2 fw-bold">B.</span> {{ $question->option_b }} {!! $question->correct_option === 'B' ? '<i class="bi bi-check-lg text-success ms-2"></i>' : '' !!}
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-2 text-sm">
+                        @foreach(['A' => 'option_a', 'B' => 'option_b', 'C' => 'option_c', 'D' => 'option_d'] as $letter => $field)
+                            <div class="px-3 py-2 rounded-lg border {{ $question->correct_option === $letter ? 'border-emerald-400 bg-emerald-50 text-emerald-800 font-bold' : 'bg-slate-50 border-slate-200 text-slate-700' }}">
+                                <span class="font-bold mr-1.5">{{ $letter }}.</span> {{ $question->$field }}
+                            </div>
+                        @endforeach
                     </div>
-                    <div class="col-md-6 py-2 px-3 rounded border {{ $question->correct_option === 'C' ? 'border-success bg-success-subtle text-success fw-bold' : 'bg-light text-dark' }}">
-                        <span class="me-2 fw-bold">C.</span> {{ $question->option_c }} {!! $question->correct_option === 'C' ? '<i class="bi bi-check-lg text-success ms-2"></i>' : '' !!}
+                </x-card>
+            @empty
+                <x-card>
+                    <div class="py-8 text-center text-sm text-slate-500">
+                        Bài kiểm tra trắc nghiệm này chưa có câu hỏi nào trong cơ sở dữ liệu gốc.
                     </div>
-                    <div class="col-md-6 py-2 px-3 rounded border {{ $question->correct_option === 'D' ? 'border-success bg-success-subtle text-success fw-bold' : 'bg-light text-dark' }}">
-                        <span class="me-2 fw-bold">D.</span> {{ $question->option_d }} {!! $question->correct_option === 'D' ? '<i class="bi bi-check-lg text-success ms-2"></i>' : '' !!}
-                    </div>
-                </div>
-            </div>
+                </x-card>
+            @endforelse
         </div>
-        @empty
-        <div class="p-5 text-center bg-white rounded border text-muted fw-medium">
-            Bài kiểm tra trắc nghiệm này chưa có câu hỏi nào trong cơ sở dữ liệu gốc.
-        </div>
-        @endforelse
     @endif
 </div>
 @endsection

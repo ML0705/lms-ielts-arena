@@ -1,137 +1,102 @@
-@extends('layouts.student_classroom')
+@extends('layouts.app')
 
 @section('title', 'Không gian bài tập')
 
-@section('class_content')
-<div class="container-fluid p-0">
-    
-    {{-- Khối 1: THÔNG TIN PHÍA TRÊN & NÚT QUAY LẠI --}}
-    <div class="d-flex justify-content-between align-items-center mb-3">
-        <a href="{{ route('student.classes.show', $class->id) }}" class="btn btn-sm btn-light border fw-semibold text-secondary">
-            <i class="bi bi-arrow-left me-1"></i> Quay lại danh sách bài tập
-        </a>
-        <span class="fs-7 text-muted">Workspace học viên</span>
+@section('content')
+<div class="space-y-6">
+    <div class="flex flex-wrap items-center justify-between gap-3">
+        <x-button :href="route('student.classes.show', $class->id)" variant="outline" size="sm">
+            ← Quay lại danh sách bài tập
+        </x-button>
+        <span class="text-xs text-slate-500 font-medium">Workspace học viên</span>
     </div>
 
-    <div class="card shadow-sm border-0 mb-4">
-        <div class="card-body p-4 bg-white rounded" style="border-left: 5px solid #990000;">
-            <div class="row g-3">
-                <div class="col-md-7">
-                    <small class="text-uppercase text-muted fw-bold d-block mb-1" style="letter-spacing: 0.5px;">Tên bài tập / Đề thi</small>
-                    <h4 class="fw-bold text-dark mb-2">{{ $distribution->assignment->title }}</h4>
-                    <p class="text-muted mb-0 fs-7">
-                        Học viên thực hiện: <strong class="text-dark">{{ Auth::user()->name }}</strong>
-                    </p>
-                </div>
-                <div class="col-md-5 border-start-md ps-md-4">
-                    <ul class="list-unstyled mb-0 fs-7 text-secondary">
-                        <li class="mb-1">
-                            Thời gian làm bài: 
-                            <strong class="text-dark">{{ $distribution->duration_minutes ? $distribution->duration_minutes . ' phút' : 'Không giới hạn' }}</strong>
-                        </li>
-                        <li class="mb-1">
-                            Thời gian mở: 
-                            <strong class="text-dark">{{ $distribution->open_time ? $distribution->open_time->format('H:i - d/m/Y') : 'Bất cứ lúc nào' }}</strong>
-                        </li>
-                        <li class="mb-1">
-                            Thời gian đóng: 
-                            <strong class="text-dark">{{ $distribution->close_time ? $distribution->close_time->format('H:i - d/m/Y') : 'Không đóng' }}</strong>
-                        </li>
-                        <li>
-                            Giới hạn số lần làm: 
-                            <strong class="text-dark">{{ $submissions->count() }} / {{ $distribution->max_attempts }} lượt</strong>
-                        </li>
-                    </ul>
-                </div>
+    <x-card :accent="true">
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-4 items-center">
+            <div class="md:col-span-7">
+                <div class="text-xs font-bold uppercase tracking-wider text-slate-500">Tên bài tập / Đề thi</div>
+                <h2 class="text-xl font-bold text-slate-800 mt-1 mb-2">{{ $distribution->assignment->title }}</h2>
+                <p class="text-sm text-slate-500">
+                    Học viên thực hiện: <strong class="text-slate-800">{{ Auth::user()->name }}</strong>
+                </p>
+            </div>
+            <div class="md:col-span-5 md:border-l md:border-slate-200 md:pl-6">
+                <ul class="space-y-1.5 text-sm text-slate-600">
+                    <li>Thời gian làm bài: <strong class="text-slate-800">{{ $distribution->duration_minutes ? $distribution->duration_minutes . ' phút' : 'Không giới hạn' }}</strong></li>
+                    <li>Thời gian mở: <strong class="text-slate-800">{{ $distribution->open_time ? $distribution->open_time->format('H:i - d/m/Y') : 'Bất cứ lúc nào' }}</strong></li>
+                    <li>Thời gian đóng: <strong class="text-slate-800">{{ $distribution->close_time ? $distribution->close_time->format('H:i - d/m/Y') : 'Không đóng' }}</strong></li>
+                    <li>Giới hạn số lần làm: <strong class="text-slate-800">{{ $submissions->count() }} / {{ $distribution->max_attempts }} lượt</strong></li>
+                </ul>
             </div>
         </div>
-    </div>
+    </x-card>
 
-    {{-- Khối 2: DANH SÁCH CÁC LẦN LÀM BÀI TRƯỚC ĐÓ --}}
-    <div class="card shadow-sm border-0 mb-4">
-        <div class="card-header bg-white py-3 border-bottom">
-            <h6 class="m-0 fw-bold text-dark text-uppercase">
-                Lịch sử các lần nộp bài
-            </h6>
-        </div>
-        <div class="table-responsive">
-            <table class="table table-hover table-striped text-center align-middle m-0" style="font-size: 14px;">
-                <thead class="table-light text-secondary fw-semibold">
-                    <tr>
-                        <th style="width: 70px;">Lần làm</th>
-                        <th>Ngày giờ nộp bài</th>
-                        <th style="background-color: #f8f9fa;">Listening</th>
-                        <th style="background-color: #f8f9fa;">Reading</th>
-                        <th style="background-color: #f8f9fa;">Writing</th>
-                        <th style="background-color: #f8f9fa;">Speaking</th>
-                        <th class="table-primary text-primary">Overall Score</th>
-                        <th>Trạng thái</th>
-                        <th>Chi tiết</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @forelse($submissions as $sub)
-                        <tr>
-                            <td class="fw-bold text-dark">{{ $sub->attempt_number }}</td>
-                            <td class="text-secondary fs-7">
-                                {{ $sub->submission_time ? $sub->submission_time->format('H:i:s d/m/Y') : $sub->created_at->format('H:i:s d/m/Y') }}
-                            </td>
-                            {{-- Điểm số IELTS hiển thị định dạng từ 0 - 9 --}}
-                            <td class="fw-medium text-dark" style="background-color: #f8f9fa;">{{ $sub->listening_grade !== null ? number_format($sub->listening_grade, 1) : '---' }}</td>
-                            <td class="fw-medium text-dark" style="background-color: #f8f9fa;">{{ $sub->reading_grade !== null ? number_format($sub->reading_grade, 1) : '---' }}</td>
-                            <td class="fw-medium text-dark" style="background-color: #f8f9fa;">{{ $sub->writing_grade !== null ? number_format($sub->writing_grade, 1) : '---' }}</td>
-                            <td class="fw-medium text-dark" style="background-color: #f8f9fa;">{{ $sub->speaking_grade !== null ? number_format($sub->speaking_grade, 1) : '---' }}</td>
-                            
-                            <td class="fw-bold text-primary fs-6 table-primary">
-                                {{ $sub->total_grade !== null ? number_format($sub->total_grade, 1) : '---' }}
-                            </td>
-                            <td>
-                                @if($sub->status === 'graded')
-                                    <span class="badge bg-success-subtle text-success border border-success-subtle px-2 py-1">Đã chấm điểm</span>
-                                @else
-                                    <span class="badge bg-warning-subtle text-warning border border-warning-subtle px-2 py-1">Chờ chấm điểm</span>
-                                @endif
-                            </td>
-                            <td>
-                                @if($distribution->close_time && now()->gt($distribution->close_time))
-                                    <a href="{{ route('student.classes.assignments.submissions.show', [$class->id, $distribution->id, $sub->id]) }}" class="btn btn-xs btn-info">
-                                        Xem chi tiết
-                                    </a>
-                                @else
-                                    <button class="btn btn-xs btn-secondary" disabled>Chỉ xem được khi hết hạn</button>
-                                @endif
-                            </td>
-                        </tr>
-                    @empty
-                        <tr>
-                            <td colspan="9" class="text-muted py-4">Bạn chưa thực hiện lượt làm bài nào cho bài tập này.</td>
-                        </tr>
-                    @endforelse
-                </tbody>
-            </table>
-        </div>
-    </div>
+    <x-card title="LỊCH SỬ CÁC LẦN NỘP BÀI" :padding="false">
+        <x-table :headers="[
+            ['label' => 'Lần làm', 'class' => 'text-center w-20'],
+            ['label' => 'Ngày giờ nộp bài', 'class' => 'text-center'],
+            ['label' => 'Listening', 'class' => 'text-center'],
+            ['label' => 'Reading', 'class' => 'text-center'],
+            ['label' => 'Writing', 'class' => 'text-center'],
+            ['label' => 'Speaking', 'class' => 'text-center'],
+            ['label' => 'Overall Score', 'class' => 'text-center'],
+            ['label' => 'Trạng thái', 'class' => 'text-center'],
+            ['label' => 'Chi tiết', 'class' => 'text-center'],
+        ]">
+            @forelse($submissions as $sub)
+                <tr class="hover:bg-slate-50">
+                    <td class="px-3 py-3 text-center font-bold text-slate-800">{{ $sub->attempt_number }}</td>
+                    <td class="px-3 py-3 text-center text-xs text-slate-500">
+                        {{ $sub->submission_time ? $sub->submission_time->format('H:i:s d/m/Y') : $sub->created_at->format('H:i:s d/m/Y') }}
+                    </td>
+                    <td class="px-3 py-3 text-center bg-slate-50 font-medium">{{ $sub->listening_grade !== null ? number_format($sub->listening_grade, 1) : '---' }}</td>
+                    <td class="px-3 py-3 text-center bg-slate-50 font-medium">{{ $sub->reading_grade !== null ? number_format($sub->reading_grade, 1) : '---' }}</td>
+                    <td class="px-3 py-3 text-center bg-slate-50 font-medium">{{ $sub->writing_grade !== null ? number_format($sub->writing_grade, 1) : '---' }}</td>
+                    <td class="px-3 py-3 text-center bg-slate-50 font-medium">{{ $sub->speaking_grade !== null ? number_format($sub->speaking_grade, 1) : '---' }}</td>
+                    <td class="px-3 py-3 text-center bg-sky-50 font-bold text-sky-700">
+                        {{ $sub->total_grade !== null ? number_format($sub->total_grade, 1) : '---' }}
+                    </td>
+                    <td class="px-3 py-3 text-center">
+                        @if($sub->status === 'graded')
+                            <x-badge status="graded">Đã chấm điểm</x-badge>
+                        @else
+                            <x-badge status="submitted">Chờ chấm điểm</x-badge>
+                        @endif
+                    </td>
+                    <td class="px-3 py-3 text-center">
+                        @if($distribution->close_time && now()->gt($distribution->close_time))
+                            <x-button :href="route('student.classes.assignments.submissions.show', [$class->id, $distribution->id, $sub->id])" variant="outline-primary" size="xs">
+                                Xem chi tiết
+                            </x-button>
+                        @else
+                            <x-button variant="secondary" size="xs" disabled>Chỉ xem được khi hết hạn</x-button>
+                        @endif
+                    </td>
+                </tr>
+            @empty
+                <tr>
+                    <td colspan="9" class="px-4 py-8 text-center text-slate-500">Bạn chưa thực hiện lượt làm bài nào cho bài tập này.</td>
+                </tr>
+            @endforelse
+        </x-table>
+    </x-card>
 
-    {{-- Khối 3: BUTTON LOGIC LÀM BÀI / LÀM LẠI BÀI --}}
-    <div class="card shadow-sm border-0 bg-light rounded">
-        <div class="card-body p-4 text-center">
-            @if($buttonState['status'] === 'disabled')
-                <div class="mb-2 text-danger fw-medium fs-7">
-                    <i class="bi bi-exclamation-octagon-fill me-1"></i> Bạn không đủ điều kiện thực hiện làm bài: Điều kiện thời gian hoặc giới hạn lượt.
-                </div>
-                <button class="btn {{ $buttonState['class'] }} btn-lg fw-bold px-5 py-2" disabled>
-                    {{ $buttonState['text'] }}
-                </button>
-            @else
-                <div class="mb-2 text-success fw-medium fs-7">
-                    <i class="bi bi-check-circle-fill me-1"></i> Bạn đủ điều kiện thực hiện làm bài. Vui lòng bấm nút bên dưới để bắt đầu.
-                </div>
-                <a href="{{ $buttonState['link'] }}" class="btn {{ $buttonState['class'] }} btn-lg fw-bold px-5 py-2 shadow-sm">
-                    {{ $buttonState['text'] }}
-                </a>
-            @endif
-        </div>
-    </div>
-
+    <x-card class="bg-slate-50 text-center">
+        @if($buttonState['status'] === 'disabled')
+            <p class="text-sm font-medium text-red-600 mb-3">
+                Bạn không đủ điều kiện thực hiện làm bài: Điều kiện thời gian hoặc giới hạn lượt.
+            </p>
+            <x-button variant="secondary" size="lg" disabled>
+                {{ $buttonState['text'] }}
+            </x-button>
+        @else
+            <p class="text-sm font-medium text-emerald-600 mb-3">
+                Bạn đủ điều kiện thực hiện làm bài. Vui lòng bấm nút bên dưới để bắt đầu.
+            </p>
+            <x-button :href="$buttonState['link']" variant="primary" size="lg">
+                {{ $buttonState['text'] }}
+            </x-button>
+        @endif
+    </x-card>
 </div>
 @endsection

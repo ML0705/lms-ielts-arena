@@ -1,133 +1,125 @@
-@extends('layouts.admin')
+@extends('layouts.app')
 
 @section('title', 'Quản lý tài khoản')
 
-@section('admin_content')
-<div class="text-center mb-5">
-    <h3 class="text-danger fw-bold" style="letter-spacing: 1px;">DANH SÁCH TÀI KHOẢN</h3>
-</div>
+@section('content')
+<div class="space-y-6">
+    <div class="flex flex-wrap items-center justify-between gap-4">
+        <h2 class="text-xl font-bold text-[#990000]">DANH SÁCH TÀI KHOẢN</h2>
+        <x-button :href="route('admin.accounts.create')" variant="primary">
+            + Tạo tài khoản
+        </x-button>
+    </div>
 
-<div class="d-flex justify-content-between align-items-center mb-4">
-    {{-- Form Tìm kiếm thực tế --}}
-    <form method="GET" action="{{ route('admin.accounts.index') }}" class="position-relative" style="width: 320px;">
-        <span class="position-absolute top-50 start-0 translate-middle-y ps-3 text-muted">
-            <i class="bi bi-search"></i>
-        </span>
-        <input type="text" name="search" value="{{ request('search') }}" class="form-control ps-5 border-secondary-subtle" placeholder="Tìm theo tên đăng nhập, tên hoặc email..." style="border-radius: 6px; height: 42px;" onchange="this.form.submit()">
-    </form>
-    
-    <a href="{{ route('admin.accounts.create') }}" class="btn text-dark fw-semibold" style="background-color: #E2E8F0; border: 1px solid #CBD5E1; padding: 8px 24px; border-radius: 4px;">
-        Tạo tài khoản
-    </a>
-</div>
+    <x-card>
+        <form method="GET" action="{{ route('admin.accounts.index') }}" class="flex flex-wrap items-center gap-3">
+            <div class="w-full sm:w-80">
+                <x-form-input
+                    name="search"
+                    :value="request('search')"
+                    placeholder="Tìm theo tên đăng nhập, tên hoặc email..."
+                    onchange="this.form.submit()"
+                />
+            </div>
+            <x-button type="submit" variant="dark" size="md">Tìm kiếm</x-button>
+            @if(request('search'))
+                <x-button :href="route('admin.accounts.index')" variant="outline" size="md">Xóa lọc</x-button>
+            @endif
+        </form>
+    </x-card>
 
-<div class="table-responsive shadow-sm" style="border-radius: 8px;">
-    <table class="table-arena m-0">
-        <thead>
-            <tr>
-                <th style="width: 50px;">STT</th>
-                <th>Mã người dùng</th>
-                <th>Họ tên</th>
-                <th>Vai trò</th>
-                <th>Email</th>
-                <th>Trạng thái</th>
-                <th style="width: 250px;">Hành động</th>
-            </tr>
-        </thead>
-        <tbody>
-            @forelse($accounts as $index => $account)
-            <tr>
-                <td>{{ ($accounts->currentPage() - 1) * $accounts->perPage() + $loop->iteration }}</td>
-                <td><span class="fw-bold text-dark">{{ $account->id }}</span></td>
-                <td>{{ $account->name }}</td>
-                <td>
-                    @if($account->role === 'admin') <span class="badge bg-danger">Admin</span>
-                    @elseif($account->role === 'teacher') <span class="badge bg-primary">Giảng viên</span>
-                    @elseif($account->role === 'ta') <span class="badge bg-info text-dark">Trợ lý (TA)</span>
-                    @else <span class="badge bg-secondary">Học viên</span>
-                    @endif
-                </td>
-                <td>{{ $account->email }}</td>
-                <td>
-                    @if($account->status === 'active')
-                        <span class="badge-status status-active">Đang hoạt động</span>
+    <x-table :headers="[
+        ['label' => 'STT', 'class' => 'text-center w-16'],
+        ['label' => 'Mã người dùng', 'class' => 'text-center'],
+        ['label' => 'Họ tên', 'class' => 'text-left'],
+        ['label' => 'Vai trò', 'class' => 'text-center'],
+        ['label' => 'Email', 'class' => 'text-left'],
+        ['label' => 'Trạng thái', 'class' => 'text-center'],
+        ['label' => 'Hành động', 'class' => 'text-center'],
+    ]">
+        @forelse($accounts as $index => $account)
+            <tr class="hover:bg-slate-50">
+                <td class="px-4 py-3 text-center">{{ ($accounts->currentPage() - 1) * $accounts->perPage() + $loop->iteration }}</td>
+                <td class="px-4 py-3 text-center font-bold text-slate-800">{{ $account->id }}</td>
+                <td class="px-4 py-3 font-medium text-slate-800">{{ $account->name }}</td>
+                <td class="px-4 py-3 text-center">
+                    @if($account->role === 'admin')
+                        <x-badge variant="danger">Admin</x-badge>
+                    @elseif($account->role === 'teacher')
+                        <x-badge variant="info">Giảng viên</x-badge>
+                    @elseif($account->role === 'ta')
+                        <x-badge variant="warning">Trợ lý (TA)</x-badge>
                     @else
-                        <span class="badge-status status-locked">Đã khóa</span>
+                        <x-badge variant="secondary">Học viên</x-badge>
                     @endif
                 </td>
-                <td>
-                    <div class="d-flex justify-content-center gap-2">
-                        
+                <td class="px-4 py-3 text-slate-600">{{ $account->email }}</td>
+                <td class="px-4 py-3 text-center">
+                    @if($account->status === 'active')
+                        <x-badge status="active">Đang hoạt động</x-badge>
+                    @else
+                        <x-badge status="inactive">Đã khóa</x-badge>
+                    @endif
+                </td>
+                <td class="px-4 py-3 text-center">
+                    <div class="flex items-center justify-center gap-2">
                         @if($account->id !== auth()->id() && $account->role !== 'admin')
-                            {{-- Khóa / Mở khóa --}}
                             @if($account->status === 'active')
-                                <button onclick="openStatusModal('{{ route('admin.accounts.toggleStatus', $account->id) }}', 'khóa')" class="btn btn-sm btn-warning px-3 fw-medium" style="font-size: 12px; background-color: #FEF08A; border: 1px solid #EAB308; color: #713F12;">Khóa</button>
+                                <x-button
+                                    variant="outline-warning"
+                                    size="xs"
+                                    @click="$dispatch('open-confirm-modal', {
+                                        name: 'status-account',
+                                        action: '{{ route('admin.accounts.toggleStatus', $account->id) }}',
+                                        method: 'PATCH',
+                                        title: 'Xác nhận khóa tài khoản',
+                                        message: 'Bạn có chắc muốn khóa tài khoản này không?',
+                                        confirmText: 'Khóa'
+                                    })"
+                                >Khóa</x-button>
                             @else
-                                <button onclick="openStatusModal('{{ route('admin.accounts.toggleStatus', $account->id) }}', 'mở khóa')" class="btn btn-sm btn-primary px-3 fw-medium" style="font-size: 12px; background-color: #DBEAFE; border: 1px solid #3B82F6; color: #1E40AF;">Mở khóa</button>
+                                <x-button
+                                    variant="outline-primary"
+                                    size="xs"
+                                    @click="$dispatch('open-confirm-modal', {
+                                        name: 'status-account',
+                                        action: '{{ route('admin.accounts.toggleStatus', $account->id) }}',
+                                        method: 'PATCH',
+                                        title: 'Xác nhận mở khóa tài khoản',
+                                        message: 'Bạn có chắc muốn mở khóa tài khoản này không?',
+                                        confirmText: 'Mở khóa'
+                                    })"
+                                >Mở khóa</x-button>
                             @endif
 
-                            {{-- Xóa tài khoản --}}
-                            <button onclick="openDeleteModal('{{ route('admin.accounts.destroy', $account->id) }}')" class="btn btn-sm btn-danger px-3 fw-medium" style="font-size: 12px; background-color: #FEE2E2; border: 1px solid #EF4444; color: #9B1C1C;">Xóa</button>
+                            <x-button
+                                variant="outline-danger"
+                                size="xs"
+                                @click="$dispatch('open-confirm-modal', {
+                                    name: 'delete-account',
+                                    action: '{{ route('admin.accounts.destroy', $account->id) }}',
+                                    method: 'DELETE',
+                                    title: 'Xác nhận xóa tài khoản',
+                                    message: 'Bạn có chắc muốn xóa tài khoản này không?',
+                                    confirmText: 'Xóa'
+                                })"
+                            >Xóa</x-button>
                         @endif
                     </div>
                 </td>
             </tr>
-            @empty
+        @empty
             <tr>
-                <td colspan="7" class="text-center py-4 text-muted">Không tìm thấy tài khoản nào dữ liệu phù hợp.</td>
+                <td colspan="7" class="px-4 py-8 text-center text-slate-500">Không tìm thấy tài khoản nào phù hợp.</td>
             </tr>
-            @endforelse
-        </tbody>
-    </table>
-</div>
+        @endforelse
+    </x-table>
 
-{{-- Phân trang chuẩn Laravel --}}
-<div class="d-flex justify-content-center mt-4">
-    {{ $accounts->links() }}
-</div>
-
-{{-- MODAL XÓA CHUNG --}}
-<div id="deleteAccountModal" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.4); z-index: 9999; justify-content: center; align-items: center;">
-    <div style="background: #FCA5A5; border: 2px solid #990000; padding: 30px; border-radius: 8px; width: 440px; text-align: center;">
-        <h5 class="fw-bold text-dark mb-4">Bạn có chắc muốn xóa tài khoản này không?</h5>
-        <div class="d-flex justify-content-center gap-3">
-            <form id="deleteAccountForm" method="POST" action="">
-                @csrf @method('DELETE')
-                <button type="submit" class="btn btn-dark text-white px-4" style="background: #990000; border: none; border-radius: 20px;">Đồng ý</button>
-            </form>
-            <button onclick="closeModal('deleteAccountModal')" class="btn bg-white text-dark px-4" style="border-radius: 20px; border: 1px solid #CBD5E1;">Hủy</button>
-        </div>
+    <div class="mt-4">
+        {{ $accounts->links() }}
     </div>
 </div>
 
-{{-- MODAL KHÓA / MỞ KHÓA CHUNG --}}
-<div id="statusAccountModal" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.4); z-index: 9999; justify-content: center; align-items: center;">
-    <div style="background: #FEF08A; border: 2px solid #EAB308; padding: 30px; border-radius: 8px; width: 440px; text-align: center;">
-        <h5 id="statusModalTitle" class="fw-bold text-dark mb-4">Bạn có chắc muốn thay đổi trạng thái không?</h5>
-        <div class="d-flex justify-content-center gap-3">
-            <form id="statusAccountForm" method="POST" action="">
-                @csrf @method('PATCH')
-                <button type="submit" class="btn btn-warning text-dark fw-bold px-4" style="border-radius: 20px;">Xác nhận</button>
-            </form>
-            <button onclick="closeModal('statusAccountModal')" class="btn bg-white text-dark px-4" style="border-radius: 20px; border: 1px solid #CBD5E1;">Hủy</button>
-        </div>
-    </div>
-</div>
-
-<script>
-    function openDeleteModal(url) {
-        document.getElementById('deleteAccountForm').setAttribute('action', url);
-        document.getElementById('deleteAccountModal').style.display = 'flex';
-    }
-
-    function openStatusModal(url, textAction) {
-        document.getElementById('statusAccountForm').setAttribute('action', url);
-        document.getElementById('statusModalTitle').innerText = `Bạn có chắc muốn ${textAction} tài khoản này không?`;
-        document.getElementById('statusAccountModal').style.display = 'flex';
-    }
-
-    function closeModal(modalId) {
-        document.getElementById(modalId).style.display = 'none';
-    }
-</script>
+<x-confirm-modal name="status-account" method="PATCH" variant="warning" />
+<x-confirm-modal name="delete-account" method="DELETE" variant="danger" />
 @endsection

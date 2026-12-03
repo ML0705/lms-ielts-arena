@@ -1,15 +1,16 @@
-@extends('layouts.profile')
+@extends('layouts.app')
 
-@section('profile_content')
-    <div class="mb-4">
-        <h2 class="font-semibold text-2xl text-gray-800 leading-tight">
-            {{ __('Hồ sơ cá nhân') }}
-        </h2>
+@section('title', 'Hồ sơ cá nhân')
+
+@section('content')
+<div class="max-w-3xl space-y-6">
+    <div class="flex items-center justify-between">
+        <h2 class="text-xl font-bold text-slate-800">Hồ sơ cá nhân</h2>
+        <x-button :href="route('dashboard')" variant="outline" size="sm">Quay lại</x-button>
     </div>
 
-    <div class="bg-white shadow-sm rounded-lg border-l-4" style="border-left-color: #990000;">
-        <div class="p-6 sm:p-8">
-            @include('profile.partials.update-profile-information-form')
-        </div>
-    </div>
+    <x-card :accent="true">
+        @include('profile.partials.update-profile-information-form')
+    </x-card>
+</div>
 @endsection

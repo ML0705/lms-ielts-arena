@@ -1,147 +1,134 @@
-@extends('layouts.admin')
+@extends('layouts.app')
 
 @section('title', 'Tạo tài khoản người dùng')
 
-@section('admin_content')
+@section('content')
 @php
     $showBulkTab = (!empty($previewUsers) || $errors->has('import_file'));
 @endphp
 
-<div class="mb-4">
-    <a href="{{ route('admin.accounts.index') }}" class="text-decoration-none text-secondary fw-medium">
-        <i class="bi bi-arrow-left"></i> Quay lại danh sách tài khoản
-    </a>
-</div>
+<div class="max-w-4xl mx-auto space-y-6" x-data="{ tab: @js($showBulkTab ? 'bulk' : 'single') }">
+    <div>
+        <x-button :href="route('admin.accounts.index')" variant="outline" size="sm">
+            ← Quay lại danh sách tài khoản
+        </x-button>
+    </div>
 
-<div class="card shadow-sm border-0 mx-auto" style="max-width: 900px; border-radius: 8px;">
-    <div class="card-body p-4">
-        
-        <ul class="nav nav-pills mb-4 d-flex justify-content-center gap-3" id="accountTab" role="tablist">
-            <li class="nav-item" role="presentation">
-                <button class="nav-link {{ !$showBulkTab ? 'active' : '' }} fw-bold px-4 py-2 text-dark border bg-light" id="single-tab" data-bs-toggle="tab" data-bs-target="#single-pane" type="button" role="tab" style="border-radius: 4px;">
-                    Tạo tài khoản lẻ
-                </button>
-            </li>
-            <li class="nav-item" role="presentation">
-                <button class="nav-link {{ $showBulkTab ? 'active' : '' }} fw-bold px-4 py-2 text-dark border bg-light" id="bulk-tab" data-bs-toggle="tab" data-bs-target="#bulk-pane" type="button" role="tab" style="border-radius: 4px;">
-                    Tạo hàng loạt bằng file
-                </button>
-            </li>
-        </ul>
-
-        <div class="tab-content pt-3" id="accountTabContent">
-            
-            {{-- Vùng nội dung Tab Lẻ --}}
-            <div class="tab-pane fade {{ !$showBulkTab ? 'show active' : '' }}" id="single-pane" role="tabpanel" aria-labelledby="single-tab">
-                <form method="POST" action="{{ route('admin.accounts.store') }}">
-                    @csrf
-
-                    <div class="row g-3 mb-4">
-                        {{-- Họ và Tên --}}
-                        <div class="col-md-6">
-                            <label class="form-label fw-semibold text-secondary">Họ và Tên <span class="text-danger">*</span></label>
-                            <input type="text" class="form-control @error('name') is-invalid @enderror" name="name" value="{{ old('name') }}" placeholder="Nhập họ và tên đầy đủ" style="height: 44px; border-radius: 6px;" required>
-                            @error('name') <div class="invalid-feedback">{{ $message }}</div> @enderror
-                        </div>
-
-                        {{-- Email đăng nhập --}}
-                        <div class="col-md-6">
-                            <label class="form-label fw-semibold text-secondary">Email đăng nhập <span class="text-danger">*</span></label>
-                            <input type="email" class="form-control @error('email') is-invalid @enderror" name="email" value="{{ old('email') }}" placeholder="vi_du@gmail.com" style="height: 44px; border-radius: 6px;" required>
-                            @error('email') <div class="invalid-feedback">{{ $message }}</div> @enderror
-                        </div>
-
-                        {{-- Vai trò hệ thống --}}
-                        <div class="col-md-12">
-                            <label class="form-label fw-semibold text-secondary">Vai trò thành viên <span class="text-danger">*</span></label>
-                            <select class="form-select @error('role') is-invalid @enderror" name="role" style="height: 44px; border-radius: 6px;" required>
-                                <option value="" disabled selected>-- Lựa chọn vai trò phù hợp --</option>
-                                <option value="student" {{ old('role') == 'student' ? 'selected' : '' }}>Học viên (Student)</option>
-                                <option value="teacher" {{ old('role') == 'teacher' ? 'selected' : '' }}>Giảng viên (Teacher)</option>
-                                <option value="ta" {{ old('role') == 'ta' ? 'selected' : '' }}>Trợ giảng (TA)</option>
-                                <option value="admin" {{ old('role') == 'admin' ? 'selected' : '' }}>Quản trị viên (Admin)</option>
-                            </select>
-                            @error('role') <div class="invalid-feedback">{{ $message }}</div> @enderror
-                        </div>
-                    </div>
-
-                    {{-- Khối nút hành động --}}
-                    <div class="text-end border-top pt-3">
-                        <a href="{{ route('admin.accounts.index') }}" class="btn btn-light border fw-bold px-4 me-2" style="height: 44px; line-height: 30px; border-radius: 6px;">HỦY</a>
-                        <button type="submit" class="btn text-white fw-bold px-4" style="background-color: var(--primary-color); height: 44px; border-radius: 6px;">TẠO TÀI KHOẢN</button>
-                    </div>
-                </form>
-            </div>
-
-            {{-- Vùng nội dung Tab Hàng loạt --}}
-            <div class="tab-pane fade {{ $showBulkTab ? 'show active' : '' }}" id="bulk-pane" role="tabpanel" aria-labelledby="bulk-tab">
-                
-                {{-- Khối thông báo lỗi cục bộ của File --}}
-                @error('import_file')
-                    <div class="alert alert-danger mb-3">{{ $message }}</div>
-                @enderror
-
-                <div class="p-4 mb-4 style-bg-sample" style="background-color: #FFFDF0; border: 1px dashed #E2E8F0; border-radius: 6px;">
-                    <div class="d-flex justify-content-between align-items-center">
-                        <div>
-                            <h6 class="fw-bold text-dark m-0">Tải tệp tin mẫu định dạng hệ thống chuẩn</h6>
-                            <small class="text-muted">Vui lòng điền đúng các cột thông tin bắt buộc trước khi tải lên hệ thống.</small>
-                        </div>
-                        <a href="{{ route('admin.accounts.sample') }}" class="btn btn-sm btn-outline-danger fw-bold px-3">
-                            <i class="bi bi-download"></i> Tải file mẫu .csv
-                        </a>
-                    </div>
-                </div>
-
-                {{-- Form tải file lên để Đọc và Preview dữ liệu --}}
-                <form action="{{ route('admin.accounts.preview') }}" method="POST" enctype="multipart/form-data" class="mb-5">
-                    @csrf
-                    <div class="d-flex gap-2">
-                        <input type="file" class="form-control" name="import_file" accept=".xlsx, .csv, .txt" style="height: 44px;" required>
-                        <button type="submit" class="btn text-white fw-bold px-4" style="background-color: var(--primary-color); white-space: nowrap;">TIẾP TỤC</button>
-                    </div>
-                </form>
-
-                {{-- Chỉ hiển thị bảng nếu thực sự tồn tại biến mảng $previewUsers được truyền sang --}}
-                @if(!empty($previewUsers) && count($previewUsers) > 0) 
-                <div class="mt-4">
-                    <h5 class="fw-bold mb-3 text-secondary">Danh sách tài khoản xem trước trước khi lưu</h5>
-                    <div class="table-responsive shadow-sm mb-4" style="max-height: 400px; overflow-y: auto;">
-                        <table class="table-arena m-0">
-                            <thead>
-                                <tr>
-                                    <th>Mã số (ID)</th>
-                                    <th>Họ và Tên</th>
-                                    <th>Email đăng nhập</th>
-                                    <th>Vai trò nhận diện</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                @foreach($previewUsers as $pUser)
-                                <tr>
-                                    <td><span class="fw-bold text-primary">{{ $pUser['id'] ?? '' }}</span></td>
-                                    <td>{{ $pUser['name'] }}</td>
-                                    <td>{{ $pUser['email'] }}</td>
-                                    <td>
-                                        <span class="badge bg-secondary">{{ $pUser['role'] }}</span>
-                                    </td>
-                                </tr>
-                                @endforeach
-                            </tbody>
-                        </table>
-                    </div>
-
-                    {{-- Form cuối gửi dữ liệu thô dạng JSON lên Database --}}
-                    <form action="{{ route('admin.accounts.store_bulk') }}" method="POST" class="text-end">
-                        @csrf
-                        <input type="hidden" name="verified_data" value="{{ json_encode($previewUsers) }}">
-                        <button type="submit" class="btn text-white fw-bold px-5" style="background-color: var(--primary-color); height: 44px;">XÁC NHẬN TẠO HÀNG LOẠT</button>
-                    </form>
-                </div>
-                @endif
-            </div>
+    <x-card>
+        <div class="flex justify-center gap-3 mb-6 border-b border-slate-200 pb-4">
+            <button
+                type="button"
+                @click="tab = 'single'"
+                :class="tab === 'single' ? 'bg-[#990000] text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'"
+                class="px-4 py-2 rounded-lg text-sm font-semibold transition-colors"
+            >
+                Tạo tài khoản lẻ
+            </button>
+            <button
+                type="button"
+                @click="tab = 'bulk'"
+                :class="tab === 'bulk' ? 'bg-[#990000] text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'"
+                class="px-4 py-2 rounded-lg text-sm font-semibold transition-colors"
+            >
+                Tạo hàng loạt bằng file
+            </button>
         </div>
 
-    </div>
+        {{-- Tab Tạo lẻ --}}
+        <div x-show="tab === 'single'">
+            <form method="POST" action="{{ route('admin.accounts.store') }}" class="space-y-5">
+                @csrf
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <x-form-input
+                        name="name"
+                        label="Họ và Tên"
+                        placeholder="Nhập họ và tên đầy đủ"
+                        :required="true"
+                    />
+                    <x-form-input
+                        name="email"
+                        type="email"
+                        label="Email đăng nhập"
+                        placeholder="vi_du@gmail.com"
+                        :required="true"
+                    />
+                </div>
+
+                <x-form-input
+                    name="role"
+                    type="select"
+                    label="Vai trò thành viên"
+                    :required="true"
+                >
+                    <option value="" disabled {{ old('role') ? '' : 'selected' }}>-- Lựa chọn vai trò phù hợp --</option>
+                    <option value="student" {{ old('role') == 'student' ? 'selected' : '' }}>Học viên (Student)</option>
+                    <option value="teacher" {{ old('role') == 'teacher' ? 'selected' : '' }}>Giảng viên (Teacher)</option>
+                    <option value="ta" {{ old('role') == 'ta' ? 'selected' : '' }}>Trợ giảng (TA)</option>
+                    <option value="admin" {{ old('role') == 'admin' ? 'selected' : '' }}>Quản trị viên (Admin)</option>
+                </x-form-input>
+
+                <div class="flex justify-end gap-2 pt-4 border-t border-slate-100">
+                    <x-button :href="route('admin.accounts.index')" variant="outline">Hủy</x-button>
+                    <x-button type="submit" variant="primary">Tạo tài khoản</x-button>
+                </div>
+            </form>
+        </div>
+
+        {{-- Tab Tạo hàng loạt --}}
+        <div x-show="tab === 'bulk'" style="display: none;">
+            <div class="p-4 mb-5 rounded-lg border border-dashed border-amber-300 bg-[#FFFDF0] flex flex-wrap items-center justify-between gap-3">
+                <div>
+                    <h3 class="text-sm font-bold text-slate-800">Tải tệp tin mẫu định dạng hệ thống chuẩn</h3>
+                    <p class="text-xs text-slate-500">Vui lòng điền đúng các cột thông tin bắt buộc trước khi tải lên hệ thống.</p>
+                </div>
+                <x-button :href="route('admin.accounts.sample')" variant="outline-primary" size="sm">
+                    Tải file mẫu .csv
+                </x-button>
+            </div>
+
+            <form action="{{ route('admin.accounts.preview') }}" method="POST" enctype="multipart/form-data" class="flex flex-wrap items-end gap-3 mb-6">
+                @csrf
+                <div class="flex-1 min-w-[240px]">
+                    <x-form-input
+                        name="import_file"
+                        type="file"
+                        label="Chọn tệp import (.xlsx, .csv, .txt)"
+                        accept=".xlsx, .csv, .txt"
+                        :required="true"
+                    />
+                </div>
+                <x-button type="submit" variant="primary">Tiếp tục</x-button>
+            </form>
+
+            @if(!empty($previewUsers) && count($previewUsers) > 0)
+                <div class="space-y-4">
+                    <h4 class="text-sm font-bold text-slate-700">Danh sách tài khoản xem trước trước khi lưu</h4>
+                    <x-table :headers="[
+                        ['label' => 'Mã số (ID)', 'class' => 'text-center'],
+                        ['label' => 'Họ và Tên', 'class' => 'text-left'],
+                        ['label' => 'Email đăng nhập', 'class' => 'text-left'],
+                        ['label' => 'Vai trò nhận diện', 'class' => 'text-center'],
+                    ]">
+                        @foreach($previewUsers as $pUser)
+                            <tr class="hover:bg-slate-50">
+                                <td class="px-4 py-3 text-center font-bold text-sky-700">{{ $pUser['id'] ?? '' }}</td>
+                                <td class="px-4 py-3">{{ $pUser['name'] }}</td>
+                                <td class="px-4 py-3 text-slate-600">{{ $pUser['email'] }}</td>
+                                <td class="px-4 py-3 text-center">
+                                    <x-badge variant="secondary">{{ $pUser['role'] }}</x-badge>
+                                </td>
+                            </tr>
+                        @endforeach
+                    </x-table>
+
+                    <form action="{{ route('admin.accounts.store_bulk') }}" method="POST" class="flex justify-end">
+                        @csrf
+                        <input type="hidden" name="verified_data" value="{{ json_encode($previewUsers) }}">
+                        <x-button type="submit" variant="primary">Xác nhận tạo hàng loạt</x-button>
+                    </form>
+                </div>
+            @endif
+        </div>
+    </x-card>
 </div>
 @endsection
