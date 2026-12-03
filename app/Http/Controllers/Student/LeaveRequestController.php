@@ -58,7 +58,7 @@ class LeaveRequestController extends Controller
 
         $attachmentPath = null;
         if ($request->hasFile('attachment')) {
-            $attachmentPath = $request->file('attachment')->store('leave_attachments', 'public');
+            $attachmentPath = $request->file('attachment')->store('leave_attachments', 'local');
         }
 
         $status = ($request->action === 'submit_now') ? 'Chờ duyệt' : 'Nháp';
@@ -98,9 +98,9 @@ class LeaveRequestController extends Controller
 
         if ($request->hasFile('attachment')) {
             if ($leaveRequest->attachment) {
-                Storage::disk('public')->delete($leaveRequest->attachment);
+                Storage::disk('local')->delete($leaveRequest->attachment);
             }
-            $leaveRequest->attachment = $request->file('attachment')->store('leave_attachments', 'public');
+            $leaveRequest->attachment = $request->file('attachment')->store('leave_attachments', 'local');
         }
 
         $leaveRequest->update([
@@ -162,7 +162,7 @@ class LeaveRequestController extends Controller
         }
 
         if ($leaveRequest->attachment) {
-            Storage::disk('public')->delete($leaveRequest->attachment);
+            Storage::disk('local')->delete($leaveRequest->attachment);
         }
 
         $leaveRequest->delete();

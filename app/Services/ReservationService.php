@@ -1,0 +1,128 @@
+<?php
+
+namespace App\Services;
+
+use App\Enums\ClassMemberStatus as Status;
+use App\Models\CourseClass;
+use App\Models\User;
+use DomainException;
+use Illuminate\Support\Facades\DB;
+
+/**
+ * [M2 - Người 2] Quy trình 2.1.16: Bảo lưu, Hủy và Test lại (Trợ lý lớp học thao tác).
+ * Khóa quyền theo LỚP, không khóa tài khoản (EnsureClassAccess đọc class_user.status).
+ *
+ *   Đang học                          -> Bảo lưu       Trợ lý bấm "Bảo lưu" (mỗi lớp 1 lần, lưu reserved_at)
+ *   Bảo lưu                           -> Tiếp tục học  test lại đạt: Re_Overall >= mục tiêu - 0.5 (lưu resumed_at)
+ *   Bảo lưu                           -> Hủy           test lại không đạt
+ *   Bảo lưu                           -> Hủy           quá ngày kết thúc lớp mà chưa quay lại (hằng ngày)
+ *   Đang học / Tiếp tục học / Bảo lưu -> Hủy           Trợ lý bấm "Hủy" thủ công
+ * Hoàn thành / Không hoàn thành do SummaryApprovalService (M4, 2.1.15) gán khi phê duyệt tổng kết.
+ */
+class ReservationService
+{
+    public function __construct(
+        private CourseTargetService $targets,
+        private NotificationService $notifications,
+    ) {}
+
+    public function reserve(CourseClass $class, User $student): void
+    {
+        $this->ensureRunning($class);
+        if (! $this->currentStatus($class, $student)?->canReserve()) {
+            throw new DomainException('Chỉ học viên đang học mới được bảo lưu.');
+        }
+        $this->update($class, $student, ['status' => Status::BaoLuu->value, 'reserved_at' => today()]);
+        $this->notify($student, 'Bạn đã được chuyển sang trạng thái Bảo lưu', "Lớp {$class->class_name}: bạn tạm thời không vào được lớp này.");
+    }
+
+    public function cancel(CourseClass $class, User $student): void
+    {
+        $this->ensureRunning($class);
+        if (! $this->currentStatus($class, $student)?->canCancel()) {
+            throw new DomainException('Chỉ hủy được học viên đang học, tiếp tục học hoặc bảo lưu.');
+        }
+        $this->update($class, $student, ['status' => Status::Huy->value]);
+        $this->notify($student, 'Bạn đã bị hủy khỏi lớp', "Bạn không còn học lớp {$class->class_name}. Tài khoản của bạn không bị khóa.");
+    }
+
+    /**
+     * Test lại: $scores = ['re_l' =>, 're_r' =>, 're_w' =>, 're_s' =>] (được để trống kỹ năng không thi).
+     * Overall luôn do hệ thống tính (không nhận Overall nhập tay).
+     */
+    public function recordRetest(CourseClass $class, User $student, array $scores): Status
+    {
+        $this->ensureRunning($class);
+        if ($this->currentStatus($class, $student) !== Status::BaoLuu) {
+            throw new DomainException('Học viên không ở trạng thái Bảo lưu.');
+        }
+        $skills = array_map(fn ($k) => $scores[$k] ?? null, ['re_l', 're_r', 're_w', 're_s']);
+        $overall = IeltsScoreService::calculateOverall($skills);
+        if ($overall === null) {
+            throw new DomainException('Nhập ít nhất một kỹ năng.');
+        }
+        $target = $this->targets->overallTarget($class->course);
+        if ($target === null) {
+            throw new DomainException('Khóa học chưa có mục tiêu đầu ra.');
+        }
+
+        $passed = $overall >= $target - config('lms.retest_tolerance', 0.5);
+        $result = $passed ? Status::TiepTucHoc : Status::Huy;
+
+        $this->update($class, $student, [
+            're_l' => $scores['re_l'] ?? null, 're_r' => $scores['re_r'] ?? null,
+            're_w' => $scores['re_w'] ?? null, 're_s' => $scores['re_s'] ?? null,
+            're_overall' => $overall,
+            'status' => $result->value,
+            'resumed_at' => $passed ? today() : null,
+        ]);
+        $this->notify($student, 'Kết quả test lại', "Lớp {$class->class_name}: Overall {$overall}. Kết quả: {$result->value}.");
+
+        return $result;
+    }
+
+    /** Chạy hằng ngày: Bảo lưu thuộc lớp đã quá ngày kết thúc -> Hủy. Trả về số học viên đã hủy */
+    public function cancelExpired(): int
+    {
+        $rows = DB::table('class_user')
+            ->join('course_classes', 'course_classes.id', '=', 'class_user.course_class_id')
+            ->where('class_user.status', Status::BaoLuu->value)
+            ->whereNotNull('course_classes.end_date')
+            ->whereDate('course_classes.end_date', '<', today())
+            ->get(['class_user.id', 'class_user.user_id', 'course_classes.class_name']);
+
+        foreach ($rows as $row) {
+            DB::table('class_user')->where('id', $row->id)->update(['status' => Status::Huy->value, 'updated_at' => now()]);
+            $this->notify(User::find($row->user_id), 'Hết hạn bảo lưu', "Lớp {$row->class_name} đã kết thúc, bạn chưa quay lại nên đã bị hủy khỏi lớp.");
+        }
+
+        return $rows->count();
+    }
+
+    public function currentStatus(CourseClass $class, User $student): ?Status
+    {
+        $value = DB::table('class_user')->where('course_class_id', $class->id)
+            ->where('user_id', $student->id)->value('status');
+
+        return $value ? Status::tryFrom($value) : null;
+    }
+
+    private function ensureRunning(CourseClass $class): void
+    {
+        if ($class->status === config('lms.class_status_ended')) {
+            throw new DomainException('Lớp học đã kết thúc, không thể thao tác.');
+        }
+    }
+
+    private function update(CourseClass $class, User $student, array $values): void
+    {
+        $class->users()->updateExistingPivot($student->id, $values);
+    }
+
+    private function notify(?User $student, string $title, string $content): void
+    {
+        if ($student) {
+            $this->notifications->send($title, $content, $student, null, 'reservation', email: true);
+        }
+    }
+}

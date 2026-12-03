@@ -11,6 +11,10 @@ class Course extends Model
         'name',
         'description',
         'output_target',
+        'target_listening',
+        'target_reading',
+        'target_writing',
+        'target_speaking',
         'duration'
     ];
 

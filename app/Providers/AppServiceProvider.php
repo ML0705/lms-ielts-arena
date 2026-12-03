@@ -2,8 +2,13 @@
 
 namespace App\Providers;
 
-use Illuminate\Support\ServiceProvider;
+use App\Models\Material;
+use App\Policies\MaterialPolicy;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\URL;
+use Illuminate\Support\Facades\View;
+use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -23,5 +28,14 @@ class AppServiceProvider extends ServiceProvider
         if (config('app.env') !== 'local' || isset($_SERVER['HTTP_X_FORWARDED_PROTO'])) {
             URL::forceScheme('https');
         }
+
+        Gate::policy(Material::class, MaterialPolicy::class);
+
+        View::composer('layouts.sidebar', function ($view) {
+            $view->with(
+                'unreadNotificationCount',
+                Auth::check() ? Auth::user()->unreadNotifications()->count() : 0
+            );
+        });
     }
 }

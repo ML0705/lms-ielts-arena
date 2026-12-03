@@ -42,6 +42,7 @@ class CourseClass extends Model
     public function users(): BelongsToMany
     {
         return $this->belongsToMany(User::class, 'class_user', 'course_class_id', 'user_id')
+                    ->withPivot('status', 'reserved_at', 'resumed_at', 're_l', 're_r', 're_w', 're_s', 're_overall')
                     ->withTimestamps();
     }
 
@@ -49,6 +50,7 @@ class CourseClass extends Model
     public function students(): BelongsToMany
     {
         return $this->belongsToMany(User::class, 'class_user', 'course_class_id', 'user_id')
+                    ->withPivot('status', 'reserved_at', 'resumed_at', 're_l', 're_r', 're_w', 're_s', 're_overall')
                     ->where('users.role_id', 4);
     }
 

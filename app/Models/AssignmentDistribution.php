@@ -21,6 +21,7 @@ class AssignmentDistribution extends Model
         'status',
         'lesson_session_id',
         'assignment_id',
+        'assignment_type_id',
         'user_id',
     ];
 
@@ -45,6 +46,16 @@ class AssignmentDistribution extends Model
     public function assignment(): BelongsTo
     {
         return $this->belongsTo(Assignment::class, 'assignment_id');
+    }
+
+    public function type(): BelongsTo
+    {
+        return $this->belongsTo(AssignmentType::class, 'assignment_type_id');
+    }
+
+    public function extensions(): HasMany
+    {
+        return $this->hasMany(AssignmentExtension::class, 'assignment_distribution_id');
     }
 
     /**

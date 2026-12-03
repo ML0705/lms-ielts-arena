@@ -22,6 +22,7 @@ class Submission extends Model
         'teacher_comment',
         'attempt_number',
         'status',
+        'submit_method',
         'user_id',
         'assignment_distribution_id'
     ];

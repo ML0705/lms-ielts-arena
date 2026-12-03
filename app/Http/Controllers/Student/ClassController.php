@@ -2,7 +2,9 @@
 
 namespace App\Http\Controllers\Student;
 
+use App\Enums\ClassMemberStatus;
 use App\Http\Controllers\Controller;
+use App\Models\User;
 use Illuminate\Http\Request;
 use App\Models\CourseClass;
 use App\Models\AssignmentDistribution;
@@ -21,19 +23,35 @@ class ClassController extends Controller
     // Danh sách lớp học ngoài Dashboard
     public function index(Request $request)
     {
+        $user = Auth::user();
         $search = trim($request->input('search', ''));
+        $isAccountLocked = $user->status === User::STATUS_INACTIVE;
 
-        $classes = CourseClass::whereHas('users', function ($query) {
-            $query->where('user_id', Auth::id());
-        })
-        ->with(['course'])
-        ->withCount('students')
-        ->when($search, function ($query) use ($search) {
-            return $query->where('class_name', 'LIKE', "%{$search}%");
-        })
-        ->get();
+        $classes = $user->courseClasses()
+            ->with(['course'])
+            ->withCount('students')
+            ->when($search, function ($query) use ($search) {
+                return $query->where('class_name', 'LIKE', "%{$search}%");
+            })
+            ->get()
+            ->filter(function ($class) use ($isAccountLocked) {
+                $memberStatus = $class->pivot?->status
+                    ? ClassMemberStatus::tryFrom($class->pivot->status)
+                    : null;
 
-        return view('student.dashboard', compact('classes'));
+                if ($memberStatus === ClassMemberStatus::Huy) {
+                    return false;
+                }
+
+                if ($isAccountLocked) {
+                    return (bool) $memberStatus?->isFinished();
+                }
+
+                return true;
+            })
+            ->values();
+
+        return view('student.dashboard', compact('classes', 'isAccountLocked'));
     }
 
     // Không gian lớp học - Danh sách bài tập
@@ -219,7 +237,7 @@ class ClassController extends Controller
                     $audioPath = null;
                     if ($request->hasFile('answers_speaking.' . $question->id)) {
                         $file = $request->file('answers_speaking.' . $question->id);
-                        $audioPath = $file->store('submissions/speaking', 'public');
+                        $audioPath = $file->store('submissions/speaking', 'local');
                     }
 
                     DB::table('answers_speaking')->insert([
@@ -437,11 +455,11 @@ class ClassController extends Controller
         CourseClass::whereHas('users', fn($q) => $q->where('user_id', $student->id))
             ->findOrFail($material->course_class_id);
 
-        if (!Storage::disk('public')->exists($material->file_path)) {
+        if (!Storage::disk('local')->exists($material->file_path)) {
             return back()->with('error', 'Tệp tin không tồn tại hoặc đã bị xóa khỏi hệ thống.');
         }
 
-        $fullPath = Storage::disk('public')->path($material->file_path);
+        $fullPath = Storage::disk('local')->path($material->file_path);
         $ext      = pathinfo($material->file_path, PATHINFO_EXTENSION);
         $fileName = $material->title . '.' . $ext;
 

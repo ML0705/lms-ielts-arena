@@ -1,0 +1,40 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\AssignmentExtension;
+use App\Models\Material;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Storage;
+
+// [M3 - Người 3] Dựng trong khung và sở hữu. Tải file có kiểm tra quyền.
+// Mọi file upload lưu ở đĩa 'local' (storage/app/private), KHÔNG lưu đĩa 'public' để không ai mở trực tiếp qua /storage/...
+// M2 (Người 2) thêm hàm leaveEvidence; M4 (Người 4) thêm hàm speakingAudio theo mẫu bên dưới.
+class FileController extends Controller
+{
+    public function material(Material $material)
+    {
+        $this->authorize('download', $material); // MaterialPolicy
+
+        return $this->download($material->file_path, $material->title);
+    }
+
+    // Minh chứng xin gia hạn (2.1.18): chỉ học viên gửi và giáo viên đã giao bài
+    public function extensionEvidence(AssignmentExtension $extension)
+    {
+        $user = Auth::user();
+        abort_unless($user->id === $extension->user_id || $user->id === $extension->distribution->user_id, 403);
+
+        return $this->download($extension->evidence_path, 'minh-chung-gia-han');
+    }
+
+    // TODO (M2 - Người 2): leaveEvidence(LeaveRequest) - chỉ học viên gửi đơn và Trợ lý của lớp
+    // TODO (M4 - Người 4): speakingAudio(AnswerSpeaking) - chỉ học viên nộp và giáo viên của lớp
+
+    private function download(?string $path, string $name)
+    {
+        abort_unless($path && Storage::disk('local')->exists($path), 404);
+
+        return Storage::disk('local')->download($path, $name.'.'.pathinfo($path, PATHINFO_EXTENSION));
+    }
+}

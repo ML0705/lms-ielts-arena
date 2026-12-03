@@ -11,12 +11,12 @@
     <div class="d-flex justify-content-end align-items-center mb-4">
         <div class="d-flex align-items-center gap-3">
 
-            @php($unreadNotificationCount = Auth::user()->unreadNotifications()->count())
+            @php($unreadCount = $unreadNotificationCount ?? 0)
             <a href="{{ route('notifications.index') }}" class="position-relative text-decoration-none" title="Thông báo">
-                <i class="bi bi-bell-fill fs-4 {{ $unreadNotificationCount > 0 ? 'text-danger' : 'text-secondary' }}"></i>
-                @if($unreadNotificationCount > 0)
+                <i class="bi bi-bell-fill fs-4 {{ $unreadCount > 0 ? 'text-danger' : 'text-secondary' }}"></i>
+                @if($unreadCount > 0)
                     <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger">
-                        {{ $unreadNotificationCount > 99 ? '99+' : $unreadNotificationCount }}
+                        {{ $unreadCount > 99 ? '99+' : $unreadCount }}
                     </span>
                 @endif
             </a>

@@ -16,9 +16,15 @@ class Question extends Model
         'question_text', 
         'points', 
         'max_recording_time', 
+        'passage_id',
         'assignment_id', 
         'skill_id'
     ];
+
+    public function passage(): BelongsTo
+    {
+        return $this->belongsTo(Passage::class);
+    }
 
     public function assignment(): BelongsTo
     {

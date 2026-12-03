@@ -101,12 +101,16 @@ class User extends Authenticatable
 
     public function courseClasses(): BelongsToMany
     {
-        return $this->belongsToMany(CourseClass::class, 'class_user', 'user_id', 'course_class_id')->withTimestamps();
+        return $this->belongsToMany(CourseClass::class, 'class_user', 'user_id', 'course_class_id')
+            ->withPivot('status', 'reserved_at', 'resumed_at', 're_l', 're_r', 're_w', 're_s', 're_overall')
+            ->withTimestamps();
     }
 
     public function classes(): BelongsToMany
     {
-        return $this->belongsToMany(CourseClass::class, 'class_user', 'user_id', 'course_class_id')->withTimestamps();
+        return $this->belongsToMany(CourseClass::class, 'class_user', 'user_id', 'course_class_id')
+            ->withPivot('status', 'reserved_at', 'resumed_at', 're_l', 're_r', 're_w', 're_s', 're_overall')
+            ->withTimestamps();
     }
     
     public function learningResults()

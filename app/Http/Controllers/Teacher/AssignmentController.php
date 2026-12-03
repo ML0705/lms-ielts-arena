@@ -79,11 +79,11 @@ class AssignmentController extends Controller
         }
 
         $assignment = DB::transaction(function () use ($request, $validated, $questions) {
-            $filePath = $request->file('attachment')?->store('assignments/attachments', 'public');
+            $filePath = $request->file('attachment')?->store('assignments/attachments', 'local');
             
             $audioPath = null;
             if ($validated['skill'] === 'Nghe' && $request->hasFile('audio_file')) {
-                $audioPath = $request->file('audio_file')->store('assignments/audio', 'public');
+                $audioPath = $request->file('audio_file')->store('assignments/audio', 'local');
             }
 
             // Lưu trực tiếp vào Database, KHÔNG CÓ course_class_id và do_time/open_time
@@ -154,21 +154,21 @@ class AssignmentController extends Controller
         DB::transaction(function () use ($request, $validated, $assignment) {
             if ($request->hasFile('attachment')) {
                 if ($assignment->file_path) {
-                    Storage::disk('public')->delete($assignment->file_path);
+                    Storage::disk('local')->delete($assignment->file_path);
                 }
-                $assignment->file_path = $request->file('attachment')->store('assignments/attachments', 'public');
+                $assignment->file_path = $request->file('attachment')->store('assignments/attachments', 'local');
             }
 
             if ($validated['skill'] === 'Nghe') {
                 if ($request->hasFile('audio_file')) {
                     if ($assignment->audio_path) {
-                        Storage::disk('public')->delete($assignment->audio_path);
+                        Storage::disk('local')->delete($assignment->audio_path);
                     }
-                    $assignment->audio_path = $request->file('audio_file')->store('assignments/audio', 'public');
+                    $assignment->audio_path = $request->file('audio_file')->store('assignments/audio', 'local');
                 }
             } else {
                 if ($assignment->audio_path) {
-                    Storage::disk('public')->delete($assignment->audio_path);
+                    Storage::disk('local')->delete($assignment->audio_path);
                     $assignment->audio_path = null;
                 }
             }
