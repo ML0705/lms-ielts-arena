@@ -1,329 +1,330 @@
-@extends('layouts.student')
+@extends('layouts.app')
 
 @section('title', 'Học viên - Đơn xin nghỉ học')
 
-@section('student_content')
-<style>
-    #leaveStatusTabs .nav-link {
-        color: #6c757d !important;
-        border-bottom: 3px solid transparent !important;
-        background: none !important;
-        transition: all 0.2s ease;
-    }
-    #leaveStatusTabs .nav-link.active {
-        color: #7A0C0C !important;
-        border-bottom: 3px solid #7A0C0C !important;
-    }
-</style>
-
-<div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4">
-    <div>
-        <h3 class="fw-bold text-dark mb-1">Quản lý đơn xin nghỉ học</h3>
-        <p class="text-muted m-0 fs-7">Tạo, theo dõi trạng thái và quản lý lịch sử xin nghỉ học của bạn.</p>
+@section('content')
+<div
+    class="space-y-6"
+    x-data="{
+        tab: 'draft',
+        createOpen: false,
+        editOpen: false,
+        editAction: '',
+        editSession: '',
+        editReason: '',
+        openEdit(id, sessionId, reason) {
+            this.editAction = `/student/leave-requests/${id}/update`;
+            this.editSession = sessionId;
+            this.editReason = reason;
+            this.editOpen = true;
+        }
+    }"
+    x-on:keydown.escape.window="createOpen = false; editOpen = false"
+>
+    <div class="flex flex-wrap items-center justify-between gap-4">
+        <div>
+            <h2 class="text-xl font-bold text-slate-800">Quản lý đơn xin nghỉ học</h2>
+            <p class="text-sm text-slate-500">Tạo, theo dõi trạng thái và quản lý lịch sử xin nghỉ học của bạn.</p>
+        </div>
+        <x-button type="button" variant="primary" @click="createOpen = true">
+            + Thêm đơn mới
+        </x-button>
     </div>
-    <button type="button" class="btn btn-danger d-flex align-items-center gap-2 fw-semibold shadow-sm text-white" style="background-color: #7A0C0C;" data-bs-toggle="modal" data-bs-target="#createLeaveModal">
-        Thêm đơn mới
-    </button>
-</div>
 
-<ul class="nav nav-tabs border-0 gap-4 mb-3" id="leaveStatusTabs" role="tablist">
-    <li class="nav-item" role="presentation">
-        <button class="nav-link active fw-bold border-0 px-0 pb-2" id="draft-tab" data-bs-toggle="tab" data-bs-target="#draft" type="button" role="tab">
+    {{-- Tabs --}}
+    <div class="flex flex-wrap gap-6 border-b border-slate-200">
+        <button type="button" @click="tab = 'draft'"
+            :class="tab === 'draft' ? 'border-b-2 border-[#7A0C0C] text-[#7A0C0C]' : 'text-slate-500 hover:text-slate-700'"
+            class="pb-2.5 text-sm font-bold transition-colors">
             Đơn nháp ({{ $draftRequests->count() }})
         </button>
-    </li>
-    <li class="nav-item" role="presentation">
-        <button class="nav-link fw-bold border-0 px-0 pb-2" id="pending-tab" data-bs-toggle="tab" data-bs-target="#pending" type="button" role="tab">
+        <button type="button" @click="tab = 'pending'"
+            :class="tab === 'pending' ? 'border-b-2 border-[#7A0C0C] text-[#7A0C0C]' : 'text-slate-500 hover:text-slate-700'"
+            class="pb-2.5 text-sm font-bold transition-colors">
             Chờ xử lý ({{ $pendingRequests->count() }})
         </button>
-    </li>
-    <li class="nav-item" role="presentation">
-        <button class="nav-link fw-bold border-0 px-0 pb-2" id="approved-tab" data-bs-toggle="tab" data-bs-target="#approved" type="button" role="tab">
+        <button type="button" @click="tab = 'approved'"
+            :class="tab === 'approved' ? 'border-b-2 border-[#7A0C0C] text-[#7A0C0C]' : 'text-slate-500 hover:text-slate-700'"
+            class="pb-2.5 text-sm font-bold transition-colors">
             Đã chấp nhận ({{ $approvedRequests->count() }})
         </button>
-    </li>
-    <li class="nav-item" role="presentation">
-        <button class="nav-link fw-bold border-0 px-0 pb-2" id="rejected-tab" data-bs-toggle="tab" data-bs-target="#rejected" type="button" role="tab">
+        <button type="button" @click="tab = 'rejected'"
+            :class="tab === 'rejected' ? 'border-b-2 border-[#7A0C0C] text-[#7A0C0C]' : 'text-slate-500 hover:text-slate-700'"
+            class="pb-2.5 text-sm font-bold transition-colors">
             Đã từ chối ({{ $rejectedRequests->count() }})
         </button>
-    </li>
-</ul>
-
-<div class="tab-content card border-0 shadow-sm p-3 bg-white" style="border-radius:0 0 8px 8px;">
-    
-    <div class="tab-pane fade show active" id="draft" role="tabpanel">
-        <div class="table-responsive">
-            <table class="table table-hover align-middle text-center">
-                <thead class="table-light">
-                    <tr>
-                        <th width="5%">STT</th>
-                        <th width="15%">Lớp học</th>
-                        <th width="20%">Buổi học</th>
-                        <th width="30%">Lý do</th>
-                        <th width="10%">Minh chứng</th>
-                        <th width="20%">Hành động</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @forelse($draftRequests as $index => $req)
-                    <tr>
-                        <td>{{ $index + 1 }}</td>
-                        <td><span class="badge bg-secondary">{{ $req->lessonSession->courseClass->class_name }}</span></td>
-                        <td>{{ \Carbon\Carbon::parse($req->lessonSession->lesson_date)->format('d/m/Y') }}</td>
-                        <td class="text-start text-wrap" style="max-width: 300px; word-break: break-word;">{{ $req->reason }}</td>
-                        <td>
-                            @if($req->attachment)
-                                <a href="{{ asset('storage/' . $req->attachment) }}" target="_blank" class="btn btn-sm btn-outline-info">Xem</a>
-                            @else
-                                <span class="text-muted fs-7">Trống</span>
-                            @endif
-                        </td>
-                        <td>
-                            <div class="d-flex justify-content-center gap-2">
-                                <button type="button" class="btn btn-sm btn-outline-warning btn-edit-trigger" data-id="{{ $req->id }}" data-session="{{ $req->lesson_session_id }}" data-reason="{{ $req->reason }}" data-bs-toggle="modal" data-bs-target="#editLeaveModal" title="Sửa đơn">Sửa</button>
-                                
-                                <form action="{{ route('student.leave_requests.submit', $req->id) }}" method="POST" class="d-inline">
-                                    @csrf @method('PATCH')
-                                    <button type="submit" class="btn btn-sm btn-outline-success" title="Gửi đơn">Gửi đơn</button>
-                                </form>
-
-                                <form action="{{ route('student.leave_requests.destroy', $req->id) }}" method="POST" class="d-inline" onsubmit="return confirm('Bạn có chắc chắn muốn xóa đơn nháp này?')">
-                                    @csrf @method('DELETE')
-                                    <button type="submit" class="btn btn-sm btn-outline-danger" title="Xóa">Xóa</button>
-                                </form>
-                            </div>
-                        </td>
-                    </tr>
-                    @empty
-                    <tr><td colspan="6" class="text-center py-4 text-muted">Không có đơn nháp nào.</td></tr>
-                    @endforelse
-                </tbody>
-            </table>
-        </div>
     </div>
 
-    <div class="tab-pane fade" id="pending" role="tabpanel">
-        <div class="table-responsive">
-            <table class="table table-hover align-middle text-center">
-                <thead class="table-light">
-                    <tr>
-                        <th width="5%">STT</th>
-                        <th>Lớp học</th>
-                        <th>Buổi xin nghỉ</th>
-                        <th>Ngày gửi đơn</th>
-                        <th width="35%">Lý do</th>
-                        <th>Minh chứng</th>
-                        <th>Hành động</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @forelse($pendingRequests as $index => $req)
-                    <tr>
-                        <td>{{ $index + 1 }}</td>
-                        <td><span class="badge bg-secondary">{{ $req->lessonSession->courseClass->class_name }}</span></td>
-                        <td>{{ \Carbon\Carbon::parse($req->lessonSession->lesson_date)->format('d/m/Y') }}</td>
-                        <td>{{ $req->submitted_at ? $req->submitted_at->format('d/m/Y H:i') : $req->created_at->format('d/m/Y H:i') }}</td>
-                        <td class="text-start text-wrap" style="max-width: 300px; word-break: break-word;">{{ $req->reason }}</td>
-                        <td>
-                            @if($req->attachment)
-                                <a href="{{ asset('storage/' . $req->attachment) }}" target="_blank" class="btn btn-sm btn-outline-info">Xem</a>
-                            @else
-                                <span class="text-muted fs-7">Trống</span>
-                            @endif
-                        </td>
-                        <td>
-                            <div class="d-flex justify-content-center gap-2">
-                                <form action="{{ route('student.leave_requests.withdraw', $req->id) }}" method="POST" class="d-inline">
-                                    @csrf @method('PATCH')
-                                    <button type="submit" class="btn btn-sm btn-warning text-white fw-medium py-1">Thu hồi</button>
-                                </form>
-                                <form action="{{ route('student.leave_requests.destroy', $req->id) }}" method="POST" class="d-inline" onsubmit="return confirm('Bạn muốn xóa hoàn toàn đơn đang chờ duyệt này?')">
-                                    @csrf @method('DELETE')
-                                    <button type="submit" class="btn btn-sm btn-danger py-1">Xóa</button>
-                                </form>
-                            </div>
-                        </td>
-                    </tr>
-                    @empty
-                    <tr><td colspan="7" class="text-center py-4 text-muted">Không có đơn nào đang chờ duyệt.</td></tr>
-                    @endforelse
-                </tbody>
-            </table>
-        </div>
+    {{-- Tab: Đơn nháp --}}
+    <div x-show="tab === 'draft'">
+        <x-table :headers="[
+            ['label' => 'STT', 'class' => 'text-center w-16'],
+            ['label' => 'Lớp học', 'class' => 'text-center'],
+            ['label' => 'Buổi học', 'class' => 'text-center'],
+            ['label' => 'Lý do', 'class' => 'text-left'],
+            ['label' => 'Minh chứng', 'class' => 'text-center'],
+            ['label' => 'Hành động', 'class' => 'text-center'],
+        ]">
+            @forelse($draftRequests as $index => $req)
+                <tr class="hover:bg-slate-50">
+                    <td class="px-4 py-3 text-center">{{ $index + 1 }}</td>
+                    <td class="px-4 py-3 text-center"><x-badge variant="secondary">{{ $req->lessonSession->courseClass->class_name }}</x-badge></td>
+                    <td class="px-4 py-3 text-center">{{ \Carbon\Carbon::parse($req->lessonSession->lesson_date)->format('d/m/Y') }}</td>
+                    <td class="px-4 py-3 max-w-sm whitespace-normal">{{ $req->reason }}</td>
+                    <td class="px-4 py-3 text-center">
+                        @if($req->attachment)
+                            <x-button :href="asset('storage/' . $req->attachment)" target="_blank" variant="outline" size="xs">Xem</x-button>
+                        @else
+                            <span class="text-xs text-slate-400">Trống</span>
+                        @endif
+                    </td>
+                    <td class="px-4 py-3 text-center">
+                        <div class="inline-flex items-center gap-2">
+                            <x-button
+                                type="button"
+                                variant="outline-warning"
+                                size="xs"
+                                @click="openEdit({{ $req->id }}, '{{ $req->lesson_session_id }}', @js($req->reason))"
+                            >Sửa</x-button>
+
+                            <form action="{{ route('student.leave_requests.submit', $req->id) }}" method="POST">
+                                @csrf
+                                @method('PATCH')
+                                <x-button type="submit" variant="outline-success" size="xs">Gửi đơn</x-button>
+                            </form>
+
+                            <x-confirm-modal
+                                :action="route('student.leave_requests.destroy', $req->id)"
+                                method="DELETE"
+                                title="Xác nhận xóa đơn nháp"
+                                message="Bạn có chắc chắn muốn xóa đơn nháp này?"
+                                confirm-text="Xóa"
+                                variant="danger"
+                            >
+                                <x-slot:trigger>
+                                    <x-button variant="outline-danger" size="xs">Xóa</x-button>
+                                </x-slot:trigger>
+                            </x-confirm-modal>
+                        </div>
+                    </td>
+                </tr>
+            @empty
+                <tr><td colspan="6" class="px-4 py-8 text-center text-slate-500">Không có đơn nháp nào.</td></tr>
+            @endforelse
+        </x-table>
     </div>
 
-    <div class="tab-pane fade" id="approved" role="tabpanel">
-        <div class="table-responsive">
-            <table class="table table-hover align-middle text-center">
-                <thead class="table-light">
-                    <tr>
-                        <th width="5%">STT</th>
-                        <th>Lớp học</th>
-                        <th>Buổi xin nghỉ</th>
-                        <th width="35%">Lý do</th>
-                        <th>Minh chứng</th>
-                        <th>Người duyệt</th>
-                        <th>Trạng thái</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @forelse($approvedRequests as $index => $req)
-                    <tr>
-                        <td>{{ $index + 1 }}</td>
-                        <td>{{ $req->lessonSession->courseClass->class_name }}</td>
-                        <td>{{ \Carbon\Carbon::parse($req->lessonSession->lesson_date)->format('d/m/Y') }}</td>
-                        <td class="text-start text-wrap" style="max-width: 300px; word-break: break-word;">{{ $req->reason }}</td>
-                        <td>
-                            @if($req->attachment)
-                                <a href="{{ asset('storage/' . $req->attachment) }}" target="_blank" class="btn btn-sm btn-outline-info">Xem</a>
-                            @else
-                                <span class="text-muted fs-7">Trống</span>
-                            @endif
-                        </td>
-                        <td><small class="text-success fw-bold">{{ $req->approver->name ?? 'Hệ thống' }}</small></td>
-                        <td><span class="badge bg-success shadow-sm">Đã chấp thuận</span></td>
-                    </tr>
-                    @empty
-                    <tr><td colspan="7" class="text-center py-4 text-muted">Chưa có đơn nào được duyệt.</td></tr>
-                    @endforelse
-                </tbody>
-            </table>
-        </div>
+    {{-- Tab: Chờ xử lý --}}
+    <div x-show="tab === 'pending'" style="display: none;">
+        <x-table :headers="[
+            ['label' => 'STT', 'class' => 'text-center w-16'],
+            ['label' => 'Lớp học', 'class' => 'text-center'],
+            ['label' => 'Buổi xin nghỉ', 'class' => 'text-center'],
+            ['label' => 'Ngày gửi đơn', 'class' => 'text-center'],
+            ['label' => 'Lý do', 'class' => 'text-left'],
+            ['label' => 'Minh chứng', 'class' => 'text-center'],
+            ['label' => 'Hành động', 'class' => 'text-center'],
+        ]">
+            @forelse($pendingRequests as $index => $req)
+                <tr class="hover:bg-slate-50">
+                    <td class="px-4 py-3 text-center">{{ $index + 1 }}</td>
+                    <td class="px-4 py-3 text-center"><x-badge variant="secondary">{{ $req->lessonSession->courseClass->class_name }}</x-badge></td>
+                    <td class="px-4 py-3 text-center">{{ \Carbon\Carbon::parse($req->lessonSession->lesson_date)->format('d/m/Y') }}</td>
+                    <td class="px-4 py-3 text-center text-xs">{{ $req->submitted_at ? $req->submitted_at->format('d/m/Y H:i') : $req->created_at->format('d/m/Y H:i') }}</td>
+                    <td class="px-4 py-3 max-w-sm whitespace-normal">{{ $req->reason }}</td>
+                    <td class="px-4 py-3 text-center">
+                        @if($req->attachment)
+                            <x-button :href="asset('storage/' . $req->attachment)" target="_blank" variant="outline" size="xs">Xem</x-button>
+                        @else
+                            <span class="text-xs text-slate-400">Trống</span>
+                        @endif
+                    </td>
+                    <td class="px-4 py-3 text-center">
+                        <div class="inline-flex items-center gap-2">
+                            <form action="{{ route('student.leave_requests.withdraw', $req->id) }}" method="POST">
+                                @csrf
+                                @method('PATCH')
+                                <x-button type="submit" variant="warning" size="xs">Thu hồi</x-button>
+                            </form>
+
+                            <x-confirm-modal
+                                :action="route('student.leave_requests.destroy', $req->id)"
+                                method="DELETE"
+                                title="Xác nhận xóa đơn"
+                                message="Bạn muốn xóa hoàn toàn đơn đang chờ duyệt này?"
+                                confirm-text="Xóa"
+                                variant="danger"
+                            >
+                                <x-slot:trigger>
+                                    <x-button variant="danger" size="xs">Xóa</x-button>
+                                </x-slot:trigger>
+                            </x-confirm-modal>
+                        </div>
+                    </td>
+                </tr>
+            @empty
+                <tr><td colspan="7" class="px-4 py-8 text-center text-slate-500">Không có đơn nào đang chờ duyệt.</td></tr>
+            @endforelse
+        </x-table>
     </div>
 
-    <div class="tab-pane fade" id="rejected" role="tabpanel">
-        <div class="table-responsive">
-            <table class="table table-hover align-middle text-center">
-                <thead class="table-light">
-                    <tr>
-                        <th width="5%">STT</th>
-                        <th>Lớp học</th>
-                        <th>Buổi xin nghỉ</th>
-                        <th width="35%">Lý do nghỉ</th>
-                        <th>Minh chứng</th>
-                        <th>Người từ chối</th>
-                        <th>Trạng thái</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @forelse($rejectedRequests as $index => $req)
-                    <tr>
-                        <td>{{ $index + 1 }}</td>
-                        <td>{{ $req->lessonSession->courseClass->class_name }}</td>
-                        <td>{{ \Carbon\Carbon::parse($req->lessonSession->lesson_date)->format('d/m/Y') }}</td>
-                        <td class="text-start text-wrap" style="max-width: 300px; word-break: break-word;">{{ $req->reason }}</td>
-                        <td>
-                            @if($req->attachment)
-                                <a href="{{ asset('storage/' . $req->attachment) }}" target="_blank" class="btn btn-sm btn-outline-info">Xem</a>
-                            @else
-                                <span class="text-muted fs-7">Trống</span>
-                            @endif
-                        </td>
-                        <td><small class="text-danger fw-bold">{{ $req->approver->name ?? 'Hệ thống' }}</small></td>
-                        <td><span class="badge bg-danger shadow-sm">Từ chối</span></td>
-                    </tr>
-                    @empty
-                    <tr><td colspan="7" class="text-center py-4 text-muted">Không có dữ liệu đơn bị từ chối.</td></tr>
-                    @endforelse
-                </tbody>
-            </table>
-        </div>
+    {{-- Tab: Đã chấp nhận --}}
+    <div x-show="tab === 'approved'" style="display: none;">
+        <x-table :headers="[
+            ['label' => 'STT', 'class' => 'text-center w-16'],
+            ['label' => 'Lớp học', 'class' => 'text-center'],
+            ['label' => 'Buổi xin nghỉ', 'class' => 'text-center'],
+            ['label' => 'Lý do', 'class' => 'text-left'],
+            ['label' => 'Minh chứng', 'class' => 'text-center'],
+            ['label' => 'Người duyệt', 'class' => 'text-center'],
+            ['label' => 'Trạng thái', 'class' => 'text-center'],
+        ]">
+            @forelse($approvedRequests as $index => $req)
+                <tr class="hover:bg-slate-50">
+                    <td class="px-4 py-3 text-center">{{ $index + 1 }}</td>
+                    <td class="px-4 py-3 text-center">{{ $req->lessonSession->courseClass->class_name }}</td>
+                    <td class="px-4 py-3 text-center">{{ \Carbon\Carbon::parse($req->lessonSession->lesson_date)->format('d/m/Y') }}</td>
+                    <td class="px-4 py-3 max-w-sm whitespace-normal">{{ $req->reason }}</td>
+                    <td class="px-4 py-3 text-center">
+                        @if($req->attachment)
+                            <x-button :href="asset('storage/' . $req->attachment)" target="_blank" variant="outline" size="xs">Xem</x-button>
+                        @else
+                            <span class="text-xs text-slate-400">Trống</span>
+                        @endif
+                    </td>
+                    <td class="px-4 py-3 text-center text-xs font-bold text-emerald-700">{{ $req->approver->name ?? 'Hệ thống' }}</td>
+                    <td class="px-4 py-3 text-center"><x-badge variant="success">Đã chấp thuận</x-badge></td>
+                </tr>
+            @empty
+                <tr><td colspan="7" class="px-4 py-8 text-center text-slate-500">Chưa có đơn nào được duyệt.</td></tr>
+            @endforelse
+        </x-table>
     </div>
-</div>
 
-<div class="modal fade" id="createLeaveModal" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered modal-lg">
-        <form action="{{ route('student.leave_requests.store') }}" method="POST" enctype="multipart/form-data" class="modal-content">
-            @csrf
-            <div class="modal-header text-white" style="background-color: #7A0C0C;">
-                <h5 class="modal-title fw-bold">Tạo đơn xin nghỉ học</h5>
-                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+    {{-- Tab: Đã từ chối --}}
+    <div x-show="tab === 'rejected'" style="display: none;">
+        <x-table :headers="[
+            ['label' => 'STT', 'class' => 'text-center w-16'],
+            ['label' => 'Lớp học', 'class' => 'text-center'],
+            ['label' => 'Buổi xin nghỉ', 'class' => 'text-center'],
+            ['label' => 'Lý do nghỉ', 'class' => 'text-left'],
+            ['label' => 'Minh chứng', 'class' => 'text-center'],
+            ['label' => 'Người từ chối', 'class' => 'text-center'],
+            ['label' => 'Trạng thái', 'class' => 'text-center'],
+        ]">
+            @forelse($rejectedRequests as $index => $req)
+                <tr class="hover:bg-slate-50">
+                    <td class="px-4 py-3 text-center">{{ $index + 1 }}</td>
+                    <td class="px-4 py-3 text-center">{{ $req->lessonSession->courseClass->class_name }}</td>
+                    <td class="px-4 py-3 text-center">{{ \Carbon\Carbon::parse($req->lessonSession->lesson_date)->format('d/m/Y') }}</td>
+                    <td class="px-4 py-3 max-w-sm whitespace-normal">{{ $req->reason }}</td>
+                    <td class="px-4 py-3 text-center">
+                        @if($req->attachment)
+                            <x-button :href="asset('storage/' . $req->attachment)" target="_blank" variant="outline" size="xs">Xem</x-button>
+                        @else
+                            <span class="text-xs text-slate-400">Trống</span>
+                        @endif
+                    </td>
+                    <td class="px-4 py-3 text-center text-xs font-bold text-red-700">{{ $req->approver->name ?? 'Hệ thống' }}</td>
+                    <td class="px-4 py-3 text-center"><x-badge variant="danger">Từ chối</x-badge></td>
+                </tr>
+            @empty
+                <tr><td colspan="7" class="px-4 py-8 text-center text-slate-500">Không có dữ liệu đơn bị từ chối.</td></tr>
+            @endforelse
+        </x-table>
+    </div>
+
+    {{-- Modal: Tạo đơn mới --}}
+    <div x-show="createOpen" x-transition.opacity class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50" style="display: none;">
+        <div @click.outside="createOpen = false" class="w-full max-w-2xl bg-white rounded-xl border border-slate-200 shadow-xl overflow-hidden">
+            <div class="bg-[#7A0C0C] text-white px-6 py-4 flex items-center justify-between">
+                <h3 class="text-base font-bold">Tạo đơn xin nghỉ học</h3>
+                <button type="button" @click="createOpen = false" class="text-white/80 hover:text-white">✕</button>
             </div>
-            <div class="modal-body row g-3">
-                <div class="col-12">
-                    <label class="form-label fw-semibold">Chọn lớp học & Buổi cần xin nghỉ <span class="text-danger">*</span></label>
-                    <select name="lesson_session_id" class="form-select" required>
+            <form action="{{ route('student.leave_requests.store') }}" method="POST" enctype="multipart/form-data">
+                @csrf
+                <div class="p-6 space-y-4">
+                    <x-form-input name="lesson_session_id" type="select" label="Chọn lớp học & Buổi cần xin nghỉ" :required="true">
                         <option value="" disabled selected>-- Chọn lớp học và ngày nghỉ cụ thể --</option>
                         @foreach($lessonSessions as $session)
-                            <option value="{{ $session->id }}">Lớp: {{ $session->courseClass->class_name }} — (Ngày: {{ \Carbon\Carbon::parse($session->lesson_date)->format('d/m/Y') }})</option>
+                            <option value="{{ $session->id }}">
+                                Lớp: {{ $session->courseClass->class_name }} — (Ngày: {{ \Carbon\Carbon::parse($session->lesson_date)->format('d/m/Y') }})
+                            </option>
                         @endforeach
-                    </select>
+                    </x-form-input>
+
+                    <x-form-input
+                        name="reason"
+                        type="textarea"
+                        label="Lý do xin nghỉ học"
+                        rows="4"
+                        placeholder="Ghi rõ lý do vắng mặt (Ví dụ: Trùng lịch thi quân sự, bị ốm nằm viện kèm minh chứng...)"
+                        :required="true"
+                    />
+
+                    <x-form-input
+                        name="attachment"
+                        type="file"
+                        label="Tệp đính kèm / Minh chứng chứng thực (Nếu có)"
+                        accept=".pdf,.jpg,.jpeg,.png"
+                        help="Hệ thống nhận định dạng: PDF, JPG, PNG (Tối đa 2MB)."
+                    />
                 </div>
-                <div class="col-12">
-                    <label class="form-label fw-semibold">Lý do xin nghỉ học <span class="text-danger">*</span></label>
-                    <textarea name="reason" rows="4" class="form-control" placeholder="Ghi rõ lý do vắng mặt (Ví dụ: Trùng lịch thi quân sự, bị ốm nằm viện kèm minh chứng...)" required></textarea>
+                <div class="px-6 py-4 bg-slate-50 border-t border-slate-100 flex justify-end gap-2">
+                    <x-button type="button" variant="outline" @click="createOpen = false">Hủy bỏ</x-button>
+                    <x-button type="submit" name="action" value="save_draft" variant="secondary">Lưu bản nháp</x-button>
+                    <x-button type="submit" name="action" value="submit_now" variant="primary">Gửi phê duyệt</x-button>
                 </div>
-                <div class="col-12">
-                    <label class="form-label fw-semibold">Tệp đính kèm / Minh chứng chứng thực <span class="text-muted">(Nếu có)</span></label>
-                    <input type="file" name="attachment" class="form-control" accept=".pdf,.jpg,.jpeg,.png">
-                    <div class="form-text fs-7">Hệ thống nhận định dạng: PDF, JPG, PNG (Tối đa 2MB).</div>
-                </div>
+            </form>
+        </div>
+    </div>
+
+    {{-- Modal: Sửa đơn nháp --}}
+    <div x-show="editOpen" x-transition.opacity class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50" style="display: none;">
+        <div @click.outside="editOpen = false" class="w-full max-w-2xl bg-white rounded-xl border border-slate-200 shadow-xl overflow-hidden">
+            <div class="bg-amber-400 text-slate-900 px-6 py-4 flex items-center justify-between">
+                <h3 class="text-base font-bold">Cập nhật đơn xin nghỉ (Bản nháp)</h3>
+                <button type="button" @click="editOpen = false" class="text-slate-700 hover:text-slate-900">✕</button>
             </div>
-            <div class="modal-footer bg-light justify-content-end gap-2">
-                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Hủy bỏ</button>
-                <button type="submit" name="action" value="save_draft" class="btn btn-outline-secondary fw-semibold">Lưu bản nháp</button>
-                <button type="submit" name="action" value="submit_now" class="btn text-white fw-bold" style="background-color: #7A0C0C;">Gửi phê duyệt</button>
-            </div>
-        </form>
+            <form :action="editAction" method="POST" enctype="multipart/form-data">
+                @csrf
+                @method('PUT')
+                <div class="p-6 space-y-4">
+                    <div>
+                        <label class="block text-sm font-semibold text-slate-700 mb-1.5">
+                            Lớp học &amp; Buổi học áp dụng <span class="text-red-600">*</span>
+                        </label>
+                        <select name="lesson_session_id" x-model="editSession" required
+                            class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-[#990000] focus:ring-[#990000]">
+                            @foreach($lessonSessions as $session)
+                                <option value="{{ $session->id }}">
+                                    Lớp: {{ $session->courseClass->class_name }} — (Ngày: {{ \Carbon\Carbon::parse($session->lesson_date)->format('d/m/Y') }})
+                                </option>
+                            @endforeach
+                        </select>
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-semibold text-slate-700 mb-1.5">
+                            Lý do xin nghỉ học <span class="text-red-600">*</span>
+                        </label>
+                        <textarea name="reason" x-model="editReason" rows="4" required
+                            class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-[#990000] focus:ring-[#990000]"></textarea>
+                    </div>
+
+                    <x-form-input
+                        name="attachment"
+                        type="file"
+                        label="Thay tệp đính kèm mới (Để trống nếu giữ nguyên tệp cũ)"
+                        accept=".pdf,.jpg,.jpeg,.png"
+                    />
+                </div>
+                <div class="px-6 py-4 bg-slate-50 border-t border-slate-100 flex justify-end gap-2">
+                    <x-button type="button" variant="outline" @click="editOpen = false">Hủy</x-button>
+                    <x-button type="submit" variant="warning">Cập nhật thay đổi</x-button>
+                </div>
+            </form>
+        </div>
     </div>
 </div>
-
-<div class="modal fade" id="editLeaveModal" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered modal-lg">
-        <form id="editLeaveForm" method="POST" enctype="multipart/form-data" class="modal-content">
-            @csrf
-            @method('PUT')
-            <div class="modal-header bg-warning text-dark">
-                <h5 class="modal-title fw-bold">Cập nhật đơn xin nghỉ (Bản nháp)</h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-            </div>
-            <div class="modal-body row g-3">
-                <div class="col-12">
-                    <label class="form-label fw-semibold">Lớp học & Buổi học áp dụng <span class="text-danger">*</span></label>
-                    <select name="lesson_session_id" id="edit_lesson_session_id" class="form-select" required>
-                        @foreach($lessonSessions as $session)
-                            <option value="{{ $session->id }}">Lớp: {{ $session->courseClass->class_name }} — (Ngày: {{ \Carbon\Carbon::parse($session->lesson_date)->format('d/m/Y') }})</option>
-                        @endforeach
-                    </select>
-                </div>
-                <div class="col-12">
-                    <label class="form-label fw-semibold">Lý do xin nghỉ học <span class="text-danger">*</span></label>
-                    <textarea name="reason" id="edit_reason" rows="4" class="form-control" required></textarea>
-                </div>
-                <div class="col-12">
-                    <label class="form-label fw-semibold">Thay tệp đính kèm mới <span class="text-muted">(Để trống nếu giữ nguyên tệp cũ)</span></label>
-                    <input type="file" name="attachment" class="form-control" accept=".pdf,.jpg,.jpeg,.png">
-                </div>
-            </div>
-            <div class="modal-footer bg-light">
-                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Hủy</button>
-                <button type="submit" class="btn btn-warning fw-bold">Cập nhật thay đổi</button>
-            </div>
-        </form>
-    </div>
-</div>
-
-<script>
-    document.addEventListener("DOMContentLoaded", function () {
-        const editButtons = document.querySelectorAll('.btn-edit-trigger');
-        const editForm = document.getElementById('editLeaveForm');
-        const editSessionSelect = document.getElementById('edit_lesson_session_id');
-        const editReasonTextarea = document.getElementById('edit_reason');
-
-        editButtons.forEach(button => {
-            button.addEventListener('click', function() {
-                const id = this.getAttribute('data-id');
-                const sessionId = this.getAttribute('data-session');
-                const reason = this.getAttribute('data-reason');
-                
-                // Gán dynamic endpoint hành động cho form sửa
-                editForm.action = `/student/leave-requests/${id}/update`;
-                
-                // Đổ dữ liệu cũ vào các ô input trong Modal
-                editSessionSelect.value = sessionId;
-                editReasonTextarea.value = reason;
-            });
-        });
-    });
-</script>
 @endsection

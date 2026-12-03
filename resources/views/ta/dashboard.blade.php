@@ -1,75 +1,62 @@
-@extends('layouts.ta')
+@extends('layouts.app')
 
 @section('title', 'Trợ lý - Trang chủ')
 
-@section('ta_content')
-<div class="text-center mb-5">
-    <h3 class="fw-bold" style="letter-spacing: 1px; color: #990000;">BẢNG ĐIỀU KHIỂN TRỢ LÝ GIẢNG DẠY (TA)</h3>
-    <p class="text-muted fw-medium">Học kỳ II - Năm học 2026 | Hôm nay là ngày {{ date('d/m/Y') }}</p>
-</div>
-
-<div class="d-flex justify-content-between align-items-center mb-4">
-    <div class="position-relative" style="width: 320px;">
-        <form method="GET" action="{{ route('ta.dashboard') }}">
-            <span class="position-absolute top-50 start-0 translate-middle-y ps-3 text-muted">
-                <i class="bi bi-search"></i>
-            </span>
-            <input type="text" name="search" value="{{ request('search') }}" class="form-control ps-5 border-secondary-subtle" placeholder="Tìm nhanh tên lớp..." style="border-radius: 6px; height: 42px;" onchange="this.form.submit()">
-        </form>
+@section('content')
+<div class="space-y-6">
+    <div class="text-center">
+        <h2 class="text-2xl font-bold text-[#990000]">BẢNG ĐIỀU KHIỂN TRỢ LÝ GIẢNG DẠY (TA)</h2>
+        <p class="text-sm text-slate-500 mt-1">Học kỳ II - Năm học 2026 | Hôm nay là ngày {{ date('d/m/Y') }}</p>
     </div>
-    <div class="text-muted fw-semibold">Trợ lý học vụ: <span class="text-dark">{{ Auth::user()->name }}</span></div>
-</div>
 
-<div class="table-responsive shadow-sm rounded" style="border-radius: 8px;">
-    <table class="table table-bordered text-center align-middle m-0">
-        <thead style="background-color: #7A0000; color: white;">
-            <tr>
-                <th style="width: 60px;">STT</th>
-                <th>Tên lớp học</th>
-                <th>Số lượng học viên</th>
-                <th>Khóa học chuyên môn</th>
-                <th>Trạng thái lớp</th>
-                <th style="width: 150px;">Hành động</th>
-            </tr>
-        </thead>
+    <div class="flex flex-wrap items-center justify-between gap-4">
+        <form method="GET" action="{{ route('ta.dashboard') }}" class="w-full sm:w-80">
+            <x-form-input
+                name="search"
+                :value="request('search')"
+                placeholder="Tìm nhanh tên lớp..."
+                onchange="this.form.submit()"
+            />
+        </form>
+        <div class="text-sm font-medium text-slate-600">
+            Trợ lý học vụ: <span class="font-bold text-slate-800">{{ Auth::user()->name }}</span>
+        </div>
+    </div>
 
-        <tbody>
-            @foreach($classes as $key => $class)
-            <tr>
-                <td>{{ $classes->firstItem() + $key }}</td>
-                <td class="text-start fw-semibold text-dark ps-3">{{ $class->class_name }}</td>
-                <td class="fw-bold text-secondary">{{ $class->students_count }} học viên</td>
-                <td>{{ $class->course->name ?? 'Chưa xác định' }}</td>
-                <td>
-                    @if($class->status == 'Đang mở')
-                        <span class="badge" style="background-color: #D4EDDA; color: #155724; padding: 8px 16px; border-radius: 20px;">
-                            Đang mở
-                        </span>
-                    @else
-                        <span class="badge" style="background-color: #F8D7DA; color: #721C24; padding: 8px 16px; border-radius: 20px;">
-                            Kết thúc
-                        </span>
-                    @endif
+    <x-table :headers="[
+        ['label' => 'STT', 'class' => 'text-center w-16'],
+        ['label' => 'Tên lớp học', 'class' => 'text-left'],
+        ['label' => 'Số lượng học viên', 'class' => 'text-center'],
+        ['label' => 'Khóa học chuyên môn', 'class' => 'text-center'],
+        ['label' => 'Trạng thái lớp', 'class' => 'text-center'],
+        ['label' => 'Hành động', 'class' => 'text-center'],
+    ]">
+        @forelse($classes as $key => $class)
+            <tr class="hover:bg-slate-50">
+                <td class="px-4 py-3 text-center">{{ $classes->firstItem() + $key }}</td>
+                <td class="px-4 py-3 font-semibold text-slate-800">{{ $class->class_name }}</td>
+                <td class="px-4 py-3 text-center font-semibold text-slate-600">{{ $class->students_count }} học viên</td>
+                <td class="px-4 py-3 text-center">{{ $class->course->name ?? 'Chưa xác định' }}</td>
+                <td class="px-4 py-3 text-center">
+                    <x-badge :status="$class->status" />
                 </td>
-                <td>
-                    {{-- Dẫn trực tiếp vào phân hệ Điểm Danh --}}
-                    <a href="{{ route('ta.classes.attendance', $class->id) }}" class="btn btn-sm text-white px-3 fw-medium" style="background-color: #990000; border-radius: 5px;">
+                <td class="px-4 py-3 text-center">
+                    <x-button :href="route('ta.classes.attendance', $class->id)" variant="primary" size="sm">
                         Vào quản lý
-                    </a>
+                    </x-button>
                 </td>
             </tr>
-            @endforeach
-            
-            @if($classes->isEmpty())
+        @empty
             <tr>
-                <td colspan="6" class="py-4 text-muted">Bạn chưa được phân công phụ trách lớp học nào hoặc không tìm thấy kết quả.</td>
+                <td colspan="6" class="px-4 py-8 text-center text-slate-500">
+                    Bạn chưa được phân công phụ trách lớp học nào hoặc không tìm thấy kết quả.
+                </td>
             </tr>
-            @endif
-        </tbody>
-    </table>
-</div>
+        @endforelse
+    </x-table>
 
-<div class="d-flex justify-content-center mt-4">
-    {{ $classes->links('pagination::bootstrap-5') }}
+    <div class="mt-4">
+        {{ $classes->links() }}
+    </div>
 </div>
 @endsection

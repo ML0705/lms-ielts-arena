@@ -1,57 +1,73 @@
-@extends('layouts.teacher')
+@extends('layouts.app')
 
 @section('title', 'Thiết lập Đề thi Mới')
 
-@section('teacher_content')
-<div class="container py-4" style="max-width: 1000px;">
-    <div class="mb-3">
-        <a href="{{ route('teacher.exams.index') }}" class="text-decoration-none text-secondary"><i class="bi bi-arrow-left"></i> Quay lại</a>
+@section('content')
+<div class="max-w-5xl mx-auto space-y-6">
+    <div>
+        <x-button :href="route('teacher.exams.index')" variant="outline" size="sm">
+            ← Quay lại
+        </x-button>
     </div>
 
-    <form id="exam-form" action="{{ route('teacher.exams.store') }}" method="POST" enctype="multipart/form-data">
+    <form id="exam-form" action="{{ route('teacher.exams.store') }}" method="POST" enctype="multipart/form-data" class="space-y-6">
         @csrf
-        <div class="card shadow-sm border-0 mb-4">
-            <div class="card-body p-4">
-                <h5 class="fw-bold mb-4" style="color: #990000;">THIẾT LẬP THÔNG TIN ĐỀ THI GỐC</h5>
-                <div class="row g-3">
-                    <div class="col-md-8">
-                        <label class="form-label fw-semibold">Tiêu đề đề thi / Bài kiểm tra <span class="text-danger">*</span></label>
-                        <input type="text" class="form-control" name="title" required placeholder="Ví dụ: IELTS Mock Test Oct 2026">
-                    </div>
-                    <div class="col-md-4">
-                        <label class="form-label fw-semibold">Phân loại Đề <span class="text-danger">*</span></label>
-                        <select class="form-select" name="assignment_type_id" required>
-                            @foreach($types as $type)
-                                <option value="{{ $type->id }}">{{ $type->name }}</option>
-                            @endforeach
-                        </select>
-                    </div>
-                    <div class="col-md-12">
-                        <label class="form-label fw-semibold">Tệp âm thanh đính kèm (Dành cho bài Listening)</label>
-                        <input type="file" class="form-control" name="file_path" accept="audio/*">
-                        <small class="text-muted d-block mt-1">Hệ thống chỉ chấp nhận định dạng âm thanh (.mp3, .wav, .m4a, .wma) phục vụ làm bài thi nghe.</small>
-                    </div>
-                    <div class="col-md-12">
-                        <label class="form-label fw-semibold">Hướng dẫn làm bài / Mô tả tổng quan</label>
-                        <textarea class="form-control" name="description" rows="2"></textarea>
-                    </div>
+
+        <x-card title="THIẾT LẬP THÔNG TIN ĐỀ THI GỐC">
+            <div class="grid grid-cols-1 md:grid-cols-12 gap-4">
+                <div class="md:col-span-8">
+                    <x-form-input
+                        name="title"
+                        label="Tiêu đề đề thi / Bài kiểm tra"
+                        placeholder="Ví dụ: IELTS Mock Test Oct 2026"
+                        :required="true"
+                    />
+                </div>
+                <div class="md:col-span-4">
+                    <x-form-input
+                        name="assignment_type_id"
+                        type="select"
+                        label="Phân loại Đề"
+                        :required="true"
+                    >
+                        @foreach($types as $type)
+                            <option value="{{ $type->id }}">{{ $type->name }}</option>
+                        @endforeach
+                    </x-form-input>
+                </div>
+                <div class="md:col-span-12">
+                    <x-form-input
+                        name="file_path"
+                        type="file"
+                        label="Tệp âm thanh đính kèm (Dành cho bài Listening)"
+                        accept="audio/*"
+                        help="Hệ thống chỉ chấp nhận định dạng âm thanh (.mp3, .wav, .m4a, .wma) phục vụ làm bài thi nghe."
+                    />
+                </div>
+                <div class="md:col-span-12">
+                    <x-form-input
+                        name="description"
+                        type="textarea"
+                        label="Hướng dẫn làm bài / Mô tả tổng quan"
+                        rows="2"
+                    />
                 </div>
             </div>
+        </x-card>
+
+        <div class="flex items-center justify-between gap-4">
+            <h3 class="text-base font-bold text-slate-800">DANH SÁCH CÂU HỎI CHI TIẾT</h3>
+            <x-button type="button" id="add-question-btn" variant="primary" size="sm">
+                + Thêm câu hỏi
+            </x-button>
         </div>
 
-        <h5 class="fw-bold mb-3 text-dark d-flex justify-content-between align-items-center">
-            <span>DANH SÁCH CÂU HỎI CHI TIẾT</span>
-            <button type="button" id="add-question-btn" class="btn btn-sm text-white px-3" style="background-color: #800000;">
-                <i class="bi bi-plus-circle me-1"></i> THÊM CÂU HỎI
-            </button>
-        </h5>
+        <div id="questions-container" class="space-y-4"></div>
 
-        <div id="questions-container"></div>
-
-        <div class="text-center mt-4">
-            <button type="submit" class="btn text-white fw-bold px-5 py-2 shadow-sm" style="background-color: #990000;">
-                <i class="bi bi-cloud-arrow-up me-1"></i> LƯU ĐỀ THI VÀO NGÂN HÀNG
-            </button>
+        <div class="flex justify-center pt-2">
+            <x-button type="submit" variant="primary" size="lg">
+                Lưu đề thi vào ngân hàng
+            </x-button>
         </div>
     </form>
 </div>
@@ -62,30 +78,30 @@ let questionCount = 0;
 function addQuestion() {
     questionCount++;
     const wrapper = document.getElementById('questions-container');
-    
+
     const cardHtml = `
-        <div class="card shadow-sm border-0 mb-3 question-card" id="question-card-${questionCount}">
-            <div class="card-header bg-light d-flex justify-content-between align-items-center py-2">
-                <span class="fw-bold text-dark fs-6">Câu hỏi số <span class="q-number">${questionCount}</span></span>
+        <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden question-card" id="question-card-${questionCount}">
+            <div class="px-5 py-3 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+                <span class="font-bold text-slate-800 text-sm">Câu hỏi số <span class="q-number">${questionCount}</span></span>
                 <input type="hidden" name="questions[${questionCount}][question_number]" value="${questionCount}" class="q-number-input">
-                <button type="button" class="btn btn-sm btn-outline-danger py-0 px-2" onclick="removeQuestion(${questionCount})">
-                    <i class="bi bi-trash"></i> Xóa câu hỏi
+                <button type="button" class="px-2.5 py-1 rounded-md border border-red-300 text-xs font-semibold text-red-600 hover:bg-red-50" onclick="removeQuestion(${questionCount})">
+                    Xóa câu hỏi
                 </button>
             </div>
-            <div class="card-body p-3">
-                <div class="row g-2 mb-3">
-                    <div class="col-md-5">
-                        <label class="form-label small fw-semibold">Loại câu hỏi</label>
-                        <select class="form-select form-select-sm" name="questions[${questionCount}][question_type]" onchange="handleQuestionTypeChange(${questionCount}, this.value)">
+            <div class="p-5 space-y-4">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Loại câu hỏi</label>
+                        <select class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" name="questions[${questionCount}][question_type]" onchange="handleQuestionTypeChange(${questionCount}, this.value)">
                             <option value="trac_nghiem">Trắc nghiệm (Linh hoạt số đáp án)</option>
                             <option value="dien_tu">Điền từ vào ô trống</option>
                             <option value="writing">Writing (Tự luận viết)</option>
                             <option value="speaking">Speaking (Ghi âm nói)</option>
                         </select>
                     </div>
-                    <div class="col-md-4">
-                        <label class="form-label small fw-semibold">Kỹ năng tương ứng</label>
-                        <select class="form-select form-select-sm skill-select-field" name="questions[${questionCount}][skill_id]" id="skill-select-${questionCount}">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Kỹ năng tương ứng</label>
+                        <select class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm skill-select-field" name="questions[${questionCount}][skill_id]" id="skill-select-${questionCount}">
                             @foreach($skills as $skill)
                                 <option value="{{ $skill->id }}">{{ $skill->name }}</option>
                             @endforeach
@@ -95,12 +111,12 @@ function addQuestion() {
                     <input type="hidden" name="questions[${questionCount}][points]" value="1">
                 </div>
 
-                <div class="mb-3">
-                    <label class="form-label small fw-semibold">Nội dung câu hỏi / Yêu cầu đề bài</label>
-                    <textarea class="form-control form-control-sm" name="questions[${questionCount}][question_text]" rows="2" placeholder="Nhập nội dung đề bài tại đây..." required></textarea>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Nội dung câu hỏi / Yêu cầu đề bài</label>
+                    <textarea class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" name="questions[${questionCount}][question_text]" rows="2" placeholder="Nhập nội dung đề bài tại đây..." required></textarea>
                 </div>
 
-                <div id="dynamic-content-${questionCount}" class="p-3 bg-light rounded border border-dashed">
+                <div id="dynamic-content-${questionCount}" class="p-4 bg-slate-50 rounded-lg border border-dashed border-slate-300">
                     ${generateMultipleChoiceTemplate(questionCount)}
                 </div>
             </div>
@@ -132,7 +148,7 @@ function handleQuestionTypeChange(qId, typeValue) {
     const container = document.getElementById(`dynamic-content-${qId}`);
     const skillSelect = document.getElementById(`skill-select-${qId}`);
     const hiddenContainer = document.getElementById(`hidden-skill-container-${qId}`);
-    
+
     if (!container || !skillSelect) return;
     hiddenContainer.innerHTML = '';
 
@@ -146,8 +162,7 @@ function handleQuestionTypeChange(qId, typeValue) {
         skillSelect.disabled = true;
         skillSelect.removeAttribute('name');
         hiddenContainer.innerHTML = `<input type="hidden" name="questions[${qId}][skill_id]" value="${skillSelect.value}">`;
-        container.innerHTML = `<div class="text-muted small"><i class="bi bi-info-circle me-1"></i> Định dạng tự luận viết (Writing). Học viên sẽ được cung cấp một ô soạn thảo văn bản lớn để làm bài.</div>`;
-
+        container.innerHTML = `<div class="text-slate-500 text-xs">Định dạng tự luận viết (Writing). Học viên sẽ được cung cấp một ô soạn thảo văn bản lớn để làm bài.</div>`;
     } else if (typeValue === 'speaking') {
         for (let option of skillSelect.options) {
             if (option.text.toLowerCase().includes('nói') || option.text.toLowerCase().includes('speaking')) {
@@ -159,13 +174,9 @@ function handleQuestionTypeChange(qId, typeValue) {
         skillSelect.removeAttribute('name');
         hiddenContainer.innerHTML = `<input type="hidden" name="questions[${qId}][skill_id]" value="${skillSelect.value}">`;
         container.innerHTML = `
-            <div class="row g-2 align-items-center">
-                <div class="col-auto">
-                    <label class="form-label small fw-bold text-danger mb-0">Thời gian ghi âm tối đa (giây):</label>
-                </div>
-                <div class="col-auto">
-                    <input type="number" name="questions[${qId}][max_recording_time]" class="form-control form-control-sm" style="width:100px;" value="120" min="10" required>
-                </div>
+            <div class="flex flex-wrap items-center gap-3">
+                <label class="text-xs font-bold text-red-700">Thời gian ghi âm tối đa (giây):</label>
+                <input type="number" name="questions[${qId}][max_recording_time]" class="w-28 rounded-lg border border-slate-300 px-2.5 py-1.5 text-sm" value="120" min="10" required>
             </div>
         `;
     } else {
@@ -182,30 +193,28 @@ function handleQuestionTypeChange(qId, typeValue) {
 
 function generateMultipleChoiceTemplate(qId) {
     return `
-        <div class="mb-2 fw-semibold small text-secondary">Thiết lập các phương án đáp án:</div>
-        <div id="options-wrapper-${qId}" class="d-flex flex-column gap-2 mb-2">
+        <div class="mb-2 font-semibold text-xs text-slate-600">Thiết lập các phương án đáp án:</div>
+        <div id="options-wrapper-${qId}" class="space-y-2 mb-3">
             ${renderOptionRow(qId, 0, 'A')}
             ${renderOptionRow(qId, 1, 'B')}
             ${renderOptionRow(qId, 2, 'C')}
             ${renderOptionRow(qId, 3, 'D')}
         </div>
-        <button type="button" class="btn btn-sm btn-outline-primary py-1 px-2" onclick="addOptionField(${qId})">
-            <i class="bi bi-plus-circle me-1"></i> Thêm đáp án lựa chọn
+        <button type="button" class="px-3 py-1.5 rounded-md border border-sky-400 text-xs font-semibold text-sky-700 hover:bg-sky-50" onclick="addOptionField(${qId})">
+            + Thêm đáp án lựa chọn
         </button>
     `;
 }
 
 function renderOptionRow(qId, oIdx, letter) {
     return `
-        <div class="d-flex align-items-center gap-2 option-row-${qId}">
-            <div class="form-check m-0">
-                <input class="form-check-input mt-1 question-radio-${qId}" type="radio" name="questions[${qId}][correct_option]" value="${letter}" required>
-            </div>
-            <span class="fw-bold text-dark font-monospace option-letter-${qId}" style="width: 20px;">${letter}</span>
+        <div class="flex items-center gap-2 option-row-${qId}">
+            <input class="text-[#990000] focus:ring-[#990000] question-radio-${qId}" type="radio" name="questions[${qId}][correct_option]" value="${letter}" required>
+            <span class="font-bold text-slate-800 font-mono w-5 option-letter-${qId}">${letter}</span>
             <input type="hidden" name="questions[${qId}][options][${oIdx}][option_letter]" value="${letter}" class="option-letter-hidden-${qId}">
-            <input type="text" name="questions[${qId}][options][${oIdx}][option_content]" class="form-control form-control-sm" placeholder="Nhập đáp án..." required>
-            <button type="button" class="btn btn-sm btn-outline-danger px-2 py-1 btn-delete-option-${qId}" onclick="removeOptionField(this, ${qId})">
-                <i class="bi bi-trash"></i>
+            <input type="text" name="questions[${qId}][options][${oIdx}][option_content]" class="flex-1 rounded-lg border border-slate-300 px-3 py-1.5 text-sm" placeholder="Nhập đáp án..." required>
+            <button type="button" class="px-2 py-1 rounded-md border border-red-300 text-xs text-red-600 hover:bg-red-50 btn-delete-option-${qId}" onclick="removeOptionField(this, ${qId})">
+                Xóa
             </button>
         </div>
     `;
@@ -214,9 +223,9 @@ function renderOptionRow(qId, oIdx, letter) {
 function addOptionField(qId) {
     const wrapper = document.getElementById(`options-wrapper-${qId}`);
     const currentRows = wrapper.getElementsByClassName(`option-row-${qId}`).length;
-    if(currentRows >= 26) return; // Giới hạn bảng chữ cái từ A-Z
+    if (currentRows >= 26) return;
     const letter = String.fromCharCode(65 + currentRows);
-    
+
     const div = document.createElement('div');
     div.innerHTML = renderOptionRow(qId, currentRows, letter);
     wrapper.appendChild(div.firstElementChild);
@@ -235,60 +244,56 @@ function updateOptionIndexes(qId) {
     const wrapper = document.getElementById(`options-wrapper-${qId}`);
     if (!wrapper) return;
     const rows = wrapper.getElementsByClassName(`option-row-${qId}`);
-    
+
     Array.from(rows).forEach((row, idx) => {
         const letter = String.fromCharCode(65 + idx);
         row.querySelector(`.option-letter-${qId}`).textContent = letter;
-        
+
         const hiddenLetter = row.querySelector(`.option-letter-hidden-${qId}`);
         hiddenLetter.value = letter;
         hiddenLetter.name = `questions[${qId}][options][${idx}][option_letter]`;
-        
+
         const contentInput = row.querySelector('input[type="text"]');
         contentInput.name = `questions[${qId}][options][${idx}][option_content]`;
-        
+
         const radioInput = row.querySelector(`.question-radio-${qId}`);
         radioInput.name = `questions[${qId}][correct_option]`;
-        
+
         const oldChecked = radioInput.checked;
         radioInput.value = letter;
-        if(oldChecked) radioInput.checked = true;
-        
+        if (oldChecked) radioInput.checked = true;
+
         const deleteBtn = row.querySelector(`.btn-delete-option-${qId}`);
-        if (rows.length <= 2) {
-            deleteBtn.style.setProperty('display', 'none', 'important');
-        } else {
-            deleteBtn.style.setProperty('display', 'block', 'important');
-        }
+        deleteBtn.style.display = rows.length <= 2 ? 'none' : 'inline-block';
     });
 }
 
 function generateFillBlankTemplate(id) {
     return `
-        <div class="mb-2 fw-semibold small text-secondary">Thiết lập từ khóa cho các ô trống (Theo thứ tự từ trái qua phải):</div>
-        <div class="d-flex flex-wrap gap-2 align-items-center" id="blank-wrapper-${id}">
-            <div class="d-flex align-items-center gap-1 border p-1 rounded bg-white">
-                <span class="badge bg-secondary">Ô số 1</span>
-                <input type="hidden" name="questions[id][keywords][0][blank_order]" value="1">
-                <input type="text" name="questions[${id}][keywords][0][correct_keyword]" class="form-control form-control-sm border-0" placeholder="Từ khóa đúng" style="width:140px;" required>
+        <div class="mb-2 font-semibold text-xs text-slate-600">Thiết lập từ khóa cho các ô trống (Theo thứ tự từ trái qua phải):</div>
+        <div class="flex flex-wrap gap-2 items-center" id="blank-wrapper-${id}">
+            <div class="blank-item flex items-center gap-1.5 border border-slate-300 px-2 py-1 rounded-lg bg-white">
+                <span class="px-2 py-0.5 rounded bg-slate-200 text-slate-700 text-xs font-semibold blank-badge">Ô số 1</span>
+                <input type="hidden" name="questions[${id}][keywords][0][blank_order]" value="1">
+                <input type="text" name="questions[${id}][keywords][0][correct_keyword]" class="w-36 border-0 text-sm focus:ring-0 p-1" placeholder="Từ khóa đúng" required>
             </div>
-            <button type="button" class="btn btn-sm btn-outline-success py-1 px-2" onclick="addBlankField(${id})">+ Thêm ô trống tiếp theo</button>
+            <button type="button" class="px-3 py-1.5 rounded-md border border-emerald-400 text-xs font-semibold text-emerald-700 hover:bg-emerald-50" onclick="addBlankField(${id})">+ Thêm ô trống tiếp theo</button>
         </div>
     `;
 }
 
 function addBlankField(id) {
     const wrapper = document.getElementById(`blank-wrapper-${id}`);
-    const btn = wrapper.querySelector('button');
-    const currentBlanks = wrapper.getElementsByClassName('badge').length;
+    const btn = wrapper.querySelector('button[onclick^="addBlankField"]');
+    const currentBlanks = wrapper.getElementsByClassName('blank-item').length;
     const nextOrder = currentBlanks + 1;
-    
+
     const fieldHtml = `
-        <div class="d-flex align-items-center gap-1 border p-1 rounded bg-white">
-            <span class="badge bg-secondary">Ô số ${nextOrder}</span>
+        <div class="blank-item flex items-center gap-1.5 border border-slate-300 px-2 py-1 rounded-lg bg-white">
+            <span class="px-2 py-0.5 rounded bg-slate-200 text-slate-700 text-xs font-semibold blank-badge">Ô số ${nextOrder}</span>
             <input type="hidden" name="questions[${id}][keywords][${currentBlanks}][blank_order]" value="${nextOrder}">
-            <input type="text" name="questions[${id}][keywords][${currentBlanks}][correct_keyword]" class="form-control form-control-sm border-0" placeholder="Từ khóa đúng" style="width:140px;" required>
-            <button type="button" class="btn-close ms-1" style="font-size:10px;" onclick="this.parentElement.remove(); reindexBlankFields(${id});"></button>
+            <input type="text" name="questions[${id}][keywords][${currentBlanks}][correct_keyword]" class="w-36 border-0 text-sm focus:ring-0 p-1" placeholder="Từ khóa đúng" required>
+            <button type="button" class="text-slate-400 hover:text-red-600 text-xs font-bold px-1" onclick="this.parentElement.remove(); reindexBlankFields(${id});">✕</button>
         </div>
     `;
     btn.insertAdjacentHTML('beforebegin', fieldHtml);
@@ -296,10 +301,10 @@ function addBlankField(id) {
 
 function reindexBlankFields(id) {
     const wrapper = document.getElementById(`blank-wrapper-${id}`);
-    const items = wrapper.querySelectorAll('.border');
+    const items = wrapper.querySelectorAll('.blank-item');
     items.forEach((item, idx) => {
         const nextOrder = idx + 1;
-        item.querySelector('.badge').textContent = `Ô số ${nextOrder}`;
+        item.querySelector('.blank-badge').textContent = `Ô số ${nextOrder}`;
         item.querySelector('input[type="hidden"]').value = nextOrder;
         item.querySelector('input[type="hidden"]').name = `questions[${id}][keywords][${idx}][blank_order]`;
         item.querySelector('input[type="text"]').name = `questions[${id}][keywords][${idx}][correct_keyword]`;
@@ -309,7 +314,7 @@ function reindexBlankFields(id) {
 document.getElementById('add-question-btn').addEventListener('click', addQuestion);
 
 document.addEventListener("DOMContentLoaded", function() {
-    if(questionCount === 0) {
+    if (questionCount === 0) {
         addQuestion();
     }
 });
@@ -323,7 +328,6 @@ document.getElementById('exam-form').addEventListener('submit', function(event) 
 
     if (selectedSkillIds.size < 4) {
         const confirmed = confirm('Đề thi này chưa đủ 4 kỹ năng. Hệ thống sẽ chỉ chấm điểm và tính overall trên các kỹ năng có trong đề. Bạn có muốn tiếp tục lưu không?');
-
         if (!confirmed) {
             event.preventDefault();
         }

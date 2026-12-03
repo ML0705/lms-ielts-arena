@@ -1,47 +1,52 @@
-@extends('layouts.classroom')
+@extends('layouts.app')
 
-@section('classroom_content')
-<div class="container-fluid m-0 p-0" style="min-height: 100vh; display: flex;">
-    <div class="flex-grow-1 p-4 bg-white">
-        <h5 style="font-weight: bold; margin-top: 20px;">Lớp học</h5>
-        <div class="row g-3 mb-4">
-            <div class="col-md-3">
-                <label class="form-label style-label">Khóa học</label>
-                <div class="form-control style-input">{{ $class->course->name ?? 'Chưa xếp khóa' }}</div>
+@section('title', 'Thông tin lớp học - ' . $class->class_name)
+
+@section('content')
+<div class="space-y-6">
+    <x-card title="Lớp học">
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div>
+                <div class="text-xs font-bold text-[#7A0C0C] mb-1">Khóa học</div>
+                <div class="rounded-lg border border-amber-300 bg-amber-50/70 px-3 py-2 text-sm text-slate-800">
+                    {{ $class->course->name ?? 'Chưa xếp khóa' }}
+                </div>
             </div>
-            <div class="col-md-3">
-                <label class="form-label style-label">Tên lớp học</label>
-                <div class="form-control style-input">{{ $class->class_name ?? 'N/A' }}</div>
+            <div>
+                <div class="text-xs font-bold text-[#7A0C0C] mb-1">Tên lớp học</div>
+                <div class="rounded-lg border border-amber-300 bg-amber-50/70 px-3 py-2 text-sm text-slate-800">
+                    {{ $class->class_name ?? 'N/A' }}
+                </div>
             </div>
-            <div class="col-md-3">
-                <label class="form-label style-label">Phòng học</label>
-                <div class="form-control style-input">{{ $class->room ?? 'Chưa xếp phòng' }}</div>
+            <div>
+                <div class="text-xs font-bold text-[#7A0C0C] mb-1">Phòng học</div>
+                <div class="rounded-lg border border-amber-300 bg-amber-50/70 px-3 py-2 text-sm text-slate-800">
+                    {{ $class->room ?? 'Chưa xếp phòng' }}
+                </div>
             </div>
-            <div class="col-md-3">
-                <label class="form-label style-label">Trạng thái</label>
-                <div class="form-control style-input">
-                    {{ $class->status === 'Đang mở' ? 'Đang hoạt động' : 'Kết thúc' }}
+            <div>
+                <div class="text-xs font-bold text-[#7A0C0C] mb-1">Trạng thái</div>
+                <div class="rounded-lg border border-amber-300 bg-amber-50/70 px-3 py-2 text-sm text-slate-800">
+                    {{ in_array($class->status, ['Đang mở', 'Đang diễn ra'], true) ? 'Đang hoạt động' : 'Kết thúc' }}
                 </div>
             </div>
         </div>
+    </x-card>
 
-        <h5 style="font-weight: bold; margin-top: 30px;">Thông tin Nhân sự</h5>
-        <table class="table table-bordered text-center align-middle mt-2">
-            <thead style="background-color: #7A0C0C; color: white;">
-                <tr>
-                    <th>STT</th>
-                    <th>Mã nhân sự</th>
-                    <th>Họ tên</th>
-                    <th>Chức vụ</th>
-                </tr>
-            </thead>
-            <tbody>
-                @forelse($class->users as $index => $staff)
-                <tr>
-                    <td>{{ $index + 1 }}</td>
-                    <td>{{ $staff->id }}</td>
-                    <td>{{ $staff->name }}</td>
-                    <td>
+    <div class="space-y-2">
+        <h3 class="text-base font-bold text-slate-800">Thông tin Nhân sự</h3>
+        <x-table :headers="[
+            ['label' => 'STT', 'class' => 'text-center w-16'],
+            ['label' => 'Mã nhân sự', 'class' => 'text-center'],
+            ['label' => 'Họ tên', 'class' => 'text-left'],
+            ['label' => 'Chức vụ', 'class' => 'text-center'],
+        ]">
+            @forelse($class->users as $index => $staff)
+                <tr class="hover:bg-slate-50">
+                    <td class="px-4 py-3 text-center">{{ $index + 1 }}</td>
+                    <td class="px-4 py-3 text-center">{{ $staff->id }}</td>
+                    <td class="px-4 py-3 font-medium text-slate-800">{{ $staff->name }}</td>
+                    <td class="px-4 py-3 text-center">
                         @if($staff->role === 'teacher')
                             Giảng viên
                         @elseif($staff->role === 'ta')
@@ -51,39 +56,18 @@
                         @endif
                     </td>
                 </tr>
-                @empty
+            @empty
                 <tr>
-                    <td colspan="4" class="text-muted">Chưa có nhân sự nào được gán vào lớp này.</td>
+                    <td colspan="4" class="px-4 py-6 text-center text-slate-500">Chưa có nhân sự nào được gán vào lớp này.</td>
                 </tr>
-                @endforelse
-            </tbody>
-        </table>
-
-        <h5 style="font-weight: bold; margin-top: 30px;">Mục tiêu đầu ra</h5>
-        <div class="p-3 border rounded post-target-box" style="background-color: #fafafa; line-height: 1.6;">
-            <p class="m-0">{!! nl2br(e($class->course->output_target ?? "Chưa cập nhật mục tiêu đầu ra cho khóa học này.")) !!}</p>
-        </div>
+            @endforelse
+        </x-table>
     </div>
-</div>
 
-<style>
-    .style-label {
-        color: #7A0C0C;
-        font-weight: bold;
-        margin-bottom: 5px;
-    }
-    .style-input {
-        background-color: #FFF9E6 !important;
-        border: 1px solid #BCA574 !important;
-        border-radius: 5px;
-        color: #333;
-        height: auto;
-        padding: 8px 12px;
-    }
-    .post-target-box {
-        border: 1px dashed #BCA574 !important;
-        font-size: 0.95rem;
-        color: #444;
-    }
-</style>
+    <x-card title="Mục tiêu đầu ra">
+        <div class="p-4 border border-dashed border-amber-300 rounded-lg bg-slate-50 text-sm text-slate-700 leading-relaxed">
+            {!! nl2br(e($class->course->output_target ?? 'Chưa cập nhật mục tiêu đầu ra cho khóa học này.')) !!}
+        </div>
+    </x-card>
+</div>
 @endsection

@@ -1,61 +1,63 @@
-@extends('layouts.student_classroom')
+@extends('layouts.app')
 
 @section('title', 'Trao đổi phản hồi bài làm')
 
-@section('class_content')
-<div class="container-fluid p-0">
-    <div class="mb-3">
-        <a href="{{ route('student.classes.assignments.submissions.show', [$class->id, $distribution->id, $submission->id]) }}" class="btn btn-sm btn-light border">
-            <i class="bi bi-arrow-left me-1"></i> Quay lại chi tiết bài làm
-        </a>
+@section('content')
+<div class="space-y-4">
+    <div>
+        <x-button :href="route('student.classes.assignments.submissions.show', [$class->id, $distribution->id, $submission->id])" variant="outline" size="sm">
+            ← Quay lại chi tiết bài làm
+        </x-button>
     </div>
 
-    <div class="card shadow-sm border-0 bg-white rounded">
-        <div class="card-header bg-red text-dark fw-bold py-3">
+    <x-card :padding="false">
+        <div class="bg-[#990000] text-white px-6 py-4 font-bold text-sm">
             KHUNG TRAO ĐỔI VỚI GIẢNG VIÊN - LƯỢT LÀM BÀI #{{ $submission->attempt_number }}
         </div>
-        <div class="card-body p-0 bg-light">
-            <div class="chat-box p-4" style="height: 400px; overflow-y: auto; background-color: #f8f9fa;">
-                @forelse($chats as $chat)
-                    @php $isMe = ($chat->user_id === Auth::id()); @endphp
-                    <div class="d-flex {{ $isMe ? 'justify-content-end' : 'justify-content-start' }} mb-3">
-                        <div class="max-width-70">
-                            <small class="text-muted d-block mb-1 fs-8 {{ $isMe ? 'text-end' : '' }}">
-                                <strong>{{ $chat->user->name }}</strong> ({{ $chat->user->role === 'teacher' ? 'Giảng viên' : 'Học viên' }})
-                            </small>
-                            <div class="p-3 rounded-3 shadow-sm {{ $isMe ? 'bg-primary text-white rounded-start' : 'bg-white text-dark rounded-end' }} fs-7" style="white-space: pre-wrap;">{{ $chat->content }}</div>
-                            <small class="text-muted d-block mt-1 fs-8 text-end font-monospace">
-                                {{ \Carbon\Carbon::parse($chat->created_at)->format('H:i d/m/Y') }}
-                            </small>
+
+        <div class="chat-box p-6 h-96 overflow-y-auto bg-slate-50 space-y-4">
+            @forelse($chats as $chat)
+                @php $isMe = ($chat->user_id === Auth::id()); @endphp
+                <div class="flex {{ $isMe ? 'justify-end' : 'justify-start' }}">
+                    <div class="max-w-lg">
+                        <div class="text-xs text-slate-500 mb-1 {{ $isMe ? 'text-right' : '' }}">
+                            <strong>{{ $chat->user->name }}</strong> ({{ $chat->user->role === 'teacher' ? 'Giảng viên' : 'Học viên' }})
+                        </div>
+                        <div class="p-3 rounded-xl shadow-sm text-sm whitespace-pre-wrap {{ $isMe ? 'bg-[#990000] text-white' : 'bg-white text-slate-800 border border-slate-200' }}">{{ $chat->content }}</div>
+                        <div class="text-[11px] text-slate-400 mt-1 text-right font-mono">
+                            {{ \Carbon\Carbon::parse($chat->created_at)->format('H:i d/m/Y') }}
                         </div>
                     </div>
-                @empty
-                    <div class="text-center text-muted py-5">
-                        Chưa có cuộc hội thoại nào. Hãy nhập nội dung bên dưới để gửi thắc mắc đến Giảng viên.
-                    </div>
-                @endforelse
-            </div>
-
-            <div class="p-3 bg-white border-top">
-                <form action="{{ route('student.classes.assignments.submissions.feedback.send', [$class->id, $distribution->id, $submission->id]) }}" method="POST">
-                    @csrf
-                    <div class="input-group">
-                        <textarea name="content" class="form-submit form-control border fs-7" rows="2" placeholder="Nhập câu hỏi hoặc nội dung phản hồi về điểm số, đáp án bài tập tại đây..." required></textarea>
-                        <button class="btn btn-primary fw-bold px-4" type="submit">
-                            Gửi đi
-                        </button>
-                    </div>
-                </form>
-            </div>
+                </div>
+            @empty
+                <div class="text-center text-sm text-slate-500 py-12">
+                    Chưa có cuộc hội thoại nào. Hãy nhập nội dung bên dưới để gửi thắc mắc đến Giảng viên.
+                </div>
+            @endforelse
         </div>
-    </div>
+
+        <div class="p-4 bg-white border-t border-slate-200">
+            <form action="{{ route('student.classes.assignments.submissions.feedback.send', [$class->id, $distribution->id, $submission->id]) }}" method="POST" class="flex items-end gap-3">
+                @csrf
+                <div class="flex-1">
+                    <x-form-input
+                        name="content"
+                        type="textarea"
+                        rows="2"
+                        placeholder="Nhập câu hỏi hoặc nội dung phản hồi về điểm số, đáp án bài tập tại đây..."
+                        :required="true"
+                    />
+                </div>
+                <x-button type="submit" variant="primary">Gửi đi</x-button>
+            </form>
+        </div>
+    </x-card>
 </div>
 
 <script>
-    // Tự động cuộn khung chat xuống cuối cùng khi tải trang
     document.addEventListener("DOMContentLoaded", function() {
         var chatBox = document.querySelector(".chat-box");
-        chatBox.scrollTop = chatBox.scrollHeight;
+        if (chatBox) chatBox.scrollTop = chatBox.scrollHeight;
     });
 </script>
 @endsection
