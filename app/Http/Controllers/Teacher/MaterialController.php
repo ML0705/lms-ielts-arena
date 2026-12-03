@@ -92,11 +92,11 @@ class MaterialController extends Controller
         $class = CourseClass::whereHas('users', fn($q) => $q->where('user_id', $teacher->id))
             ->findOrFail($request->get('class_id'));
 
-        // 3. Xử lý lưu trữ file vào thư mục public
+        // 3. Xử lý lưu trữ file vào đĩa local
         $filePath = null;
         if ($request->hasFile('file')) {
             $file     = $request->file('file');
-            $filePath = $file->store('uploads/materials', 'public');
+            $filePath = $file->store('uploads/materials', 'local');
         }
 
         // 4. Tạo bản ghi tài liệu mới vào Database
@@ -123,11 +123,11 @@ class MaterialController extends Controller
         CourseClass::whereHas('users', fn($q) => $q->where('user_id', $teacher->id))
             ->findOrFail($material->course_class_id);
 
-        if (!Storage::disk('public')->exists($material->file_path)) {
+        if (!Storage::disk('local')->exists($material->file_path)) {
             return back()->with('error', 'File không tồn tại trên máy chủ.');
         }
 
-        $fullPath = Storage::disk('public')->path($material->file_path);
+        $fullPath = Storage::disk('local')->path($material->file_path);
         $ext      = pathinfo($material->file_path, PATHINFO_EXTENSION);
         $fileName = $material->title . '.' . $ext;
 
@@ -141,7 +141,7 @@ class MaterialController extends Controller
         $class = CourseClass::whereHas('users', fn($q) => $q->where('user_id', $teacher->id))
             ->findOrFail($material->course_class_id);
 
-        Storage::disk('public')->delete($material->file_path);
+        Storage::disk('local')->delete($material->file_path);
         $material->delete();
 
         return redirect()->route('teacher.materials.index', [

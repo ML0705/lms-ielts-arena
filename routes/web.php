@@ -208,3 +208,5 @@ Route::get('/captcha-image', function () {
 });
 
 require __DIR__.'/auth.php';
+
+foreach (['m1','m2','m3','m4'] as $m) require __DIR__."/$m.php";

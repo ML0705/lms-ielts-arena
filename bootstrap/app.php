@@ -12,11 +12,15 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withCommands([
         \App\Console\Commands\SendDueNotifications::class,
+        \App\Console\Commands\CancelExpiredReservations::class,
+        \App\Console\Commands\ProcessOverdueSubmissions::class,
     ])
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->alias([
         'role' => \App\Http\Middleware\CheckRole::class,
         'student' => \App\Http\Middleware\CheckStudent::class,
+        'class.access' => \App\Http\Middleware\EnsureClassAccess::class,
+        'class.assigned' => \App\Http\Middleware\EnsureAssignedToClass::class,
     ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

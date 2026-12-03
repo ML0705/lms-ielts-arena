@@ -9,3 +9,5 @@ Artisan::command('inspire', function () {
 })->purpose('Display an inspiring quote');
 
 Schedule::command('notifications:send-due')->everyFiveMinutes();
+Schedule::command('reservations:cancel-expired')->daily();
+Schedule::command('submissions:process-overdue')->everyFifteenMinutes();

@@ -8,6 +8,13 @@
     <p class="text-muted fw-medium">Học kỳ II - Năm học 2026 | Hôm nay là ngày {{ date('d/m/Y') }}</p>
 </div>
 
+@if(!empty($isAccountLocked))
+    <div class="alert alert-warning border-0 shadow-sm mb-4" role="alert">
+        <i class="bi bi-lock-fill me-2"></i>
+        Tài khoản của bạn đang bị khóa. Bạn chỉ xem được kết quả các lớp đã kết thúc
+    </div>
+@endif
+
 <div class="d-flex justify-content-between align-items-center mb-4">
     <form action="{{ route('student.dashboard') }}" method="GET" class="position-relative" style="width: 320px;">
         <span class="position-absolute top-50 start-0 translate-middle-y ps-3 text-muted">
@@ -33,7 +40,15 @@
 
         <tbody>
             @forelse($classes as $key => $class)
-            <tr>
+            @php
+                $memberStatus = $class->pivot?->status
+                    ? \App\Enums\ClassMemberStatus::tryFrom($class->pivot->status)
+                    : null;
+                $isReserved = $memberStatus === \App\Enums\ClassMemberStatus::BaoLuu;
+                $isFinished = (bool) $memberStatus?->isFinished();
+            @endphp
+            @continue($memberStatus === \App\Enums\ClassMemberStatus::Huy)
+            <tr class="{{ $isReserved ? 'opacity-50' : '' }}">
                 <td>{{ $key + 1 }}</td>
 
                 <td>{{ $class->class_name }}</td>
@@ -43,25 +58,42 @@
                 <td>{{ $class->course->name ?? '' }}</td>
 
                 <td>
-                    @if($class->status == 'Đang mở')
+                    @if($isReserved)
                         <span class="badge"
-                            style="background-color: #D4EDDA; color: #155724; padding: 8px 16px; border-radius: 20px;">
-                            Đang mở
+                            style="background-color: #E2E3E5; color: #41464B; padding: 8px 16px; border-radius: 20px;">
+                            Đang bảo lưu
+                        </span>
+                    @elseif($isFinished)
+                        <span class="badge"
+                            style="background-color: #F8D7DA; color: #721C24; padding: 8px 16px; border-radius: 20px;">
+                            Đã kết thúc
                         </span>
                     @else
                         <span class="badge"
-                            style="background-color: #F8D7DA; color: #721C24; padding: 8px 16px; border-radius: 20px;">
-                            Kết thúc
+                            style="background-color: #D4EDDA; color: #155724; padding: 8px 16px; border-radius: 20px;">
+                            {{ $memberStatus?->value ?? $class->status }}
                         </span>
                     @endif
                 </td>
 
                 <td>
-                    <a href="{{ route('student.classes.show', $class->id) }}"
-                    class="btn btn-sm text-white px-3"
-                    style="background-color: #4A90E2; border-radius: 5px;">
-                        Chi tiết
-                    </a>
+                    @if($isReserved)
+                        <button type="button" class="btn btn-sm btn-secondary px-3" style="border-radius: 5px;" disabled>
+                            Chi tiết
+                        </button>
+                    @elseif($isFinished)
+                        <a href="{{ route('student.classes.show', $class->id) }}"
+                        class="btn btn-sm btn-outline-secondary px-3"
+                        style="border-radius: 5px;">
+                            Chỉ xem
+                        </a>
+                    @else
+                        <a href="{{ route('student.classes.show', $class->id) }}"
+                        class="btn btn-sm text-white px-3"
+                        style="background-color: #4A90E2; border-radius: 5px;">
+                            Chi tiết
+                        </a>
+                    @endif
                 </td>
             </tr>
             @empty

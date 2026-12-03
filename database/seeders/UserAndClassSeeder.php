@@ -46,10 +46,8 @@ class UserAndClassSeeder extends Seeder
         // 4. SEED BẢNG LOẠI BÀI TẬP (ASSIGNMENT_TYPES)
         // ==========================================
         DB::table('assignment_types')->insert([
-            ['id' => 1, 'name' => 'Homework', 'created_at' => now(), 'updated_at' => now()],
-            ['id' => 2, 'name' => 'On-class', 'created_at' => now(), 'updated_at' => now()],
-            ['id' => 3, 'name' => 'Mid-term', 'created_at' => now(), 'updated_at' => now()],
-            ['id' => 4, 'name' => 'Final', 'created_at' => now(), 'updated_at' => now()],
+            ['id' => 1, 'name' => 'Bài tập về nhà', 'created_at' => now(), 'updated_at' => now()],
+            ['id' => 2, 'name' => 'Bài tập trên lớp', 'created_at' => now(), 'updated_at' => now()],
         ]);
 
         // ==========================================
@@ -123,6 +121,11 @@ class UserAndClassSeeder extends Seeder
             'name' => 'Khóa luyện thi IELTS Chuyên Sâu 6.5+',
             'description' => 'Khóa học bứt tốc giúp học viên nắm vững kỹ năng xử lý cả 4 đề thi IELTS.',
             'output_target' => 'Cam kết đầu ra tối thiểu IELTS Band 6.5',
+            'target_listening' => 6.5,
+            'target_reading' => 6.5,
+            'target_writing' => 6.5,
+            'target_speaking' => 6.5,
+            'output_overall' => 6.5,
             'duration' => '48',
             'created_at' => now(), 'updated_at' => now()
         ]);
@@ -133,16 +136,16 @@ class UserAndClassSeeder extends Seeder
             'start_date' => Carbon::now()->format('Y-m-d'),
             'end_date' => Carbon::now()->addMonths(3)->format('Y-m-d'),
             'room' => 'Phòng Lab 202',
-            'status' => 'active',
+            'status' => 'Đang diễn ra',
             'course_id' => 1,
             'created_at' => now(), 'updated_at' => now()
         ]);
 
         // Gán Giảng viên (2), Trợ lý (3) và Học viên (4) vào lớp (1)
         DB::table('class_user')->insert([
-            ['course_class_id' => 1, 'user_id' => 2, 'created_at' => now(), 'updated_at' => now()],
-            ['course_class_id' => 1, 'user_id' => 3, 'created_at' => now(), 'updated_at' => now()],
-            ['course_class_id' => 1, 'user_id' => 4, 'created_at' => now(), 'updated_at' => now()],
+            ['course_class_id' => 1, 'user_id' => 2, 'status' => null, 'created_at' => now(), 'updated_at' => now()],
+            ['course_class_id' => 1, 'user_id' => 3, 'status' => null, 'created_at' => now(), 'updated_at' => now()],
+            ['course_class_id' => 1, 'user_id' => 4, 'status' => 'Đang học', 'created_at' => now(), 'updated_at' => now()],
         ]);
 
         // ==========================================
@@ -192,7 +195,7 @@ class UserAndClassSeeder extends Seeder
         // ==========================================
         // 9. SEED TÀI LIỆU LỚP HỌC (DOCUMENTS)
         // ==========================================
-        DB::table('documents')->insert([
+        DB::table('materials')->insert([
             'id' => 1,
             'title' => 'Cẩm nang chiến thuật IELTS Reading & Listening Band 7.0+',
             'file_path' => 'documents/cam_nang_ielts_65.pdf',
@@ -209,7 +212,6 @@ class UserAndClassSeeder extends Seeder
             'title' => 'IELTS Mini Test - Đề tổng hợp 4 kỹ năng số 01',
             'description' => 'Bài kiểm tra tiến độ định kỳ 4 kỹ năng chuẩn cấu trúc IELTS.',
             'file_path' => null,
-            'assignment_type_id' => 2, // Mini Test
             'user_id' => 2,
             'created_at' => now(), 'updated_at' => now()
         ]);
@@ -223,16 +225,24 @@ class UserAndClassSeeder extends Seeder
             'status' => 'Đang mở',
             'lesson_session_id' => 1,
             'assignment_id' => 1,
+            'assignment_type_id' => 1,
             'user_id' => 2,
             'created_at' => now(), 'updated_at' => now()
         ]);
 
         // ==========================================
-        // 11. SEED CÂU HỎI & ĐÁP ÁN GỐC (QUESTIONS, OPTIONS, KEYWORDS)
+        // 11. SEED ĐOẠN VĂN, CÂU HỎI & ĐÁP ÁN GỐC (PASSAGES, QUESTIONS, OPTIONS, KEYWORDS)
         // ==========================================
+        DB::table('passages')->insert([
+            ['id' => 1, 'order_number' => 1, 'section' => 'Chung', 'assignment_id' => 1, 'skill_id' => 1, 'created_at' => now(), 'updated_at' => now()],
+            ['id' => 2, 'order_number' => 2, 'section' => 'Chung', 'assignment_id' => 1, 'skill_id' => 2, 'created_at' => now(), 'updated_at' => now()],
+            ['id' => 3, 'order_number' => 3, 'section' => 'Chung', 'assignment_id' => 1, 'skill_id' => 3, 'created_at' => now(), 'updated_at' => now()],
+            ['id' => 4, 'order_number' => 4, 'section' => 'Chung', 'assignment_id' => 1, 'skill_id' => 4, 'created_at' => now(), 'updated_at' => now()],
+        ]);
+
         // Câu 1: Reading (Trắc nghiệm)
         DB::table('questions')->insert([
-            'id' => 1, 'question_number' => 1, 'question_type' => 'trac_nghiem',
+            'id' => 1, 'passage_id' => 2, 'question_number' => 1, 'question_type' => 'trac_nghiem',
             'question_text' => 'According to paragraph 2, what is the main reason for global warming?',
             'points' => 2.50, 'max_recording_time' => null, 'assignment_id' => 1, 'skill_id' => 2, 'created_at' => now(), 'updated_at' => now()
         ]);
@@ -244,7 +254,7 @@ class UserAndClassSeeder extends Seeder
 
         // Câu 2: Listening (Điền từ)
         DB::table('questions')->insert([
-            'id' => 2, 'question_number' => 2, 'question_type' => 'dien_tu',
+            'id' => 2, 'passage_id' => 1, 'question_number' => 2, 'question_type' => 'dien_tu',
             'question_text' => 'The facility opens in [ô trống 1] and fee is [ô trống 2] dollars.',
             'points' => 2.50, 'max_recording_time' => null, 'assignment_id' => 1, 'skill_id' => 1, 'created_at' => now(), 'updated_at' => now()
         ]);
@@ -255,14 +265,14 @@ class UserAndClassSeeder extends Seeder
 
         // Câu 3: Writing (Tự luận)
         DB::table('questions')->insert([
-            'id' => 3, 'question_number' => 3, 'question_type' => 'writing',
+            'id' => 3, 'passage_id' => 3, 'question_number' => 3, 'question_type' => 'writing',
             'question_text' => 'Discuss the impacts of technology on traditional education.',
             'points' => 2.50, 'max_recording_time' => null, 'assignment_id' => 1, 'skill_id' => 3, 'created_at' => now(), 'updated_at' => now()
         ]);
 
         // Câu 4: Speaking (Ghi âm)
         DB::table('questions')->insert([
-            'id' => 4, 'question_number' => 4, 'question_type' => 'speaking',
+            'id' => 4, 'passage_id' => 4, 'question_number' => 4, 'question_type' => 'speaking',
             'question_text' => 'Describe a beautiful place you have visited.',
             'points' => 2.50, 'max_recording_time' => 120, 'assignment_id' => 1, 'skill_id' => 4, 'created_at' => now(), 'updated_at' => now()
         ]);

@@ -13,11 +13,11 @@ class Assignment extends Model
 
     protected $table = 'assignments';
 
-    protected $fillable = ['title', 'description', 'file_path', 'assignment_type_id', 'user_id'];
+    protected $fillable = ['title', 'description', 'file_path', 'user_id'];
 
-    public function assignmentType(): BelongsTo
+    public function passages(): HasMany
     {
-        return $this->belongsTo(AssignmentType::class, 'assignment_type_id');
+        return $this->hasMany(Passage::class)->orderBy('order_number');
     }
 
     public function user(): BelongsTo

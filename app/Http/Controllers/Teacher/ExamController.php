@@ -51,7 +51,7 @@ class ExamController extends Controller
             ]);
 
             if ($request->hasFile('file_path')) {
-                $exam->file_path = $request->file('file_path')->store('exams', 'public');
+                $exam->file_path = $request->file('file_path')->store('exams', 'local');
                 $exam->save();
             }
 
@@ -152,9 +152,9 @@ class ExamController extends Controller
 
             if ($request->hasFile('file_path')) {
                 if ($exam->file_path) {
-                    Storage::disk('public')->delete($exam->file_path);
+                    Storage::disk('local')->delete($exam->file_path);
                 }
-                $exam->file_path = $request->file('file_path')->store('exams', 'public');
+                $exam->file_path = $request->file('file_path')->store('exams', 'local');
                 $exam->save();
             }
 
@@ -228,7 +228,7 @@ class ExamController extends Controller
     {
         $exam = Assignment::findOrFail($id);
         if ($exam->file_path) {
-            Storage::disk('public')->delete($exam->file_path);
+            Storage::disk('local')->delete($exam->file_path);
         }
         $exam->delete();
         return redirect()->route('teacher.exams.index')->with('success', 'Đã xóa đề thi khỏi ngân hàng đề.');

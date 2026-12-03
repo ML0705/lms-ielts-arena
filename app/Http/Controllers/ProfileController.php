@@ -33,10 +33,10 @@ class ProfileController extends Controller
         // Xử lý upload avatar
         if ($request->hasFile('avatar')) {
             // Xóa avatar cũ nếu tồn tại
-            if ($user->avatar && Storage::disk('public')->exists($user->avatar)) {
-                Storage::disk('public')->delete($user->avatar);
+            if ($user->avatar && Storage::disk('local')->exists($user->avatar)) {
+                Storage::disk('local')->delete($user->avatar);
             }
-            $validated['avatar'] = $request->file('avatar')->store('avatars', 'public');
+            $validated['avatar'] = $request->file('avatar')->store('avatars', 'local');
         }
 
         $user->fill($validated);
