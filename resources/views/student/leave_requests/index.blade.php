@@ -3,31 +3,55 @@
 @section('title', 'Học viên - Đơn xin nghỉ học')
 
 @section('content')
+@php
+    $reopenCreate = $errors->any() && old('_form_mode') === 'create';
+    $reopenEdit = $errors->any() && old('_form_mode') === 'edit';
+@endphp
+
 <div
     class="space-y-6"
     x-data="{
         tab: 'draft',
-        createOpen: false,
-        editOpen: false,
-        editAction: '',
-        editSession: '',
-        editReason: '',
-        openEdit(id, sessionId, reason) {
-            this.editAction = `/student/leave-requests/${id}/update`;
-            this.editSession = sessionId;
-            this.editReason = reason;
+        classOptions: @js($classOptions),
+        isAccountLocked: @js($isAccountLocked),
+        createOpen: @js($reopenCreate),
+        createClassId: @js((string) old('course_class_id', '')),
+        createSessionId: @js((string) old('lesson_session_id', '')),
+        editOpen: @js($reopenEdit),
+        editAction: @js(old('_edit_action', '')),
+        editClassId: @js((string) old('course_class_id', '')),
+        editSessionId: @js((string) old('lesson_session_id', '')),
+        editReason: @js((string) old('reason', '')),
+        editAttachmentUrl: @js((string) old('_edit_attachment_url', '')),
+        findClass(id) {
+            return this.classOptions.find(c => String(c.id) === String(id)) || null;
+        },
+        openEdit(d) {
+            this.editAction = `/student/leave-requests/${d.id}/update`;
+            this.editClassId = String(d.classId || '');
+            this.editReason = d.reason || '';
+            this.editAttachmentUrl = d.attachmentUrl || '';
             this.editOpen = true;
+            this.$nextTick(() => {
+                this.editSessionId = String(d.sessionId || '');
+            });
         }
     }"
     x-on:keydown.escape.window="createOpen = false; editOpen = false"
 >
+    @if ($isAccountLocked)
+        <div class="rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm font-medium text-amber-900">
+            Tài khoản của bạn đang bị khóa. Bạn không thể tạo hoặc gửi đơn xin nghỉ học.
+        </div>
+    @endif
+
     <div class="flex flex-wrap items-center justify-between gap-4">
         <div>
             <h2 class="text-xl font-bold text-slate-800">Quản lý đơn xin nghỉ học</h2>
             <p class="text-sm text-slate-500">Tạo, theo dõi trạng thái và quản lý lịch sử xin nghỉ học của bạn.</p>
         </div>
         <x-button type="button" variant="primary" @click="createOpen = true">
-            + Thêm đơn mới
+            + Thêm mới
         </x-button>
     </div>
 
@@ -41,12 +65,12 @@
         <button type="button" @click="tab = 'pending'"
             :class="tab === 'pending' ? 'border-b-2 border-[#7A0C0C] text-[#7A0C0C]' : 'text-slate-500 hover:text-slate-700'"
             class="pb-2.5 text-sm font-bold transition-colors">
-            Chờ xử lý ({{ $pendingRequests->count() }})
+            Chờ duyệt ({{ $pendingRequests->count() }})
         </button>
         <button type="button" @click="tab = 'approved'"
             :class="tab === 'approved' ? 'border-b-2 border-[#7A0C0C] text-[#7A0C0C]' : 'text-slate-500 hover:text-slate-700'"
             class="pb-2.5 text-sm font-bold transition-colors">
-            Đã chấp nhận ({{ $approvedRequests->count() }})
+            Đã duyệt ({{ $approvedRequests->count() }})
         </button>
         <button type="button" @click="tab = 'rejected'"
             :class="tab === 'rejected' ? 'border-b-2 border-[#7A0C0C] text-[#7A0C0C]' : 'text-slate-500 hover:text-slate-700'"
@@ -67,13 +91,13 @@
         ]">
             @forelse($draftRequests as $index => $req)
                 <tr class="hover:bg-slate-50">
-                    <td class="px-4 py-3 text-center">{{ $index + 1 }}</td>
+                    <td class="px-4 py-3 text-center">{{ $loop->iteration }}</td>
                     <td class="px-4 py-3 text-center"><x-badge variant="secondary">{{ $req->lessonSession->courseClass->class_name }}</x-badge></td>
                     <td class="px-4 py-3 text-center">{{ \Carbon\Carbon::parse($req->lessonSession->lesson_date)->format('d/m/Y') }}</td>
                     <td class="px-4 py-3 max-w-sm whitespace-normal">{{ $req->reason }}</td>
                     <td class="px-4 py-3 text-center">
                         @if($req->attachment)
-                            <x-button :href="asset('storage/' . $req->attachment)" target="_blank" variant="outline" size="xs">Xem</x-button>
+                            <x-button :href="route('student.leave_requests.attachment', $req->id)" target="_blank" variant="outline" size="xs">Xem</x-button>
                         @else
                             <span class="text-xs text-slate-400">Trống</span>
                         @endif
@@ -84,8 +108,13 @@
                                 type="button"
                                 variant="outline-warning"
                                 size="xs"
-                                @click="openEdit({{ $req->id }}, '{{ $req->lesson_session_id }}', @js($req->reason))"
-                            >Sửa</x-button>
+                                data-id="{{ $req->id }}"
+                                data-class-id="{{ $req->lessonSession->course_class_id }}"
+                                data-session-id="{{ $req->lesson_session_id }}"
+                                data-reason="{{ $req->reason }}"
+                                data-attachment-url="{{ $req->attachment ? route('student.leave_requests.attachment', $req->id) : '' }}"
+                                @click="openEdit($el.dataset)"
+                            >Chỉnh sửa</x-button>
 
                             <form action="{{ route('student.leave_requests.submit', $req->id) }}" method="POST">
                                 @csrf
@@ -96,9 +125,10 @@
                             <x-confirm-modal
                                 :action="route('student.leave_requests.destroy', $req->id)"
                                 method="DELETE"
-                                title="Xác nhận xóa đơn nháp"
-                                message="Bạn có chắc chắn muốn xóa đơn nháp này?"
-                                confirm-text="Xóa"
+                                title="Xác nhận xóa đơn"
+                                message="Bạn có chắc chắn muốn xóa đơn xin nghỉ học này?"
+                                confirm-text="Đồng ý"
+                                cancel-text="Hủy"
                                 variant="danger"
                             >
                                 <x-slot:trigger>
@@ -114,7 +144,7 @@
         </x-table>
     </div>
 
-    {{-- Tab: Chờ xử lý --}}
+    {{-- Tab: Chờ duyệt --}}
     <div x-show="tab === 'pending'" style="display: none;">
         <x-table :headers="[
             ['label' => 'STT', 'class' => 'text-center w-16'],
@@ -127,32 +157,41 @@
         ]">
             @forelse($pendingRequests as $index => $req)
                 <tr class="hover:bg-slate-50">
-                    <td class="px-4 py-3 text-center">{{ $index + 1 }}</td>
+                    <td class="px-4 py-3 text-center">{{ $loop->iteration }}</td>
                     <td class="px-4 py-3 text-center"><x-badge variant="secondary">{{ $req->lessonSession->courseClass->class_name }}</x-badge></td>
                     <td class="px-4 py-3 text-center">{{ \Carbon\Carbon::parse($req->lessonSession->lesson_date)->format('d/m/Y') }}</td>
                     <td class="px-4 py-3 text-center text-xs">{{ $req->submitted_at ? $req->submitted_at->format('d/m/Y H:i') : $req->created_at->format('d/m/Y H:i') }}</td>
                     <td class="px-4 py-3 max-w-sm whitespace-normal">{{ $req->reason }}</td>
                     <td class="px-4 py-3 text-center">
                         @if($req->attachment)
-                            <x-button :href="asset('storage/' . $req->attachment)" target="_blank" variant="outline" size="xs">Xem</x-button>
+                            <x-button :href="route('student.leave_requests.attachment', $req->id)" target="_blank" variant="outline" size="xs">Xem</x-button>
                         @else
                             <span class="text-xs text-slate-400">Trống</span>
                         @endif
                     </td>
                     <td class="px-4 py-3 text-center">
                         <div class="inline-flex items-center gap-2">
-                            <form action="{{ route('student.leave_requests.withdraw', $req->id) }}" method="POST">
-                                @csrf
-                                @method('PATCH')
-                                <x-button type="submit" variant="warning" size="xs">Thu hồi</x-button>
-                            </form>
+                            <x-confirm-modal
+                                :action="route('student.leave_requests.withdraw', $req->id)"
+                                method="PATCH"
+                                title="Xác nhận thu hồi đơn"
+                                message="Bạn có chắc chắn muốn thu hồi đơn xin nghỉ học này về trạng thái Nháp?"
+                                confirm-text="Đồng ý"
+                                cancel-text="Hủy"
+                                variant="warning"
+                            >
+                                <x-slot:trigger>
+                                    <x-button variant="warning" size="xs">Thu hồi</x-button>
+                                </x-slot:trigger>
+                            </x-confirm-modal>
 
                             <x-confirm-modal
                                 :action="route('student.leave_requests.destroy', $req->id)"
                                 method="DELETE"
                                 title="Xác nhận xóa đơn"
-                                message="Bạn muốn xóa hoàn toàn đơn đang chờ duyệt này?"
-                                confirm-text="Xóa"
+                                message="Bạn có chắc chắn muốn xóa hoàn toàn đơn đang chờ duyệt này?"
+                                confirm-text="Đồng ý"
+                                cancel-text="Hủy"
                                 variant="danger"
                             >
                                 <x-slot:trigger>
@@ -168,7 +207,7 @@
         </x-table>
     </div>
 
-    {{-- Tab: Đã chấp nhận --}}
+    {{-- Tab: Đã duyệt --}}
     <div x-show="tab === 'approved'" style="display: none;">
         <x-table :headers="[
             ['label' => 'STT', 'class' => 'text-center w-16'],
@@ -181,19 +220,19 @@
         ]">
             @forelse($approvedRequests as $index => $req)
                 <tr class="hover:bg-slate-50">
-                    <td class="px-4 py-3 text-center">{{ $index + 1 }}</td>
+                    <td class="px-4 py-3 text-center">{{ $loop->iteration }}</td>
                     <td class="px-4 py-3 text-center">{{ $req->lessonSession->courseClass->class_name }}</td>
                     <td class="px-4 py-3 text-center">{{ \Carbon\Carbon::parse($req->lessonSession->lesson_date)->format('d/m/Y') }}</td>
                     <td class="px-4 py-3 max-w-sm whitespace-normal">{{ $req->reason }}</td>
                     <td class="px-4 py-3 text-center">
                         @if($req->attachment)
-                            <x-button :href="asset('storage/' . $req->attachment)" target="_blank" variant="outline" size="xs">Xem</x-button>
+                            <x-button :href="route('student.leave_requests.attachment', $req->id)" target="_blank" variant="outline" size="xs">Xem</x-button>
                         @else
                             <span class="text-xs text-slate-400">Trống</span>
                         @endif
                     </td>
                     <td class="px-4 py-3 text-center text-xs font-bold text-emerald-700">{{ $req->approver->name ?? 'Hệ thống' }}</td>
-                    <td class="px-4 py-3 text-center"><x-badge variant="success">Đã chấp thuận</x-badge></td>
+                    <td class="px-4 py-3 text-center"><x-badge status="Đã duyệt" /></td>
                 </tr>
             @empty
                 <tr><td colspan="7" class="px-4 py-8 text-center text-slate-500">Chưa có đơn nào được duyệt.</td></tr>
@@ -214,19 +253,19 @@
         ]">
             @forelse($rejectedRequests as $index => $req)
                 <tr class="hover:bg-slate-50">
-                    <td class="px-4 py-3 text-center">{{ $index + 1 }}</td>
+                    <td class="px-4 py-3 text-center">{{ $loop->iteration }}</td>
                     <td class="px-4 py-3 text-center">{{ $req->lessonSession->courseClass->class_name }}</td>
                     <td class="px-4 py-3 text-center">{{ \Carbon\Carbon::parse($req->lessonSession->lesson_date)->format('d/m/Y') }}</td>
                     <td class="px-4 py-3 max-w-sm whitespace-normal">{{ $req->reason }}</td>
                     <td class="px-4 py-3 text-center">
                         @if($req->attachment)
-                            <x-button :href="asset('storage/' . $req->attachment)" target="_blank" variant="outline" size="xs">Xem</x-button>
+                            <x-button :href="route('student.leave_requests.attachment', $req->id)" target="_blank" variant="outline" size="xs">Xem</x-button>
                         @else
                             <span class="text-xs text-slate-400">Trống</span>
                         @endif
                     </td>
                     <td class="px-4 py-3 text-center text-xs font-bold text-red-700">{{ $req->approver->name ?? 'Hệ thống' }}</td>
-                    <td class="px-4 py-3 text-center"><x-badge variant="danger">Từ chối</x-badge></td>
+                    <td class="px-4 py-3 text-center"><x-badge status="Từ chối" /></td>
                 </tr>
             @empty
                 <tr><td colspan="7" class="px-4 py-8 text-center text-slate-500">Không có dữ liệu đơn bị từ chối.</td></tr>
@@ -243,15 +282,74 @@
             </div>
             <form action="{{ route('student.leave_requests.store') }}" method="POST" enctype="multipart/form-data">
                 @csrf
+                <input type="hidden" name="_form_mode" value="create">
                 <div class="p-6 space-y-4">
-                    <x-form-input name="lesson_session_id" type="select" label="Chọn lớp học & Buổi cần xin nghỉ" :required="true">
-                        <option value="" disabled selected>-- Chọn lớp học và ngày nghỉ cụ thể --</option>
-                        @foreach($lessonSessions as $session)
-                            <option value="{{ $session->id }}">
-                                Lớp: {{ $session->courseClass->class_name }} — (Ngày: {{ \Carbon\Carbon::parse($session->lesson_date)->format('d/m/Y') }})
-                            </option>
-                        @endforeach
-                    </x-form-input>
+                    <div>
+                        <label for="create_course_class_id" class="block text-sm font-semibold text-slate-700 mb-1.5">
+                            Lớp học <span class="text-red-600">*</span>
+                        </label>
+                        <select
+                            id="create_course_class_id"
+                            name="course_class_id"
+                            x-model="createClassId"
+                            @change="createSessionId = ''"
+                            required
+                            class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-[#990000] focus:ring-[#990000]"
+                        >
+                            <option value="">-- Chọn lớp học --</option>
+                            <template x-for="cls in classOptions" :key="cls.id">
+                                <option :value="cls.id" x-text="cls.class_name + (cls.member_status ? ' (' + cls.member_status + ')' : '')"></option>
+                            </template>
+                        </select>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-sm font-semibold text-slate-700 mb-1.5">Khóa học</label>
+                            <input
+                                type="text"
+                                readonly
+                                :value="findClass(createClassId)?.course_name || '— Chọn lớp học để hiển thị —'"
+                                class="w-full rounded-lg border border-slate-200 bg-slate-100 px-3 py-2 text-sm text-slate-700"
+                            >
+                        </div>
+                        <div>
+                            <label class="block text-sm font-semibold text-slate-700 mb-1.5">Họ tên học viên</label>
+                            <input
+                                type="text"
+                                readonly
+                                value="{{ Auth::user()->name }}"
+                                class="w-full rounded-lg border border-slate-200 bg-slate-100 px-3 py-2 text-sm text-slate-700"
+                            >
+                        </div>
+                    </div>
+
+                    <template x-if="findClass(createClassId)?.blocked_message">
+                        <div class="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-700"
+                             x-text="findClass(createClassId).blocked_message"></div>
+                    </template>
+
+                    <div>
+                        <label for="create_lesson_session_id" class="block text-sm font-semibold text-slate-700 mb-1.5">
+                            Buổi học cần xin nghỉ <span class="text-red-600">*</span>
+                        </label>
+                        <select
+                            id="create_lesson_session_id"
+                            name="lesson_session_id"
+                            x-model="createSessionId"
+                            :disabled="!findClass(createClassId) || !findClass(createClassId).can_submit"
+                            required
+                            class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-[#990000] focus:ring-[#990000] disabled:bg-slate-100 disabled:text-slate-400"
+                        >
+                            <option value="">-- Chọn buổi học --</option>
+                            <template x-for="s in (findClass(createClassId)?.sessions || [])" :key="s.id">
+                                <option :value="s.id" x-text="s.label"></option>
+                            </template>
+                        </select>
+                        @error('lesson_session_id')
+                            <p class="mt-1 text-xs font-medium text-red-600">{{ $message }}</p>
+                        @enderror
+                    </div>
 
                     <x-form-input
                         name="reason"
@@ -267,13 +365,25 @@
                         type="file"
                         label="Tệp đính kèm / Minh chứng chứng thực (Nếu có)"
                         accept=".pdf,.jpg,.jpeg,.png"
-                        help="Hệ thống nhận định dạng: PDF, JPG, PNG (Tối đa 2MB)."
+                        help="Định dạng hỗ trợ: PDF, JPG, JPEG, PNG (tối đa 2MB)."
                     />
                 </div>
                 <div class="px-6 py-4 bg-slate-50 border-t border-slate-100 flex justify-end gap-2">
                     <x-button type="button" variant="outline" @click="createOpen = false">Hủy bỏ</x-button>
-                    <x-button type="submit" name="action" value="save_draft" variant="secondary">Lưu bản nháp</x-button>
-                    <x-button type="submit" name="action" value="submit_now" variant="primary">Gửi phê duyệt</x-button>
+                    <x-button
+                        type="submit"
+                        name="action"
+                        value="save_draft"
+                        variant="secondary"
+                        x-bind:disabled="isAccountLocked || !findClass(createClassId) || !findClass(createClassId).can_submit"
+                    >Lưu đơn</x-button>
+                    <x-button
+                        type="submit"
+                        name="action"
+                        value="submit_now"
+                        variant="primary"
+                        x-bind:disabled="isAccountLocked || !findClass(createClassId) || !findClass(createClassId).can_submit"
+                    >Gửi phê duyệt</x-button>
                 </div>
             </form>
         </div>
@@ -283,45 +393,106 @@
     <div x-show="editOpen" x-transition.opacity class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50" style="display: none;">
         <div @click.outside="editOpen = false" class="w-full max-w-2xl bg-white rounded-xl border border-slate-200 shadow-xl overflow-hidden">
             <div class="bg-amber-400 text-slate-900 px-6 py-4 flex items-center justify-between">
-                <h3 class="text-base font-bold">Cập nhật đơn xin nghỉ (Bản nháp)</h3>
+                <h3 class="text-base font-bold">Chỉnh sửa đơn xin nghỉ học (Bản nháp)</h3>
                 <button type="button" @click="editOpen = false" class="text-slate-700 hover:text-slate-900">✕</button>
             </div>
             <form :action="editAction" method="POST" enctype="multipart/form-data">
                 @csrf
                 @method('PUT')
+                <input type="hidden" name="_form_mode" value="edit">
+                <input type="hidden" name="_edit_action" :value="editAction">
+                <input type="hidden" name="_edit_attachment_url" :value="editAttachmentUrl">
+                <input type="hidden" name="course_class_id" :value="editClassId">
                 <div class="p-6 space-y-4">
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                        <div>
+                            <label class="block text-sm font-semibold text-slate-700 mb-1.5">Lớp học</label>
+                            <input
+                                type="text"
+                                readonly
+                                :value="findClass(editClassId)?.class_name || ''"
+                                class="w-full rounded-lg border border-slate-200 bg-slate-100 px-3 py-2 text-sm text-slate-700"
+                            >
+                        </div>
+                        <div>
+                            <label class="block text-sm font-semibold text-slate-700 mb-1.5">Khóa học</label>
+                            <input
+                                type="text"
+                                readonly
+                                :value="findClass(editClassId)?.course_name || ''"
+                                class="w-full rounded-lg border border-slate-200 bg-slate-100 px-3 py-2 text-sm text-slate-700"
+                            >
+                        </div>
+                        <div>
+                            <label class="block text-sm font-semibold text-slate-700 mb-1.5">Họ tên học viên</label>
+                            <input
+                                type="text"
+                                readonly
+                                value="{{ Auth::user()->name }}"
+                                class="w-full rounded-lg border border-slate-200 bg-slate-100 px-3 py-2 text-sm text-slate-700"
+                            >
+                        </div>
+                    </div>
+
+                    <template x-if="findClass(editClassId)?.blocked_message">
+                        <div class="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-700"
+                             x-text="findClass(editClassId).blocked_message"></div>
+                    </template>
+
                     <div>
-                        <label class="block text-sm font-semibold text-slate-700 mb-1.5">
-                            Lớp học &amp; Buổi học áp dụng <span class="text-red-600">*</span>
+                        <label for="edit_lesson_session_id" class="block text-sm font-semibold text-slate-700 mb-1.5">
+                            Buổi học áp dụng <span class="text-red-600">*</span>
                         </label>
-                        <select name="lesson_session_id" x-model="editSession" required
-                            class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-[#990000] focus:ring-[#990000]">
-                            @foreach($lessonSessions as $session)
-                                <option value="{{ $session->id }}">
-                                    Lớp: {{ $session->courseClass->class_name }} — (Ngày: {{ \Carbon\Carbon::parse($session->lesson_date)->format('d/m/Y') }})
-                                </option>
-                            @endforeach
+                        <select
+                            id="edit_lesson_session_id"
+                            name="lesson_session_id"
+                            x-model="editSessionId"
+                            required
+                            class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-[#990000] focus:ring-[#990000]"
+                        >
+                            <template x-for="s in (findClass(editClassId)?.sessions || [])" :key="s.id">
+                                <option :value="s.id" :selected="String(s.id) === String(editSessionId)" x-text="s.label"></option>
+                            </template>
                         </select>
+                        @error('lesson_session_id')
+                            <p class="mt-1 text-xs font-medium text-red-600">{{ $message }}</p>
+                        @enderror
                     </div>
 
                     <div>
-                        <label class="block text-sm font-semibold text-slate-700 mb-1.5">
+                        <label for="edit_reason" class="block text-sm font-semibold text-slate-700 mb-1.5">
                             Lý do xin nghỉ học <span class="text-red-600">*</span>
                         </label>
-                        <textarea name="reason" x-model="editReason" rows="4" required
+                        <textarea id="edit_reason" name="reason" x-model="editReason" rows="4" required
                             class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-[#990000] focus:ring-[#990000]"></textarea>
+                        @error('reason')
+                            <p class="mt-1 text-xs font-medium text-red-600">{{ $message }}</p>
+                        @enderror
                     </div>
 
-                    <x-form-input
-                        name="attachment"
-                        type="file"
-                        label="Thay tệp đính kèm mới (Để trống nếu giữ nguyên tệp cũ)"
-                        accept=".pdf,.jpg,.jpeg,.png"
-                    />
+                    <div class="space-y-1.5">
+                        <template x-if="editAttachmentUrl">
+                            <div class="text-xs text-slate-600">
+                                Minh chứng hiện tại:
+                                <a :href="editAttachmentUrl" target="_blank" class="font-semibold text-sky-700 hover:underline">Xem tệp đính kèm</a>
+                            </div>
+                        </template>
+                        <x-form-input
+                            name="attachment"
+                            type="file"
+                            label="Thay tệp đính kèm mới (Để trống nếu giữ nguyên tệp cũ)"
+                            accept=".pdf,.jpg,.jpeg,.png"
+                            help="Định dạng hỗ trợ: PDF, JPG, JPEG, PNG (tối đa 2MB)."
+                        />
+                    </div>
                 </div>
                 <div class="px-6 py-4 bg-slate-50 border-t border-slate-100 flex justify-end gap-2">
                     <x-button type="button" variant="outline" @click="editOpen = false">Hủy</x-button>
-                    <x-button type="submit" variant="warning">Cập nhật thay đổi</x-button>
+                    <x-button
+                        type="submit"
+                        variant="warning"
+                        x-bind:disabled="isAccountLocked || !findClass(editClassId) || !findClass(editClassId).can_submit"
+                    >Lưu cập nhật</x-button>
                 </div>
             </form>
         </div>
