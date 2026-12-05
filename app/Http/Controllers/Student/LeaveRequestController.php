@@ -5,42 +5,44 @@ namespace App\Http\Controllers\Student;
 use App\Http\Controllers\Controller;
 use App\Models\LeaveRequest;
 use App\Models\LessonSession;
-use App\Services\NotificationService;
+use App\Models\User;
+use App\Services\LeaveRequestService;
+use DomainException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Storage;
 
 class LeaveRequestController extends Controller
 {
+    public function __construct(private LeaveRequestService $leaveRequests) {}
+
     /**
      * Hiển thị danh sách đơn xin nghỉ và form tạo mới
      */
     public function index()
     {
-        $userId = Auth::id();
+        $student = Auth::user();
 
-        // 1. Lấy tất cả đơn xin nghỉ của học viên hiện tại
-        $requests = LeaveRequest::where('user_id', $userId)
-            ->with(['lessonSession.courseClass', 'approver'])
+        $requests = LeaveRequest::where('user_id', $student->id)
+            ->with(['lessonSession.courseClass.course', 'approver'])
             ->latest()
             ->get();
 
-        // Phân loại đơn vào các tab tương ứng (Chấp nhận cả định dạng EN từ hệ thống TA nếu có)
-        $draftRequests    = $requests->filter(fn($r) => in_array($r->status, ['Nháp', 'draft']));
-        $pendingRequests  = $requests->filter(fn($r) => in_array($r->status, ['Chờ duyệt', 'pending']));
-        $approvedRequests = $requests->filter(fn($r) => in_array($r->status, ['Đã duyệt', 'approved']));
-        $rejectedRequests = $requests->filter(fn($r) => in_array($r->status, ['Từ chối', 'rejected']));
+        $draftRequests    = $requests->filter(fn ($r) => in_array($r->status, ['Nháp', 'draft'], true));
+        $pendingRequests  = $requests->filter(fn ($r) => in_array($r->status, ['Chờ duyệt', 'pending'], true));
+        $approvedRequests = $requests->filter(fn ($r) => in_array($r->status, ['Đã duyệt', 'approved'], true));
+        $rejectedRequests = $requests->filter(fn ($r) => in_array($r->status, ['Từ chối', 'rejected'], true));
 
-        // 2. Lấy danh sách các buổi học của các lớp mà học viên này tham gia để chọn trong Form
-        $lessonSessions = LessonSession::whereHas('courseClass.users', function($q) use ($userId) {
-                $q->where('user_id', $userId);
-            })
-            ->with('courseClass')
-            ->orderBy('lesson_date', 'desc')
-            ->get();
+        $classOptions = $this->leaveRequests->classOptions($student);
+        $isAccountLocked = $student->status === User::STATUS_INACTIVE;
 
         return view('student.leave_requests.index', compact(
-            'draftRequests', 'pendingRequests', 'approvedRequests', 'rejectedRequests', 'lessonSessions'
+            'draftRequests',
+            'pendingRequests',
+            'approvedRequests',
+            'rejectedRequests',
+            'classOptions',
+            'isAccountLocked'
         ));
     }
 
@@ -49,34 +51,30 @@ class LeaveRequestController extends Controller
      */
     public function store(Request $request)
     {
-        $request->validate([
-            'lesson_session_id' => 'required|exists:lesson_sessions,id',
-            'reason'            => 'required|string|max:1000',
-            'attachment'        => 'nullable|file|mimes:pdf,jpg,jpeg,png|max:2048',
-            'action'            => 'required|in:save_draft,submit_now'
-        ]);
+        $validated = $request->validate(
+            $this->rules() + ['action' => 'nullable|in:save_draft,submit_now'],
+            $this->messages()
+        );
 
-        $attachmentPath = null;
-        if ($request->hasFile('attachment')) {
-            $attachmentPath = $request->file('attachment')->store('leave_attachments', 'local');
+        $session = LessonSession::findOrFail($validated['lesson_session_id']);
+        $action = $validated['action'] ?? 'save_draft';
+
+        try {
+            $leaveRequest = $this->leaveRequests->create(
+                Auth::user(),
+                $session,
+                $validated['reason'],
+                $request->file('attachment'),
+                $action
+            );
+        } catch (DomainException $e) {
+            return redirect()->back()->withInput()->with('error', $e->getMessage());
         }
 
-        $status = ($request->action === 'submit_now') ? 'Chờ duyệt' : 'Nháp';
-
-        $leaveRequest = LeaveRequest::create([
-            'reason'            => $request->reason,
-            'attachment'        => $attachmentPath,
-            'status'            => $status,
-            'user_id'           => Auth::id(),
-            'lesson_session_id' => $request->lesson_session_id,
-            'submitted_at'      => ($status === 'Chờ duyệt') ? now() : null,
-        ]);
-
-        if ($request->action === 'submit_now') {
-            app(NotificationService::class)->notifyLeaveRequestSubmitted($leaveRequest);
-        }
-
-        return redirect()->back()->with('success', $status === 'Chờ duyệt' ? 'Gửi đơn xin nghỉ thành công!' : 'Lưu nháp thành công!');
+        return redirect()->back()->with(
+            'success',
+            $leaveRequest->status === 'Chờ duyệt' ? 'Gửi đơn xin nghỉ thành công!' : 'Lưu đơn thành công'
+        );
     }
 
     /**
@@ -85,30 +83,22 @@ class LeaveRequestController extends Controller
     public function update(Request $request, $id)
     {
         $leaveRequest = LeaveRequest::where('user_id', Auth::id())->findOrFail($id);
+        $validated = $request->validate($this->rules(), $this->messages());
+        $session = LessonSession::findOrFail($validated['lesson_session_id']);
 
-        if (!in_array($leaveRequest->status, ['Nháp', 'draft'])) {
-            return redirect()->back()->with('error', 'Chỉ có thể chỉnh sửa đơn ở trạng thái Nháp.');
+        try {
+            $this->leaveRequests->update(
+                $leaveRequest,
+                Auth::user(),
+                $session,
+                $validated['reason'],
+                $request->file('attachment')
+            );
+        } catch (DomainException $e) {
+            return redirect()->back()->withInput()->with('error', $e->getMessage());
         }
 
-        $request->validate([
-            'lesson_session_id' => 'required|exists:lesson_sessions,id',
-            'reason'            => 'required|string|max:1000',
-            'attachment'        => 'nullable|file|mimes:pdf,jpg,jpeg,png|max:2048',
-        ]);
-
-        if ($request->hasFile('attachment')) {
-            if ($leaveRequest->attachment) {
-                Storage::disk('local')->delete($leaveRequest->attachment);
-            }
-            $leaveRequest->attachment = $request->file('attachment')->store('leave_attachments', 'local');
-        }
-
-        $leaveRequest->update([
-            'lesson_session_id' => $request->lesson_session_id,
-            'reason'            => $request->reason,
-        ]);
-
-        return redirect()->back()->with('success', 'Cập nhật đơn nháp thành công!');
+        return redirect()->back()->with('success', 'Cập nhật đơn thành công');
     }
 
     /**
@@ -118,16 +108,11 @@ class LeaveRequestController extends Controller
     {
         $leaveRequest = LeaveRequest::where('user_id', Auth::id())->findOrFail($id);
 
-        if (!in_array($leaveRequest->status, ['Nháp', 'draft'])) {
-            return redirect()->back()->with('error', 'Đơn này đã được gửi hoặc xử lý trước đó.');
+        try {
+            $this->leaveRequests->submit($leaveRequest, Auth::user());
+        } catch (DomainException $e) {
+            return redirect()->back()->with('error', $e->getMessage());
         }
-
-        $leaveRequest->update([
-            'status' => 'Chờ duyệt',
-            'submitted_at' => now()
-        ]);
-
-        app(NotificationService::class)->notifyLeaveRequestSubmitted($leaveRequest);
 
         return redirect()->back()->with('success', 'Gửi đơn xin nghỉ thành công!');
     }
@@ -139,15 +124,13 @@ class LeaveRequestController extends Controller
     {
         $leaveRequest = LeaveRequest::where('user_id', Auth::id())->findOrFail($id);
 
-        if (!in_array($leaveRequest->status, ['Chờ duyệt', 'pending'])) {
-            return redirect()->back()->with('error', 'Không thể thu hồi đơn đã được xét duyệt.');
+        try {
+            $this->leaveRequests->withdraw($leaveRequest);
+        } catch (DomainException $e) {
+            return redirect()->back()->with('error', $e->getMessage());
         }
 
-        $leaveRequest->update([
-            'status' => 'Nháp'
-        ]);
-
-        return redirect()->back()->with('success', 'Thu hồi đơn về trạng thái Nháp thành công!');
+        return redirect()->back()->with('success', 'Thu hồi đơn thành công');
     }
 
     /**
@@ -157,16 +140,48 @@ class LeaveRequestController extends Controller
     {
         $leaveRequest = LeaveRequest::where('user_id', Auth::id())->findOrFail($id);
 
-        if (in_array($leaveRequest->status, ['Đã duyệt', 'approved', 'Từ chối', 'rejected'])) {
-            return redirect()->back()->with('error', 'Không thể xóa đơn đã xét duyệt.');
+        try {
+            $this->leaveRequests->delete($leaveRequest);
+        } catch (DomainException $e) {
+            return redirect()->back()->with('error', $e->getMessage());
         }
 
-        if ($leaveRequest->attachment) {
-            Storage::disk('local')->delete($leaveRequest->attachment);
-        }
+        return redirect()->back()->with('success', 'Xóa đơn thành công');
+    }
 
-        $leaveRequest->delete();
+    /**
+     * Xem / tải file minh chứng của chính học viên trên đĩa local
+     */
+    public function attachment(LeaveRequest $leaveRequest)
+    {
+        abort_unless($leaveRequest->user_id === Auth::id(), 403);
+        abort_unless($leaveRequest->attachment && Storage::disk('local')->exists($leaveRequest->attachment), 404);
 
-        return redirect()->back()->with('success', 'Xóa đơn thành công!');
+        return response()->file(Storage::disk('local')->path($leaveRequest->attachment));
+    }
+
+    private function rules(): array
+    {
+        $mimes = config('lms.upload.evidence_mimes', 'pdf,jpg,jpeg,png');
+        $maxKb = (int) config('lms.upload.evidence_max_kb', 2048);
+
+        return [
+            'lesson_session_id' => 'required|exists:lesson_sessions,id',
+            'reason'            => 'required|string|max:1000',
+            'attachment'        => ['nullable', 'file', "mimes:{$mimes}", "max:{$maxKb}"],
+        ];
+    }
+
+    private function messages(): array
+    {
+        $mimes = strtoupper(str_replace(',', ', ', config('lms.upload.evidence_mimes', 'pdf,jpg,jpeg,png')));
+        $maxMb = round(((int) config('lms.upload.evidence_max_kb', 2048)) / 1024, 1);
+
+        return [
+            'lesson_session_id.required' => 'Vui lòng chọn lớp học và buổi học cần xin nghỉ.',
+            'reason.required'            => 'Vui lòng nhập lý do xin nghỉ học.',
+            'attachment.mimes'           => "File minh chứng không đúng định dạng (chỉ chấp nhận {$mimes}). Vui lòng tải lại file.",
+            'attachment.max'             => "File minh chứng vượt quá dung lượng cho phép (tối đa {$maxMb}MB). Vui lòng tải lại file.",
+        ];
     }
 }
