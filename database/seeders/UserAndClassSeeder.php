@@ -133,7 +133,7 @@ class UserAndClassSeeder extends Seeder
                 'dob' => '2003-07-18',
                 'phone' => '0977777779',
                 'avatar' => null,
-                'email' => 'hocvienc@gmail.com',
+                'email' => 'loanntm2005@gmail.com',
                 'password' => Hash::make('12345678'),
                 'status' => 'active',
                 'role_id' => 4, // Student
@@ -263,10 +263,11 @@ class UserAndClassSeeder extends Seeder
         // ==========================================
         // 8. SEED BUỔI HỌC & CHUYÊN CẦN (LESSON_SESSIONS, ATTENDANCES, LEAVE_REQUESTS)
         // ==========================================
-        // Tạo 2 buổi học (Buổi 1 đã diễn ra, Buổi 2 sắp diễn ra)
+        // Tạo các buổi học mẫu của Lớp IELTS-6.5-K20
         DB::table('lesson_sessions')->insert([
             ['id' => 1, 'lesson_date' => Carbon::now()->subDays(2)->format('Y-m-d'), 'course_class_id' => 1, 'created_at' => now(), 'updated_at' => now()],
             ['id' => 2, 'lesson_date' => Carbon::now()->addDays(2)->format('Y-m-d'), 'course_class_id' => 1, 'created_at' => now(), 'updated_at' => now()],
+            ['id' => 3, 'lesson_date' => '2026-12-08', 'course_class_id' => 1, 'created_at' => now(), 'updated_at' => now()],
         ]);
 
         // Trợ lý hoặc giảng viên điểm danh buổi 1: Học viên đi học đầy đủ ('present')

@@ -3,45 +3,41 @@
 namespace App\Http\Controllers\TA;
 
 use App\Http\Controllers\Controller;
+use App\Models\CourseClass;
 use App\Models\LeaveRequest;
-use App\Models\CourseClass; // Bổ sung Model để lấy thông tin lớp học
-use App\Services\NotificationService;
+use App\Services\LeaveRequestService;
+use DomainException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Storage;
 
 class LeaveRequestController extends Controller
 {
+    public function __construct(private LeaveRequestService $leaveRequests) {}
+
     /**
      * Xem đơn xin nghỉ của một lớp học cụ thể do TA phụ trách
      */
     public function index($classId)
     {
         $ta = Auth::user();
-        
-        // 1. Lấy thông tin lớp hiện tại để truyền vào Layout Workspace (Sửa lỗi mất Sidebar)
         $class = CourseClass::findOrFail($classId);
 
-        // Bảo mật: Kiểm tra xem TA này có thực sự quản lý lớp này không
-        $allowedClassIds = $ta->classes()->pluck('course_classes.id')->toArray();
-        if (!in_array($classId, $allowedClassIds)) {
-            abort(403, 'Bạn không có quyền truy cập dữ liệu lớp học này.');
-        }
+        abort_unless($ta->classes()->where('course_classes.id', $class->id)->exists(), 403, 'Bạn không có quyền truy cập dữ liệu lớp học này.');
 
-        // 2. Lọc ĐƠN XIN NGHỈ: Chỉ lấy các đơn thuộc về đúng $classId đang xem
-        $requests = LeaveRequest::whereHas('lessonSession', function($q) use ($classId) {
-                $q->where('course_class_id', $classId);
-            })
-            ->with(['student', 'lessonSession.courseClass']) 
+        $requests = LeaveRequest::whereHas('lessonSession', function ($q) use ($classId) {
+            $q->where('course_class_id', $classId);
+        })
+            ->with(['student', 'lessonSession.courseClass', 'approver'])
             ->latest()
             ->get();
 
-        // 3. Phân nhóm trạng thái (Hỗ trợ song song cả tiếng Anh 'pending' trong DB và tiếng Việt)
-        $pendingRequests  = $requests->filter(fn($r) => in_array($r->status, ['pending', 'Chờ duyệt']));
-        $approvedRequests = $requests->filter(fn($r) => in_array($r->status, ['approved', 'Đã duyệt']));
-        $rejectedRequests = $requests->filter(fn($r) => in_array($r->status, ['rejected', 'Từ chối']));
+        $pendingRequests  = $requests->filter(fn ($r) => in_array($r->status, ['pending', 'Chờ duyệt'], true));
+        $approvedRequests = $requests->filter(fn ($r) => in_array($r->status, ['approved', 'Đã duyệt'], true));
+        $rejectedRequests = $requests->filter(fn ($r) => in_array($r->status, ['rejected', 'Từ chối'], true));
+        $rejectReasons = $this->leaveRequests->rejectReasonsFor($rejectedRequests);
 
-        // Truyền thêm biến $class sang View để file taclassroom.blade.php có dữ liệu chạy sidebar
-        return view('ta.classes.leave_requests', compact('class', 'pendingRequests', 'approvedRequests', 'rejectedRequests'));
+        return view('ta.classes.leave_requests', compact('class', 'pendingRequests', 'approvedRequests', 'rejectedRequests', 'rejectReasons'));
     }
 
     /**
@@ -50,27 +46,59 @@ class LeaveRequestController extends Controller
     public function update(Request $request, $id)
     {
         $leaveRequest = LeaveRequest::findOrFail($id);
-        
-        // Chấp nhận cả 2 định dạng trạng thái khi bấm update
-        $request->validate([
-            'status' => 'required|in:approved,rejected,Đã duyệt,Từ chối'
+
+        $validated = $request->validate([
+            'status' => 'required|in:approved,rejected,Đã duyệt,Từ chối',
+            'reject_reason' => 'required_if:status,rejected,Từ chối|nullable|string|max:1000',
+        ], [
+            'reject_reason.required_if' => 'Vui lòng nhập lý do từ chối.',
+            'reject_reason.max' => 'Lý do từ chối không được vượt quá 1000 ký tự.',
         ]);
 
-        $leaveRequest->update([
-            'status'      => $request->status,
-            'approver_id' => Auth::id() 
-        ]);
+        try {
+            $tab = $this->leaveRequests->taReview(
+                $leaveRequest,
+                Auth::user(),
+                $validated['status'],
+                $validated['reject_reason'] ?? null
+            );
+        } catch (DomainException $e) {
+            return redirect()->back()->with('error', $e->getMessage());
+        }
 
-        $leaveRequest->load('student', 'lessonSession.courseClass');
-        $statusLabel = in_array($request->status, ['approved', 'Đã duyệt']) ? 'được duyệt' : 'bị từ chối';
-        app(NotificationService::class)->send(
-            'Kết quả đơn xin nghỉ học',
-            "Đơn xin nghỉ học của bạn tại lớp {$leaveRequest->lessonSession?->courseClass?->class_name} đã {$statusLabel}.",
-            $leaveRequest->student,
-            Auth::id(),
-            'leave_request_updated'
-        );
+        return redirect()->back()
+            ->with('tab', $tab)
+            ->with('success', 'Cập nhật trạng thái đơn xin nghỉ thành công!');
+    }
 
-        return redirect()->back()->with('success', 'Cập nhật trạng thái đơn xin nghỉ thành công!');
+    /**
+     * Hoàn tác đơn đã duyệt / đã từ chối quay về Chờ duyệt và xóa trạng thái điểm danh buổi đó
+     */
+    public function revert($id)
+    {
+        $leaveRequest = LeaveRequest::findOrFail($id);
+
+        try {
+            $this->leaveRequests->taRevert($leaveRequest, Auth::user());
+        } catch (DomainException $e) {
+            return redirect()->back()->with('error', $e->getMessage());
+        }
+
+        return redirect()->back()
+            ->with('tab', 'pending')
+            ->with('success', 'Hoàn tác đơn thành công');
+    }
+
+    /**
+     * Xem / tải file minh chứng của học viên trên đĩa local
+     */
+    public function attachment(CourseClass $class, LeaveRequest $leaveRequest)
+    {
+        $leaveRequest->loadMissing('lessonSession');
+        abort_unless((int) $leaveRequest->lessonSession?->course_class_id === (int) $class->id, 404);
+        $this->leaveRequests->assertTaOwnsLeaveRequest($leaveRequest, Auth::user());
+        abort_unless($leaveRequest->attachment && Storage::disk('local')->exists($leaveRequest->attachment), 404);
+
+        return response()->file(Storage::disk('local')->path($leaveRequest->attachment));
     }
 }

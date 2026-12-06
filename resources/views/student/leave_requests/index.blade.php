@@ -247,6 +247,7 @@
             ['label' => 'Lớp học', 'class' => 'text-center'],
             ['label' => 'Buổi xin nghỉ', 'class' => 'text-center'],
             ['label' => 'Lý do nghỉ', 'class' => 'text-left'],
+            ['label' => 'Ghi chú từ chối', 'class' => 'text-left'],
             ['label' => 'Minh chứng', 'class' => 'text-center'],
             ['label' => 'Người từ chối', 'class' => 'text-center'],
             ['label' => 'Trạng thái', 'class' => 'text-center'],
@@ -257,6 +258,13 @@
                     <td class="px-4 py-3 text-center">{{ $req->lessonSession->courseClass->class_name }}</td>
                     <td class="px-4 py-3 text-center">{{ \Carbon\Carbon::parse($req->lessonSession->lesson_date)->format('d/m/Y') }}</td>
                     <td class="px-4 py-3 max-w-sm whitespace-normal">{{ $req->reason }}</td>
+                    <td class="px-4 py-3 max-w-sm whitespace-normal">
+                        @if(!empty($rejectReasons[$req->id]))
+                            <span class="text-xs font-medium text-red-700">{{ $rejectReasons[$req->id] }}</span>
+                        @else
+                            <span class="text-xs text-slate-400">—</span>
+                        @endif
+                    </td>
                     <td class="px-4 py-3 text-center">
                         @if($req->attachment)
                             <x-button :href="route('student.leave_requests.attachment', $req->id)" target="_blank" variant="outline" size="xs">Xem</x-button>
@@ -268,7 +276,7 @@
                     <td class="px-4 py-3 text-center"><x-badge status="Từ chối" /></td>
                 </tr>
             @empty
-                <tr><td colspan="7" class="px-4 py-8 text-center text-slate-500">Không có dữ liệu đơn bị từ chối.</td></tr>
+                <tr><td colspan="8" class="px-4 py-8 text-center text-slate-500">Không có dữ liệu đơn bị từ chối.</td></tr>
             @endforelse
         </x-table>
     </div>

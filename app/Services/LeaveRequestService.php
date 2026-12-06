@@ -3,21 +3,29 @@
 namespace App\Services;
 
 use App\Enums\ClassMemberStatus;
+use App\Models\Attendance;
 use App\Models\CourseClass;
 use App\Models\LeaveRequest;
 use App\Models\LessonSession;
+use App\Models\Notification;
 use App\Models\User;
 use Carbon\Carbon;
 use DomainException;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 
 /**
  * [M2 - Người 2] Quy trình 2.1.6: Học viên tạo, sửa, xóa, gửi và thu hồi đơn xin nghỉ học.
  */
 class LeaveRequestService
 {
+    private const REJECT_TYPE_PREFIX = 'leave_request_rejected:';
+
+    private const REJECT_MARKER = 'Lý do: ';
+
     public function __construct(private NotificationService $notifications) {}
 
     /**
@@ -104,6 +112,14 @@ class LeaveRequestService
             throw new DomainException('Đơn này đã được gửi hoặc xử lý trước đó.');
         }
 
+        if (! $leaveRequest->lesson_session_id) {
+            throw new DomainException('Vui lòng chọn lớp học.');
+        }
+
+        if (trim((string) $leaveRequest->reason) === '') {
+            throw new DomainException('Vui lòng nhập lý do nghỉ học.');
+        }
+
         $leaveRequest->loadMissing('lessonSession.courseClass');
         $this->assertCanApply($student, $leaveRequest->lessonSession);
 
@@ -115,6 +131,153 @@ class LeaveRequestService
         $this->notifications->notifyLeaveRequestSubmitted($leaveRequest);
 
         return $leaveRequest;
+    }
+
+    /**
+     * [M2 - 2.1.7] Trợ lý duyệt hoặc từ chối đơn xin nghỉ, đồng thời tích điểm danh và gửi thông báo + email.
+     *
+     * @return string Tab đích để giao diện chuyển tới ('approved' | 'rejected')
+     */
+    public function taReview(LeaveRequest $leaveRequest, User $ta, string $decision, ?string $rejectReason = null): string
+    {
+        $leaveRequest->loadMissing('student', 'lessonSession.courseClass');
+        $this->assertTaOwnsLeaveRequest($leaveRequest, $ta);
+
+        if (! in_array($leaveRequest->status, ['Chờ duyệt', 'pending'], true)) {
+            throw new DomainException('Chỉ có thể xử lý đơn đang ở trạng thái Chờ duyệt.');
+        }
+
+        $isApproved = in_array($decision, ['approved', 'Đã duyệt'], true);
+        $cleanRejectReason = $rejectReason !== null ? trim($rejectReason) : '';
+        if (! $isApproved && $cleanRejectReason === '') {
+            throw new DomainException('Vui lòng nhập lý do từ chối.');
+        }
+
+        $newStatus = $isApproved ? 'Đã duyệt' : 'Từ chối';
+        $attendanceStatus = $isApproved ? 'present' : 'absent';
+        $tab = $isApproved ? 'approved' : 'rejected';
+
+        DB::transaction(function () use ($leaveRequest, $ta, $newStatus, $attendanceStatus) {
+            $leaveRequest->update([
+                'status' => $newStatus,
+                'approver_id' => $ta->id,
+            ]);
+
+            Attendance::updateOrCreate(
+                [
+                    'lesson_session_id' => $leaveRequest->lesson_session_id,
+                    'user_id' => $leaveRequest->user_id,
+                ],
+                ['status' => $attendanceStatus]
+            );
+        });
+
+        $className = $leaveRequest->lessonSession?->courseClass?->class_name ?? '';
+        $date = $leaveRequest->lessonSession?->lesson_date
+            ? Carbon::parse($leaveRequest->lessonSession->lesson_date)->format('d/m/Y')
+            : '';
+        $statusLabel = $isApproved ? 'đã được duyệt' : 'đã bị từ chối';
+        $content = "Đơn xin nghỉ học của bạn tại lớp {$className} (buổi ngày {$date}) {$statusLabel}.";
+        $notificationType = 'leave_request_updated';
+        if (! $isApproved) {
+            $content .= ' ' . self::REJECT_MARKER . $cleanRejectReason;
+            $notificationType = self::REJECT_TYPE_PREFIX . $leaveRequest->id;
+        }
+
+        $this->notifications->send(
+            'Kết quả đơn xin nghỉ học',
+            $content,
+            $leaveRequest->student,
+            $ta->id,
+            $notificationType,
+            true
+        );
+
+        return $tab;
+    }
+
+    /**
+     * Lấy ghi chú lý do từ chối mới nhất của từng đơn (lưu trong notifications để không phải sửa CSDL).
+     *
+     * @return array<int, string>
+     */
+    public function rejectReasonsFor(Collection $rejectedRequests): array
+    {
+        $ids = $rejectedRequests->pluck('id')->filter()->values();
+        if ($ids->isEmpty()) {
+            return [];
+        }
+
+        $types = $ids->map(fn ($id) => self::REJECT_TYPE_PREFIX . $id)->all();
+
+        $notifications = Notification::whereIn('type', $types)
+            ->orderByDesc('id')
+            ->get(['id', 'type', 'content']);
+
+        $reasons = [];
+        foreach ($notifications as $notification) {
+            $requestId = (int) Str::after((string) $notification->type, self::REJECT_TYPE_PREFIX);
+            if ($requestId <= 0 || array_key_exists($requestId, $reasons)) {
+                continue;
+            }
+
+            if (Str::contains($notification->content, self::REJECT_MARKER)) {
+                $reasons[$requestId] = trim(Str::after($notification->content, self::REJECT_MARKER));
+            }
+        }
+
+        return $reasons;
+    }
+
+    /**
+     * [M2 - 2.1.7] Trợ lý hoàn tác đơn đã duyệt / từ chối về Chờ duyệt và xóa tích điểm danh của buổi đó.
+     */
+    public function taRevert(LeaveRequest $leaveRequest, User $ta): void
+    {
+        $leaveRequest->loadMissing('student', 'lessonSession.courseClass');
+        $this->assertTaOwnsLeaveRequest($leaveRequest, $ta);
+
+        if (! in_array($leaveRequest->status, ['Đã duyệt', 'approved', 'Từ chối', 'rejected'], true)) {
+            throw new DomainException('Chỉ có thể hoàn tác đơn ở trạng thái Đã duyệt hoặc Đã từ chối.');
+        }
+
+        DB::transaction(function () use ($leaveRequest) {
+            $leaveRequest->update([
+                'status' => 'Chờ duyệt',
+                'approver_id' => null,
+            ]);
+
+            Attendance::where('lesson_session_id', $leaveRequest->lesson_session_id)
+                ->where('user_id', $leaveRequest->user_id)
+                ->delete();
+        });
+
+        $className = $leaveRequest->lessonSession?->courseClass?->class_name ?? '';
+        $date = $leaveRequest->lessonSession?->lesson_date
+            ? Carbon::parse($leaveRequest->lessonSession->lesson_date)->format('d/m/Y')
+            : '';
+
+        $this->notifications->send(
+            'Hoàn tác xử lý đơn xin nghỉ học',
+            "Đơn xin nghỉ học của bạn tại lớp {$className} (buổi ngày {$date}) đã được chuyển lại về trạng thái Chờ duyệt.",
+            $leaveRequest->student,
+            $ta->id,
+            'leave_request_reverted',
+            true
+        );
+    }
+
+    public function assertTaOwnsLeaveRequest(LeaveRequest $leaveRequest, User $ta): void
+    {
+        $leaveRequest->loadMissing('lessonSession');
+        $classId = $leaveRequest->lessonSession?->course_class_id;
+
+        $assigned = $classId && DB::table('class_user')
+            ->where('course_class_id', $classId)
+            ->where('user_id', $ta->id)
+            ->exists();
+
+        abort_unless($assigned, 403, 'Bạn không có quyền truy cập đơn xin nghỉ của lớp học này.');
     }
 
     public function withdraw(LeaveRequest $leaveRequest): LeaveRequest

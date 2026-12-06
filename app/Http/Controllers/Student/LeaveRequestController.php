@@ -35,6 +35,7 @@ class LeaveRequestController extends Controller
 
         $classOptions = $this->leaveRequests->classOptions($student);
         $isAccountLocked = $student->status === User::STATUS_INACTIVE;
+        $rejectReasons = $this->leaveRequests->rejectReasonsFor($rejectedRequests);
 
         return view('student.leave_requests.index', compact(
             'draftRequests',
@@ -42,7 +43,8 @@ class LeaveRequestController extends Controller
             'approvedRequests',
             'rejectedRequests',
             'classOptions',
-            'isAccountLocked'
+            'isAccountLocked',
+            'rejectReasons'
         ));
     }
 
@@ -178,8 +180,8 @@ class LeaveRequestController extends Controller
         $maxMb = round(((int) config('lms.upload.evidence_max_kb', 2048)) / 1024, 1);
 
         return [
-            'lesson_session_id.required' => 'Vui lòng chọn lớp học và buổi học cần xin nghỉ.',
-            'reason.required'            => 'Vui lòng nhập lý do xin nghỉ học.',
+            'lesson_session_id.required' => 'Vui lòng chọn lớp học.',
+            'reason.required'            => 'Vui lòng nhập lý do nghỉ học.',
             'attachment.mimes'           => "File minh chứng không đúng định dạng (chỉ chấp nhận {$mimes}). Vui lòng tải lại file.",
             'attachment.max'             => "File minh chứng vượt quá dung lượng cho phép (tối đa {$maxMb}MB). Vui lòng tải lại file.",
         ];
