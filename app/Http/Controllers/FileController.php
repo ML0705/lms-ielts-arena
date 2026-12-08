@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\AssignmentExtension;
 use App\Models\Material;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
 
 // [M3 - Người 3] Dựng trong khung và sở hữu. Tải file có kiểm tra quyền.
@@ -14,7 +15,7 @@ class FileController extends Controller
 {
     public function material(Material $material)
     {
-        $this->authorize('download', $material); // MaterialPolicy
+        Gate::authorize('download', $material); // MaterialPolicy
 
         return $this->download($material->file_path, $material->title);
     }
@@ -35,6 +36,10 @@ class FileController extends Controller
     {
         abort_unless($path && Storage::disk('local')->exists($path), 404);
 
-        return Storage::disk('local')->download($path, $name.'.'.pathinfo($path, PATHINFO_EXTENSION));
+        $safeName = trim((string) preg_replace('/[\/\\\\]+/', '-', $name)) ?: 'tai-lieu';
+        $ext = pathinfo($path, PATHINFO_EXTENSION);
+        $downloadName = $ext !== '' ? "{$safeName}.{$ext}" : $safeName;
+
+        return Storage::disk('local')->download($path, $downloadName);
     }
 }
