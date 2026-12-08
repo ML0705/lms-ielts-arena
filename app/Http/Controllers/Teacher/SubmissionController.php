@@ -12,8 +12,6 @@ use App\Models\Feedback;
 use App\Services\IeltsScoreService;
 use App\Services\NotificationService;
 use Illuminate\Support\Facades\DB;
-use App\Models\LearningResult;
-use Illuminate\Support\Str;
 use Illuminate\Support\Facades\Auth; 
 
 class SubmissionController extends Controller
@@ -69,6 +67,10 @@ class SubmissionController extends Controller
     // 3. Xử lý lưu điểm chấm tự luận từ Giáo viên & Cập nhật lại Overall Band Score
     public function postGrade(Request $request, CourseClass $class, Submission $submission)
     {
+        if ($class->status === config('lms.class_status_ended')) {
+            return back()->with('error', 'Lớp học đã kết thúc, đã khóa quyền chỉnh sửa điểm số.');
+        }
+
         $submission->load('assignmentDistribution.assignment');
         
         // 1. Lưu điểm Writing nếu có
@@ -158,48 +160,6 @@ class SubmissionController extends Controller
                 'created_at'    => now(),
                 'updated_at'    => now()
             ]);
-        }
-
-        $distribution = $submission->assignmentDistribution;
-        $assignment = $distribution ? $distribution->assignment : null;
-        $assignmentType = $assignment ? $assignment->assignmentType : null;
-
-        if ($assignmentType) {
-            // Chuyển tên loại bài tập về chữ thường và loại bỏ khoảng trắng thừa để kiểm tra linh hoạt
-            $typeName = Str::lower($assignmentType->name);
-            $columnToUpdate = null;
-
-            // Kiểm tra xem tên loại bài tập có chứa các từ khóa tương ứng hay không
-            if (Str::contains($typeName, 'giữa') || Str::contains($typeName, 'mid-term')) {
-                $columnToUpdate = 'midterm_grade';
-            } 
-            elseif (Str::contains($typeName, 'cuối') || Str::contains($typeName, 'final')) {
-                $columnToUpdate = 'final_grade';
-            }
-
-            // Nếu đúng là bài thi Giữa kỳ hoặc Cuối kỳ thì thực hiện lưu vết
-            if ($columnToUpdate) {
-                // Xác định chính xác id lớp học hiện tại
-                $courseClassId = $class->id ?? ($distribution->lessonSession->course_class_id ?? null);
-
-                if ($courseClassId) {
-                    /**
-                     * Sử dụng updateOrCreate: 
-                     * - Nếu học viên này ở lớp này đã có dòng kết quả, hệ thống chỉ cập nhật thêm điểm vào cột tương ứng.
-                     * - Nếu chưa từng có dòng kết quả nào, hệ thống sẽ tạo mới hoàn toàn.
-                     */
-                    LearningResult::updateOrCreate(
-                        [
-                            'user_id'         => $submission->user_id,          // Mã học viên
-                            'course_class_id' => $courseClassId,               // Mã lớp học
-                        ],
-                        [
-                            $columnToUpdate   => $submission->total_grade,      // Điểm Overall sau khi chấm xong
-                            'approval_status' => 'Chờ',                         // Trạng thái chờ phê duyệt mặc định
-                        ]
-                    );
-                }
-            }
         }
 
         return redirect()->route('teacher.submissions.index', [$class->id, $submission->assignment_distribution_id])
