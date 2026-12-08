@@ -4,6 +4,7 @@ namespace App\Providers;
 
 use App\Models\Material;
 use App\Policies\MaterialPolicy;
+use App\Services\AssignmentDistributionService;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\URL;
@@ -32,6 +33,10 @@ class AppServiceProvider extends ServiceProvider
         Gate::policy(Material::class, MaterialPolicy::class);
 
         View::composer(['layouts.app', 'layouts.sidebar'], function ($view) {
+            if (Auth::check()) {
+                app(AssignmentDistributionService::class)->activateDueDistributionsSafely();
+            }
+
             $view->with(
                 'unreadNotificationCount',
                 Auth::check() ? Auth::user()->unreadNotifications()->count() : 0

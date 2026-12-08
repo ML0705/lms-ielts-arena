@@ -11,6 +11,7 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withCommands([
+        \App\Console\Commands\ActivateDueAssignments::class,
         \App\Console\Commands\SendDueNotifications::class,
         \App\Console\Commands\CancelExpiredReservations::class,
         \App\Console\Commands\ProcessOverdueSubmissions::class,
