@@ -277,7 +277,8 @@ class ExamBankManagementTest extends TestCase
             ],
             'Câu hỏi' => [
                 ['STT câu hỏi', 'Mã đoạn', 'Dạng câu hỏi', 'Nội dung câu hỏi', 'File đính kèm', 'Phương án A', 'Phương án B', 'Phương án C', 'Phương án D', 'Đáp án đúng', 'STT Ô trống', 'Từ khóa đáp án', 'Giới hạn TG ghi âm', 'Điểm số'],
-                ['1', 'R1', 'Trắc nghiệm', 'Sample question', '', 'Opt A', 'Opt B', 'Opt C', '', '', '', '', '', '-1'],
+                ['', 'R1', 'Trắc nghiệm', 'Sample question', '', 'Opt A', 'Opt B', 'Opt C', '', '', '', '', '', '-1'],
+                ['', 'UNKNOWN', 'Viết', 'Orphan question', '', '', '', '', '', '', '', '', '', '1'],
             ],
         ]);
 
@@ -302,6 +303,9 @@ class ExamBankManagementTest extends TestCase
             $previewPage->assertSee('Điểm số phải là số dương (&gt; 0).', false);
             $previewPage->assertSee('Phải có đủ 4 phương án A, B, C, D');
             $previewPage->assertSee('Phải có đúng 1 đáp án đúng (A/B/C/D).');
+            $previewPage->assertSee('CÂU HỎI CHƯA THUỘC ĐOẠN VĂN HỢP LỆ');
+            $previewPage->assertSee('Câu hỏi #1');
+            $previewPage->assertSee('Câu hỏi #2');
 
             // Không thể lưu khi còn lỗi
             $this->actingAs($this->teacherA)

@@ -128,6 +128,7 @@ class ExamExcelService
         }
 
         $questions = [];
+        $nextQuestionNumber = 1;
         foreach ($questionDataRows as $row) {
             $numberRaw = trim((string) ($row[0] ?? ''));
             $passageCode = trim((string) ($row[1] ?? ''));
@@ -144,6 +145,11 @@ class ExamExcelService
             $recordingRaw = trim((string) ($row[12] ?? ''));
             $pointsRaw = str_replace(',', '.', trim((string) ($row[13] ?? '')));
 
+            $qNumber = ($numberRaw !== '' && is_numeric($numberRaw) && (int) $numberRaw > 0)
+                ? (int) $numberRaw
+                : $nextQuestionNumber;
+            $nextQuestionNumber = max($nextQuestionNumber, $qNumber) + 1;
+
             $type = $this->normalizeQuestionType($typeRaw);
             $passageOrder = $passageCode !== '' ? ($codeToOrder[mb_strtolower($passageCode)] ?? null) : null;
 
@@ -157,7 +163,7 @@ class ExamExcelService
             [$keywords, $keywordsError] = $this->parseKeywords($type, $blankOrderRaw, $keywordRaw);
 
             $questions[] = [
-                'number'             => $numberRaw !== '' && is_numeric($numberRaw) ? (int) $numberRaw : null,
+                'number'             => $qNumber,
                 'passage_code'       => $passageCode,
                 'passage_order'      => $passageOrder,
                 'type'               => $type,
