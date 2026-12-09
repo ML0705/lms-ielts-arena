@@ -66,7 +66,10 @@
                 <tr class="hover:bg-slate-50">
                     <td class="px-3 py-3 text-center font-bold text-slate-800">{{ $sub->attempt_number }}</td>
                     <td class="px-3 py-3 text-center text-xs text-slate-500">
-                        {{ $sub->submission_time ? $sub->submission_time->format('H:i:s d/m/Y') : $sub->created_at->format('H:i:s d/m/Y') }}
+                        <div>{{ $sub->submission_time ? $sub->submission_time->format('H:i:s d/m/Y') : $sub->created_at->format('H:i:s d/m/Y') }}</div>
+                        @if($sub->submit_method)
+                            <div class="text-[11px] text-slate-400 mt-0.5">{{ $sub->submit_method }}</div>
+                        @endif
                     </td>
                     <td class="px-3 py-3 text-center bg-slate-50 font-medium">{{ $sub->listening_grade !== null ? number_format($sub->listening_grade, 1) : '---' }}</td>
                     <td class="px-3 py-3 text-center bg-slate-50 font-medium">{{ $sub->reading_grade !== null ? number_format($sub->reading_grade, 1) : '---' }}</td>
@@ -76,7 +79,7 @@
                         {{ $sub->total_grade !== null ? number_format($sub->total_grade, 1) : '---' }}
                     </td>
                     <td class="px-3 py-3 text-center">
-                        @if($sub->status === 'graded')
+                        @if(in_array($sub->status, ['graded', 'Đã chấm'], true))
                             <x-badge status="graded">Đã chấm điểm</x-badge>
                         @else
                             <x-badge status="submitted">Chờ chấm điểm</x-badge>
@@ -102,12 +105,9 @@
 
     <x-card class="bg-slate-50 text-center">
         @if($buttonState['status'] === 'disabled')
-            <p class="text-sm font-medium text-red-600 mb-3">
-                Bạn không đủ điều kiện thực hiện làm bài: Điều kiện thời gian hoặc giới hạn lượt.
+            <p class="text-sm font-medium text-red-600">
+                {{ $buttonState['disabled_message'] ?? 'Bạn không đủ điều kiện thực hiện làm bài: Điều kiện thời gian hoặc giới hạn lượt.' }}
             </p>
-            <x-button variant="secondary" size="lg" disabled>
-                {{ $buttonState['text'] }}
-            </x-button>
         @else
             <p class="text-sm font-medium text-emerald-600 mb-3">
                 Bạn đủ điều kiện thực hiện làm bài. Vui lòng bấm nút bên dưới để bắt đầu.

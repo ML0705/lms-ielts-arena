@@ -104,11 +104,14 @@ class NotificationService
 
     public function notifyAttendanceWarning(CourseClass $class, User $student, int $totalAbsent): void
     {
-        if (!in_array($totalAbsent, [3, 4]) && $totalAbsent <= 4) {
+        $level1 = (int) config('lms.attendance_warning_level1', 3);
+        $level2 = (int) config('lms.attendance_warning_level2', 5);
+
+        if ($totalAbsent < $level1) {
             return;
         }
 
-        $level = $totalAbsent > 4 ? 2 : 1;
+        $level = $totalAbsent >= $level2 ? 2 : 1;
         $message = $level === 1
             ? "Bạn đã vắng {$totalAbsent} buổi tại lớp {$class->class_name}. Đây là cảnh báo học tập mức 1."
             : "Bạn đã vắng {$totalAbsent} buổi tại lớp {$class->class_name}. Cảnh báo mức 2: mất quyền bảo đảm đầu ra.";
@@ -126,11 +129,14 @@ class NotificationService
 
     public function notifyMissingAssignmentWarning(CourseClass $class, User $student, int $totalMissing): void
     {
-        if (!in_array($totalMissing, [7, 8]) && $totalMissing <= 8) {
+        $level1 = (int) config('lms.missing_warning_level1', 7);
+        $level2 = (int) config('lms.missing_warning_level2', 9);
+
+        if ($totalMissing < $level1) {
             return;
         }
 
-        $level = $totalMissing > 8 ? 2 : 1;
+        $level = $totalMissing >= $level2 ? 2 : 1;
         $message = $level === 1
             ? "Bạn đang thiếu {$totalMissing} bài tập tại lớp {$class->class_name}. Đây là cảnh báo học tập mức 1."
             : "Bạn đang thiếu {$totalMissing} bài tập tại lớp {$class->class_name}. Cảnh báo mức 2: mất quyền bảo đảm đầu ra.";
