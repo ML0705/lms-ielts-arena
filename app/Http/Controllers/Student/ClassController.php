@@ -8,10 +8,13 @@ use App\Models\User;
 use Illuminate\Http\Request;
 use App\Models\CourseClass;
 use App\Models\AssignmentDistribution;
+use App\Models\AssignmentExtension;
 use App\Models\Submission;
 use App\Models\Question;
 use App\Models\QuestionOption;
 use App\Models\Material;
+use App\Services\DeadlineService;
+use App\Services\ExtensionService;
 use App\Services\IeltsScoreService;
 use App\Services\NotificationService;
 use Illuminate\Support\Facades\DB;
@@ -64,22 +67,41 @@ class ClassController extends Controller
         $distributions = AssignmentDistribution::whereHas('lessonSession', function ($query) use ($class) {
             $query->where('course_class_id', $class->id);
         })
-        ->with(['assignment.assignmentType', 'lessonSession', 'submissions' => function($query) {
+        ->with(['assignment', 'type', 'lessonSession', 'submissions' => function($query) {
             $query->where('user_id', Auth::id());
         }])
         ->get();
-        
+
+        $deadlines = app(DeadlineService::class);
+        $studentDeadlines = [];
+        foreach ($distributions as $dist) {
+            $studentDeadlines[$dist->id] = $deadlines->forStudent($dist, Auth::id());
+        }
+
         // ĐOẠN MỚI ĐÃ SỬA (Khớp với cấu trúc thư mục chứa file index.blade.php của bạn):
-        return view('student.classes.assignments.index', compact('class', 'distributions'));
+        return view('student.classes.assignments.index', compact('class', 'distributions', 'studentDeadlines'));
     }
 
     // Chi tiết bài tập & Lịch sử lượt làm bài
     public function assignmentDetail($classId, $distributionId)
     {
-        $distribution = AssignmentDistribution::with('assignment')->findOrFail($distributionId);
+        $distribution = AssignmentDistribution::with(['assignment', 'type', 'lessonSession'])->findOrFail($distributionId);
         $class = CourseClass::findOrFail($classId);
+        abort_unless((int) $distribution->lessonSession?->course_class_id === (int) $class->id, 404);
 
-        $submissions = Submission::where('user_id', Auth::id())
+        $student = Auth::user();
+        $deadlines = app(DeadlineService::class);
+        $studentDeadline = $deadlines->forStudent($distribution, $student->id);
+        $canRequestExtension = app(ExtensionService::class)->canRequest($distribution, $student);
+        $canRevealAnswers = $deadlines->canRevealAnswers($distribution);
+
+        $extensions = AssignmentExtension::where('assignment_distribution_id', $distribution->id)
+            ->where('user_id', $student->id)
+            ->latest('requested_at')
+            ->latest('id')
+            ->get();
+
+        $submissions = Submission::where('user_id', $student->id)
             ->where('assignment_distribution_id', $distributionId)
             ->orderBy('attempt_number', 'asc')
             ->get();
@@ -87,9 +109,9 @@ class ClassController extends Controller
         $attemptedCount = $submissions->count();
         $now = now();
         $isOpen = true;
-        
+
         if ($distribution->open_time && $now->lt($distribution->open_time)) $isOpen = false;
-        if ($distribution->close_time && $now->gt($distribution->close_time)) $isOpen = false;
+        if ($studentDeadline && $now->gt($studentDeadline)) $isOpen = false;
         if ($distribution->max_attempts && $attemptedCount >= $distribution->max_attempts) $isOpen = false;
 
         $buttonState = [
@@ -99,7 +121,16 @@ class ClassController extends Controller
             'link' => route('student.classes.assignments.take', [$classId, $distributionId])
         ];
 
-        return view('student.classes.assignments.detail', compact('class', 'distribution', 'submissions', 'buttonState'));
+        return view('student.classes.assignments.detail', compact(
+            'class',
+            'distribution',
+            'submissions',
+            'buttonState',
+            'studentDeadline',
+            'canRequestExtension',
+            'canRevealAnswers',
+            'extensions'
+        ));
     }
 
     // Giao diện làm bài thi

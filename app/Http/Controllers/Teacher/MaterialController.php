@@ -3,151 +3,87 @@
 namespace App\Http\Controllers\Teacher;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Teacher\StoreMaterialRequest;
 use App\Models\CourseClass;
 use App\Models\Material;
+use App\Services\MaterialService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\Gate;
 
+/**
+ * [M3 - Người 3] Quy trình 2.1.9 phía giáo viên: xem danh sách, upload, xóa tài liệu lớp học.
+ * Tải file qua FileController::material (MaterialPolicy).
+ */
 class MaterialController extends Controller
 {
-    // Thêm tham số $classId vào signature của hàm (mặc định bằng null để tránh lỗi)
-    public function index(Request $request, $classId = null)
+    public function __construct(private MaterialService $materialService) {}
+
+    public function index(Request $request, CourseClass $class)
     {
-        $teacher = Auth::user();
-        $classes = $teacher->classes;
+        $search = (string) $request->query('search', '');
+        $filterType = (string) $request->query('type', '');
 
-        $class = null;
-        $materials     = collect();
-        $search        = $request->get('search', '');
-        $filterType    = $request->get('type', '');
-        $stats         = [];
+        $data = $this->materialService->getClassMaterialsAndStats($class, $search, $filterType);
+        $allowedExtensions = $this->materialService->allowedExtensions();
+        $maxSizeMb = (int) ceil($this->materialService->maxSizeKb() / 1024);
 
-        // ĐỒNG BỘ TẠI ĐÂY: Ưu tiên lấy classId từ URL Route, nếu không có mới tìm trong Request query
-        $classId = $classId ?? $request->get('class_id');
-
-        if ($classId) {
-            $class = CourseClass::where('id', $classId)
-                ->whereHas('users', fn($q) => $q->where('user_id', $teacher->id))
-                ->firstOrFail();
-
-            // 1. Thống kê tổng số lượng file trước khi lọc danh sách chính
-            $allMaterials = $class->materials()->get();
-            $stats = [
-                'total' => $allMaterials->count(),
-                'pdf'   => $allMaterials->filter(fn($m) => strtolower(pathinfo($m->file_path, PATHINFO_EXTENSION)) === 'pdf')->count(),
-                'word'  => $allMaterials->filter(fn($m) => in_array(strtolower(pathinfo($m->file_path, PATHINFO_EXTENSION)), ['doc', 'docx']))->count(),
-                'ppt'   => $allMaterials->filter(fn($m) => in_array(strtolower(pathinfo($m->file_path, PATHINFO_EXTENSION)), ['ppt', 'pptx']))->count(),
-            ];
-
-            // 2. Tạo query lấy danh sách tài liệu và áp dụng bộ lọc tìm kiếm
-            $materialsQuery = $class->materials();
-
-            // Lọc theo từ khóa tìm kiếm (title)
-            if (!empty($search)) {
-                $materialsQuery->where('title', 'LIKE', '%' . $search . '%');
-            }
-
-            // Lọc theo định dạng file (loại tài liệu)
-            if (!empty($filterType)) {
-                if ($filterType === 'word') {
-                    $materialsQuery->where(fn($q) => $q->where('file_path', 'LIKE', '%.doc')->orWhere('file_path', 'LIKE', '%.docx'));
-                } elseif ($filterType === 'ppt') {
-                    $materialsQuery->where(fn($q) => $q->where('file_path', 'LIKE', '%.ppt')->orWhere('file_path', 'LIKE', '%.pptx'));
-                } else {
-                    $materialsQuery->where('file_path', 'LIKE', '%.' . $filterType);
-                }
-            }
-
-            $materials = $materialsQuery->get();
-        }
-
-        return view('teacher.materials.index', compact(
-            'classes', 
-            'class', 
-            'materials', 
-            'stats', 
-            'search', 
-            'filterType'
-        ));
-    }
-
-    public function store(Request $request)
-    {
-        $teacher = Auth::user();
-
-        // 1. Validate dữ liệu đầu vào
-        $request->validate([
-            'class_id'  => 'required|exists:course_classes,id',
-            'title'     => 'required|string|max:255',
-            'file'      => 'required|file|mimes:pdf,doc,docx,xls,xlsx,ppt,pptx,zip,rar|max:20480', // tối đa 20MB
-        ], [
-            'title.required' => 'Vui lòng nhập tiêu đề tài liệu.',
-            'file.required'  => 'Vui lòng chọn file tài liệu để tải lên.',
-            'file.mimes'     => 'Định dạng file không hợp lệ (Chỉ chấp nhận PDF, Word, Excel, PowerPoint, ZIP, RAR).',
-            'file.max'       => 'Dung lượng file không được vượt quá 20MB.',
+        return view('teacher.materials.index', [
+            'class'             => $class,
+            'materials'         => $data['materials'],
+            'stats'             => $data['stats'],
+            'search'            => $search,
+            'filterType'        => $filterType,
+            'allowedExtensions' => $allowedExtensions,
+            'maxSizeMb'         => $maxSizeMb,
         ]);
-
-        // 2. Kiểm tra quyền sở hữu lớp học của giảng viên
-        $class = CourseClass::whereHas('users', fn($q) => $q->where('user_id', $teacher->id))
-            ->findOrFail($request->get('class_id'));
-
-        // 3. Xử lý lưu trữ file vào đĩa local
-        $filePath = null;
-        if ($request->hasFile('file')) {
-            $file     = $request->file('file');
-            $filePath = $file->store('uploads/materials', 'local');
-        }
-
-        // 4. Tạo bản ghi tài liệu mới vào Database
-        Material::create([
-            'title'           => $request->get('title'),
-            'file_path'       => $filePath,
-            'course_class_id' => $class->id,
-            'user_id'         => $teacher->id, 
-            'file_type'       => $request->file('file')->getClientOriginalExtension(),
-        ]);
-
-        // 5. Quay lại kèm thông báo thành công
-        return redirect()->route('teacher.materials.index', [
-            'class'  => $class->id,
-            'search' => $request->get('search', ''),
-            'type'   => $request->get('type', ''),
-        ])->with('success', 'Tài liệu đã được tải lên thành công!');
     }
 
-    public function download(Material $material)
+    public function store(StoreMaterialRequest $request)
     {
-        $teacher = Auth::user();
+        $class = $this->materialService->findClassOrFail((int) $request->validated('class_id'));
+        Gate::authorize('createForClass', [Material::class, $class]);
 
-        CourseClass::whereHas('users', fn($q) => $q->where('user_id', $teacher->id))
-            ->findOrFail($material->course_class_id);
+        $uploadedFiles = $request->file('files', []);
+        $titles = (array) $request->input('titles', []);
 
-        if (!Storage::disk('local')->exists($material->file_path)) {
-            return back()->with('error', 'File không tồn tại trên máy chủ.');
+        if (empty($uploadedFiles) && $request->hasFile('file')) {
+            $uploadedFiles = [$request->file('file')];
+            $titles = [$request->input('title')];
         }
 
-        $fullPath = Storage::disk('local')->path($material->file_path);
-        $ext      = pathinfo($material->file_path, PATHINFO_EXTENSION);
-        $fileName = $material->title . '.' . $ext;
+        $created = $this->materialService->storeMaterials(
+            $class,
+            Auth::user(),
+            $uploadedFiles,
+            $titles
+        );
 
-        return response()->download($fullPath, $fileName);
+        $message = $created->count() > 1
+            ? "Upload tài liệu thành công ({$created->count()} file)"
+            : 'Upload tài liệu thành công';
+
+        return $this->redirectToIndex($class->id, $request)->with('success', $message);
     }
 
-    public function destroy(Material $material)
+    public function destroy(Request $request, Material $material)
     {
-        $teacher = Auth::user();
+        Gate::authorize('delete', $material);
 
-        $class = CourseClass::whereHas('users', fn($q) => $q->where('user_id', $teacher->id))
-            ->findOrFail($material->course_class_id);
+        $classId = $material->course_class_id;
+        $this->materialService->deleteMaterial($material);
 
-        Storage::disk('local')->delete($material->file_path);
-        $material->delete();
+        return $this->redirectToIndex($classId, $request)->with('success', 'Xóa tài liệu thành công');
+    }
 
-        return redirect()->route('teacher.materials.index', [
-            'class' => $class->id,
-            'search'   => request('search', ''),
-            'type'     => request('type', ''),
-        ])->with('success', 'Tài liệu đã được xóa!');
+    private function redirectToIndex(int $classId, Request $request)
+    {
+        $params = array_filter([
+            'class'  => $classId,
+            'search' => $request->input('search'),
+            'type'   => $request->input('type'),
+        ], fn ($value) => $value !== null && $value !== '');
+
+        return redirect()->route('teacher.materials.index', $params);
     }
 }
