@@ -11,6 +11,10 @@ class AssignmentDistribution extends Model
 {
     use HasFactory;
 
+    public const STATUS_NOT_OPEN = 'Chưa mở';
+    public const STATUS_OPEN = 'Đang mở';
+    public const STATUS_CLOSED = 'Đã đóng';
+
     protected $table = 'assignment_distributions';
 
     protected $fillable = [
@@ -69,5 +73,27 @@ class AssignmentDistribution extends Model
     public function submissions(): HasMany
     {
         return $this->hasMany(Submission::class, 'assignment_distribution_id');
+    }
+
+    public function isUnlimitedAttempts(): bool
+    {
+        return (int) $this->max_attempts <= 0;
+    }
+
+    public function effectiveStatus(): string
+    {
+        if ($this->close_time && now()->gt($this->close_time)) {
+            return self::STATUS_CLOSED;
+        }
+
+        if ($this->open_time && now()->lt($this->open_time)) {
+            return self::STATUS_NOT_OPEN;
+        }
+
+        if ($this->status === self::STATUS_NOT_OPEN && $this->open_time && now()->gte($this->open_time)) {
+            return self::STATUS_OPEN;
+        }
+
+        return $this->status ?: self::STATUS_OPEN;
     }
 }
