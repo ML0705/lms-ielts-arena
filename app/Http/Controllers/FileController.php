@@ -24,7 +24,8 @@ class FileController extends Controller
     public function extensionEvidence(AssignmentExtension $extension)
     {
         $user = Auth::user();
-        abort_unless($user->id === $extension->user_id || $user->id === $extension->distribution->user_id, 403);
+        $extension->loadMissing('distribution');
+        abort_unless((int) $user->id === (int) $extension->user_id || (int) $user->id === (int) $extension->distribution?->user_id, 403);
 
         return $this->download($extension->evidence_path, 'minh-chung-gia-han');
     }

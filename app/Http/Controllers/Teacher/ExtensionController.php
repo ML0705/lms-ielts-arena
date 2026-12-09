@@ -19,13 +19,18 @@ class ExtensionController extends Controller
     public function index(CourseClass $class)
     {
         $tab = in_array(request('tab'), [AssignmentExtension::APPROVED, AssignmentExtension::REJECTED], true)
-            ? request('tab') : AssignmentExtension::PENDING;
+            ? request('tab')
+            : AssignmentExtension::PENDING;
 
-        $extensions = AssignmentExtension::with('student', 'distribution.assignment')
-            ->whereHas('distribution.lessonSession', fn ($q) => $q->where('course_class_id', $class->id))
-            ->where('status', $tab)->latest('requested_at')->paginate(20);
+        $data = $this->extensions->getTeacherClassExtensions($class, Auth::user(), $tab);
 
-        return view('teacher.extensions.index', compact('class', 'extensions', 'tab'));
+        return view('teacher.extensions.index', [
+            'class' => $class,
+            'extensions' => $data['extensions'],
+            'counts' => $data['counts'],
+            'currentDeadlines' => $data['currentDeadlines'],
+            'tab' => $tab,
+        ]);
     }
 
     public function approve(ExtensionDecisionRequest $request, CourseClass $class, AssignmentExtension $extension)
@@ -44,7 +49,9 @@ class ExtensionController extends Controller
 
     private function decide(CourseClass $class, AssignmentExtension $extension, callable $action, string $message)
     {
-        abort_unless($extension->distribution->lessonSession->course_class_id === $class->id, 404);
+        $extension->loadMissing('distribution.lessonSession');
+        abort_unless((int) $extension->distribution?->lessonSession?->course_class_id === (int) $class->id, 404);
+
         try {
             $action();
         } catch (DomainException $e) {
