@@ -12,6 +12,14 @@ class ExamScoreRequest extends FormRequest
         return true;
     }
 
+    protected function getRedirectUrl(): string
+    {
+        return route('ta.classes.exam-scores.index', [
+            'class' => $this->route('class'),
+            'tab' => $this->input('type') === 'final' ? 'final' : 'midterm',
+        ]);
+    }
+
     public function rules(): array
     {
         $score = ['nullable', 'numeric', 'min:0', 'max:9', 'multiple_of:0.5'];
@@ -23,8 +31,24 @@ class ExamScoreRequest extends FormRequest
         ];
     }
 
+    public function attributes(): array
+    {
+        return [
+            'listening' => 'Listening',
+            'reading' => 'Reading',
+            'writing' => 'Writing',
+            'speaking' => 'Speaking',
+        ];
+    }
+
     public function messages(): array
     {
-        return ['listening.required_without_all' => 'Nhập ít nhất một kỹ năng.'];
+        return [
+            'listening.required_without_all' => 'Nhập ít nhất một kỹ năng.',
+            '*.numeric' => ':attribute phải là số hợp lệ.',
+            '*.min' => ':attribute phải từ 0 đến 9.',
+            '*.max' => ':attribute phải từ 0 đến 9.',
+            '*.multiple_of' => ':attribute phải theo bước 0.5.',
+        ];
     }
 }

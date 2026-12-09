@@ -5,7 +5,6 @@ namespace App\Http\Controllers\TA;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\TA\ExamScoreRequest;
 use App\Models\CourseClass;
-use App\Models\LearningResult;
 use App\Models\User;
 use App\Services\LearningResultService;
 use DomainException;
@@ -19,21 +18,32 @@ class ExamScoreController extends Controller
     public function index(CourseClass $class)
     {
         $tab = request('tab') === LearningResultService::FINAL ? LearningResultService::FINAL : LearningResultService::MIDTERM;
-        $students = $class->students()->get();
-        $results = LearningResult::where('course_class_id', $class->id)->get()->keyBy('user_id');
+        $scoreboard = $this->results->getScoreboard($class);
+        $students = $scoreboard['students'];
+        $results = $scoreboard['results'];
+        $ended = $class->status === config('lms.class_status_ended');
 
-        return view('ta.classes.exam_scores', compact('class', 'students', 'results', 'tab'));
+        return view('ta.classes.exam_scores', compact('class', 'students', 'results', 'tab', 'ended'));
     }
 
     public function store(ExamScoreRequest $request, CourseClass $class, User $user)
     {
+        $tab = $request->validated('type');
+
         try {
-            $this->results->recordScores($class, $user, $request->type,
-                $request->safe()->only(['listening', 'reading', 'writing', 'speaking']));
+            $this->results->recordScores(
+                $class,
+                $user,
+                $tab,
+                $request->safe()->only(['listening', 'reading', 'writing', 'speaking'])
+            );
         } catch (DomainException $e) {
-            return back()->withInput()->with('error', $e->getMessage());
+            return redirect()->route('ta.classes.exam-scores.index', ['class' => $class, 'tab' => $tab])
+                ->withInput()
+                ->with('error', $e->getMessage());
         }
 
-        return back()->with('success', 'Lưu điểm thành công');
+        return redirect()->route('ta.classes.exam-scores.index', ['class' => $class, 'tab' => $tab])
+            ->with('success', 'Lưu điểm thành công');
     }
 }

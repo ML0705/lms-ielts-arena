@@ -20,16 +20,31 @@ class LearningResultService
     public const FINAL = 'final';
     private const SKILLS = ['listening', 'reading', 'writing', 'speaking'];
 
+    public function getScoreboard(CourseClass $class): array
+    {
+        return [
+            'students' => $class->students()->orderBy('users.id')->get(),
+            'results' => LearningResult::where('course_class_id', $class->id)->get()->keyBy('user_id'),
+        ];
+    }
+
     /** @param array $skills ['listening' =>, 'reading' =>, 'writing' =>, 'speaking' =>] (được NULL) */
     public function recordScores(CourseClass $class, User $student, string $type, array $skills): LearningResult
     {
+        if ($class->status === config('lms.class_status_ended')) {
+            throw new DomainException('Lớp học đã kết thúc, không thể chỉnh sửa điểm.');
+        }
+
         $status = DB::table('class_user')->where('course_class_id', $class->id)
             ->where('user_id', $student->id)->value('status');
         if (! ClassMemberStatus::tryFrom((string) $status)?->canAttend()) {
             throw new DomainException('Chỉ ghi nhận điểm cho học viên đang học.');
         }
 
-        $values = array_map(fn ($s) => $skills[$s] ?? null, self::SKILLS);
+        $values = array_map(
+            fn ($s) => isset($skills[$s]) && $skills[$s] !== '' ? (float) $skills[$s] : null,
+            self::SKILLS
+        );
         $overall = IeltsScoreService::calculateOverall($values);
         if ($overall === null) {
             throw new DomainException('Nhập ít nhất một kỹ năng.');
