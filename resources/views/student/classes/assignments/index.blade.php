@@ -28,11 +28,23 @@
                 </td>
                 <td class="px-3 py-3 font-bold text-slate-800">{{ $dist->assignment->title }}</td>
                 <td class="px-3 py-3 text-center">
-                    <x-badge variant="secondary">{{ $dist->type->name ?? $dist->assignment->assignmentType->name ?? 'Chưa phân loại' }}</x-badge>
+                    <x-badge variant="secondary">{{ $dist->type->name ?? 'Chưa phân loại' }}</x-badge>
                 </td>
                 <td class="px-3 py-3 text-center">{{ $dist->duration_minutes ? $dist->duration_minutes . ' phút' : 'Không giới hạn' }}</td>
                 <td class="px-3 py-3 text-center text-xs text-slate-500">{{ $dist->open_time ? $dist->open_time->format('H:i d/m/Y') : '---' }}</td>
-                <td class="px-3 py-3 text-center text-xs text-slate-500">{{ $dist->close_time ? $dist->close_time->format('H:i d/m/Y') : '---' }}</td>
+                @php
+                    $effectiveDeadline = $studentDeadlines[$dist->id] ?? $dist->close_time;
+                @endphp
+                <td class="px-3 py-3 text-center text-xs text-slate-500">
+                    @if($effectiveDeadline)
+                        <div>{{ $effectiveDeadline->format('H:i d/m/Y') }}</div>
+                        @if($dist->close_time && $effectiveDeadline->gt($dist->close_time))
+                            <x-badge variant="info" class="mt-1">Đã gia hạn</x-badge>
+                        @endif
+                    @else
+                        ---
+                    @endif
+                </td>
                 <td class="px-3 py-3 text-center">
                     @php
                         $submissionCount = $dist->submissions->count();

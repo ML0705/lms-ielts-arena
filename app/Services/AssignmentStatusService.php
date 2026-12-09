@@ -76,24 +76,49 @@ class AssignmentStatusService
         }
     }
 
-    /** Quá hạn của học viên mà chưa làm thì tạo bài nộp trắng 0 điểm (tạm hoãn nếu đang chờ duyệt gia hạn) */
+    /** Quá hạn của học viên mà chưa làm thì tạo bài nộp trắng 0 điểm (tạm hoãn nếu đang chờ duyệt gia hạn, bỏ qua trong bảo lưu) */
     public function submitBlankIfMissing(AssignmentDistribution $distribution, int $userId): void
     {
-        if (now()->lte($this->deadlines->forStudent($distribution, $userId))
-            || $this->deadlines->hasPending($distribution, $userId)) {
+        $class = $distribution->lessonSession?->courseClass;
+        $deadline = $this->deadlines->forStudent($distribution, $userId);
+
+        if (now()->lte($deadline) || $this->deadlines->hasPending($distribution, $userId)) {
             return;
         }
-        $exists = Submission::where('assignment_distribution_id', $distribution->id)->where('user_id', $userId)->exists();
-        if (! $exists) {
-            Submission::create([
-                'assignment_distribution_id' => $distribution->id,
-                'user_id' => $userId,
-                'submission_time' => now(),
-                'submit_method' => 'Tự động - quá hạn',
-                'total_grade' => 0,
-                'attempt_number' => 1,
-                'status' => 'Đã chấm',
-            ]);
+        if ($class && $this->deadlines->inReservation($class, $userId, $deadline)) {
+            return;
+        }
+
+        $hasSubmitted = Submission::where('assignment_distribution_id', $distribution->id)
+            ->where('user_id', $userId)
+            ->whereNotNull('submission_time')
+            ->exists();
+
+        if (! $hasSubmitted) {
+            $inProgress = Submission::where('assignment_distribution_id', $distribution->id)
+                ->where('user_id', $userId)
+                ->whereNull('submission_time')
+                ->latest('id')
+                ->first();
+
+            if ($inProgress) {
+                $inProgress->update([
+                    'submission_time' => now(),
+                    'submit_method' => 'Tự động - quá hạn',
+                    'total_grade' => 0,
+                    'status' => 'Đã chấm',
+                ]);
+            } else {
+                Submission::create([
+                    'assignment_distribution_id' => $distribution->id,
+                    'user_id' => $userId,
+                    'submission_time' => now(),
+                    'submit_method' => 'Tự động - quá hạn',
+                    'total_grade' => 0,
+                    'attempt_number' => 1,
+                    'status' => 'Đã chấm',
+                ]);
+            }
         }
     }
 

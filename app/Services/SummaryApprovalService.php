@@ -30,16 +30,28 @@ class SummaryApprovalService
     public function blockingReasons(CourseClass $class): array
     {
         $reasons = [];
-        $sessions = LessonSession::where('course_class_id', $class->id);
-        if ((clone $sessions)->where('attendance_status', '!=', 'Đã điểm danh')->exists()) {
+        $sessions = LessonSession::where('course_class_id', $class->id)->get(['id', 'attendance_status']);
+        if ($sessions->contains(fn ($s) => mb_strtolower((string) $s->attendance_status) !== 'đã điểm danh')) {
             $reasons[] = 'Còn buổi học chưa điểm danh';
         }
 
-        $distributions = AssignmentDistribution::whereIn('lesson_session_id', (clone $sessions)->pluck('id'))->get();
-        if (Submission::whereIn('assignment_distribution_id', $distributions->pluck('id'))->where('status', 'Chờ chấm')->exists()) {
+        $distributions = $sessions->isNotEmpty()
+            ? AssignmentDistribution::whereIn('lesson_session_id', $sessions->pluck('id'))->get()
+            : collect();
+        $distributionIds = $distributions->pluck('id');
+
+        if ($distributionIds->isNotEmpty() && Submission::whereIn('assignment_distribution_id', $distributionIds)
+            ->where(function ($q) {
+                $q->whereIn('status', ['Chờ chấm', 'submitted'])
+                    ->orWhere(function ($q2) {
+                        $q2->whereNotNull('submission_time')
+                            ->whereNotIn('status', ['graded', 'Đã chấm']);
+                    });
+            })
+            ->exists()) {
             $reasons[] = 'Còn bài nộp chờ chấm';
         }
-        if (AssignmentExtension::whereIn('assignment_distribution_id', $distributions->pluck('id'))
+        if ($distributionIds->isNotEmpty() && AssignmentExtension::whereIn('assignment_distribution_id', $distributionIds)
             ->where('status', AssignmentExtension::PENDING)->exists()) {
             $reasons[] = 'Còn yêu cầu gia hạn chờ duyệt';
         }

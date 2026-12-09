@@ -23,6 +23,7 @@ class DeadlineService
             ->where('user_id', $userId)
             ->where('status', AssignmentExtension::APPROVED)
             ->latest('processed_at')
+            ->latest('id')
             ->value('approved_deadline');
 
         return $approved ? \Illuminate\Support\Carbon::parse($approved) : $distribution->close_time;
