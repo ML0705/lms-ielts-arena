@@ -38,6 +38,18 @@ class IeltsScoreService
     }
 
     /**
+     * Tính điểm Band tự động theo tổng điểm các câu đúng / tổng điểm tối đa của kỹ năng (2.1.12)
+     */
+    public static function calculateSkillBandByPoints(float $earnedPoints, float $totalPoints): ?float
+    {
+        if ($totalPoints <= 0) {
+            return null;
+        }
+
+        return self::roundIelts(($earnedPoints / $totalPoints) * 9);
+    }
+
+    /**
      * Tính điểm Overall trung bình cộng của 4 kỹ năng
      */
     public static function calculateOverall(array $scores): ?float
