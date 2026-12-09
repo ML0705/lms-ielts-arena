@@ -36,19 +36,20 @@
                     <div class="inline-flex items-center justify-end gap-2">
                         @unless ($ended)
                             @if ($memberStatus?->canReserve())
-                                <x-confirm-modal
-                                    :action="route('ta.classes.reservations.reserve', [$class, $student])"
-                                    method="POST"
-                                    title="Xác nhận bảo lưu"
-                                    message="Chuyển học viên sang trạng thái Bảo lưu? Học viên sẽ không vào được lớp này trong thời gian bảo lưu."
-                                    confirm-text="Đồng ý"
-                                    cancel-text="Hủy bỏ"
-                                    variant="warning"
-                                >
-                                    <x-slot:trigger>
-                                        <x-button variant="outline-warning" size="xs">Bảo lưu</x-button>
-                                    </x-slot:trigger>
-                                </x-confirm-modal>
+                                <x-button
+                                    variant="outline-warning"
+                                    size="xs"
+                                    data-action="{{ route('ta.classes.reservations.reserve', [$class, $student]) }}"
+                                    data-student="{{ $student->name }}"
+                                    @click="$dispatch('open-confirm-modal', {
+                                        name: 'reserve-student',
+                                        action: $el.dataset.action,
+                                        method: 'POST',
+                                        title: 'Xác nhận bảo lưu',
+                                        message: 'Chuyển học viên ' + $el.dataset.student + ' sang trạng thái Bảo lưu? Học viên sẽ không vào được lớp này trong thời gian bảo lưu.',
+                                        confirmText: 'Đồng ý'
+                                    })"
+                                >Bảo lưu</x-button>
                             @endif
                             @if ($memberStatus === \App\Enums\ClassMemberStatus::BaoLuu)
                                 <x-button :href="route('ta.classes.reservations.retest', [$class, $student])" variant="outline-primary" size="xs">
@@ -56,19 +57,20 @@
                                 </x-button>
                             @endif
                             @if ($memberStatus?->canCancel())
-                                <x-confirm-modal
-                                    :action="route('ta.classes.reservations.cancel', [$class, $student])"
-                                    method="POST"
-                                    title="Xác nhận hủy học viên"
-                                    message="Hủy học viên khỏi lớp học? Tài khoản học viên không bị khóa."
-                                    confirm-text="Đồng ý"
-                                    cancel-text="Hủy bỏ"
-                                    variant="danger"
-                                >
-                                    <x-slot:trigger>
-                                        <x-button variant="outline-danger" size="xs">Hủy</x-button>
-                                    </x-slot:trigger>
-                                </x-confirm-modal>
+                                <x-button
+                                    variant="outline-danger"
+                                    size="xs"
+                                    data-action="{{ route('ta.classes.reservations.cancel', [$class, $student]) }}"
+                                    data-student="{{ $student->name }}"
+                                    @click="$dispatch('open-confirm-modal', {
+                                        name: 'cancel-student',
+                                        action: $el.dataset.action,
+                                        method: 'POST',
+                                        title: 'Xác nhận hủy học viên',
+                                        message: 'Hủy học viên ' + $el.dataset.student + ' khỏi lớp học? Tài khoản học viên không bị khóa.',
+                                        confirmText: 'Đồng ý'
+                                    })"
+                                >Hủy</x-button>
                             @endif
                         @endunless
                     </div>
@@ -81,4 +83,20 @@
         @endforelse
     </x-table>
 </div>
+
+<x-confirm-modal
+    name="reserve-student"
+    method="POST"
+    variant="warning"
+    confirm-text="Đồng ý"
+    cancel-text="Hủy bỏ"
+/>
+
+<x-confirm-modal
+    name="cancel-student"
+    method="POST"
+    variant="danger"
+    confirm-text="Đồng ý"
+    cancel-text="Hủy bỏ"
+/>
 @endsection
