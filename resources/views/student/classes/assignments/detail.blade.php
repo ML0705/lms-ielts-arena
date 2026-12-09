@@ -24,9 +24,28 @@
                 <ul class="space-y-1.5 text-sm text-slate-600">
                     <li>Thời gian làm bài: <strong class="text-slate-800">{{ $distribution->duration_minutes ? $distribution->duration_minutes . ' phút' : 'Không giới hạn' }}</strong></li>
                     <li>Thời gian mở: <strong class="text-slate-800">{{ $distribution->open_time ? $distribution->open_time->format('H:i - d/m/Y') : 'Bất cứ lúc nào' }}</strong></li>
-                    <li>Thời gian đóng: <strong class="text-slate-800">{{ $distribution->close_time ? $distribution->close_time->format('H:i - d/m/Y') : 'Không đóng' }}</strong></li>
-                    <li>Giới hạn số lần làm: <strong class="text-slate-800">{{ $submissions->count() }} / {{ $distribution->max_attempts }} lượt</strong></li>
+                    <li>
+                        Hạn nộp hiện tại:
+                        <strong class="text-slate-800">{{ $studentDeadline ? $studentDeadline->format('H:i - d/m/Y') : 'Không đóng' }}</strong>
+                        @if($distribution->close_time && $studentDeadline && $studentDeadline->gt($distribution->close_time))
+                            <x-badge variant="info" class="ml-1">Đã gia hạn</x-badge>
+                        @endif
+                    </li>
+                    <li>
+                        Giới hạn số lần làm:
+                        <strong class="text-slate-800">
+                            {{ $submissions->count() }} / {{ $distribution->max_attempts ? $distribution->max_attempts . ' lượt' : 'Không giới hạn' }}
+                        </strong>
+                    </li>
                 </ul>
+
+                @if($canRequestExtension)
+                    <div class="mt-3">
+                        <x-button :href="route('student.classes.extensions.create', [$class->id, $distribution->id])" variant="outline-warning" size="sm">
+                            Xin gia hạn
+                        </x-button>
+                    </div>
+                @endif
             </div>
         </div>
     </x-card>
@@ -64,7 +83,7 @@
                         @endif
                     </td>
                     <td class="px-3 py-3 text-center">
-                        @if($distribution->close_time && now()->gt($distribution->close_time))
+                        @if($canRevealAnswers)
                             <x-button :href="route('student.classes.assignments.submissions.show', [$class->id, $distribution->id, $sub->id])" variant="outline-primary" size="xs">
                                 Xem chi tiết
                             </x-button>
@@ -98,5 +117,45 @@
             </x-button>
         @endif
     </x-card>
+
+    @if($extensions->isNotEmpty())
+        <x-card title="YÊU CẦU GIA HẠN CỦA BẠN" :padding="false">
+            <x-table :headers="[
+                ['label' => 'Ngày gửi', 'class' => 'text-center'],
+                ['label' => 'Hạn xin gia hạn', 'class' => 'text-center'],
+                ['label' => 'Lý do', 'class' => 'text-left'],
+                ['label' => 'Minh chứng', 'class' => 'text-center'],
+                ['label' => 'Trạng thái', 'class' => 'text-center'],
+                ['label' => 'Kết quả', 'class' => 'text-left'],
+            ]">
+                @foreach($extensions as $ext)
+                    <tr class="hover:bg-slate-50">
+                        <td class="px-3 py-3 text-center text-xs text-slate-600">{{ $ext->requested_at->format('d/m/Y H:i') }}</td>
+                        <td class="px-3 py-3 text-center text-xs font-semibold text-slate-800">{{ $ext->desired_deadline->format('d/m/Y H:i') }}</td>
+                        <td class="px-3 py-3 max-w-xs whitespace-normal text-sm">{{ $ext->reason }}</td>
+                        <td class="px-3 py-3 text-center">
+                            @if($ext->evidence_path)
+                                <a href="{{ route('files.extension-evidence', $ext) }}" class="text-sky-600 hover:underline text-xs font-semibold">Xem</a>
+                            @else
+                                —
+                            @endif
+                        </td>
+                        <td class="px-3 py-3 text-center">
+                            <x-badge :status="$ext->status" />
+                        </td>
+                        <td class="px-3 py-3 text-xs">
+                            @if($ext->status === \App\Models\AssignmentExtension::APPROVED)
+                                <span class="text-emerald-700 font-semibold">Hạn mới: {{ $ext->approved_deadline?->format('d/m/Y H:i') }}</span>
+                            @elseif($ext->status === \App\Models\AssignmentExtension::REJECTED)
+                                <span class="text-red-700">{{ $ext->reject_reason }}</span>
+                            @else
+                                <span class="text-slate-500">Đang chờ giáo viên xử lý</span>
+                            @endif
+                        </td>
+                    </tr>
+                @endforeach
+            </x-table>
+        </x-card>
+    @endif
 </div>
 @endsection

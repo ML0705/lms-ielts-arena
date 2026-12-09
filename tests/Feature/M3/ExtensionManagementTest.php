@@ -188,6 +188,18 @@ class ExtensionManagementTest extends TestCase
     public function test_student_can_submit_extension_request_and_download_evidence_with_authorization(): void
     {
         $this->actingAs($this->studentActive)
+            ->get(route('student.classes.show', $this->classA))
+            ->assertOk()
+            ->assertSee($this->exam->title)
+            ->assertSee('Bài tập về nhà');
+
+        $this->actingAs($this->studentActive)
+            ->get(route('student.classes.assignments.detail', [$this->classA, $this->distribution]))
+            ->assertOk()
+            ->assertSee('Xin gia hạn')
+            ->assertSee(route('student.classes.extensions.create', [$this->classA, $this->distribution]));
+
+        $this->actingAs($this->studentActive)
             ->get(route('student.classes.extensions.create', [$this->classA, $this->distribution]))
             ->assertOk()
             ->assertSee($this->exam->title)
@@ -235,7 +247,14 @@ class ExtensionManagementTest extends TestCase
             ->get(route('files.extension-evidence', $extension))
             ->assertForbidden();
 
-        // Đang có yêu cầu Chờ duyệt -> truy cập lại trang xin gia hạn bị chặn
+        // Đang có yêu cầu Chờ duyệt -> truy cập lại trang xin gia hạn bị chặn và trang chi tiết bài tập không hiện nút Xin gia hạn
+        $this->actingAs($this->studentActive)
+            ->get(route('student.classes.assignments.detail', [$this->classA, $this->distribution]))
+            ->assertOk()
+            ->assertDontSee('Xin gia hạn')
+            ->assertSee('YÊU CẦU GIA HẠN CỦA BẠN')
+            ->assertSee('Chờ duyệt');
+
         $this->actingAs($this->studentActive)
             ->get(route('student.classes.extensions.create', [$this->classA, $this->distribution]))
             ->assertRedirect(route('student.classes.assignments.detail', [$this->classA, $this->distribution]))
@@ -426,6 +445,19 @@ class ExtensionManagementTest extends TestCase
             ->get(route('teacher.classes.extensions.index', ['class' => $this->classA, 'tab' => AssignmentExtension::APPROVED]))
             ->assertOk()
             ->assertSee($newDeadline->format('d/m/Y H:i'));
+
+        // Học viên thấy hạn nộp mới + nhãn Đã gia hạn ở danh sách bài tập và chi tiết bài tập
+        $this->actingAs($this->studentActive)
+            ->get(route('student.classes.show', $this->classA))
+            ->assertOk()
+            ->assertSee($newDeadline->format('H:i d/m/Y'))
+            ->assertSee('Đã gia hạn');
+
+        $this->actingAs($this->studentActive)
+            ->get(route('student.classes.assignments.detail', [$this->classA, $this->distribution]))
+            ->assertOk()
+            ->assertSee($newDeadline->format('H:i - d/m/Y'))
+            ->assertSee('Đã gia hạn');
     }
 
     public function test_rejecting_before_and_after_old_deadline_behaves_correctly(): void
