@@ -119,43 +119,139 @@
     </x-card>
 
     @if($extensions->isNotEmpty())
-        <x-card title="YÊU CẦU GIA HẠN CỦA BẠN" :padding="false">
-            <x-table :headers="[
-                ['label' => 'Ngày gửi', 'class' => 'text-center'],
-                ['label' => 'Hạn xin gia hạn', 'class' => 'text-center'],
-                ['label' => 'Lý do', 'class' => 'text-left'],
-                ['label' => 'Minh chứng', 'class' => 'text-center'],
-                ['label' => 'Trạng thái', 'class' => 'text-center'],
-                ['label' => 'Kết quả', 'class' => 'text-left'],
-            ]">
-                @foreach($extensions as $ext)
-                    <tr class="hover:bg-slate-50">
-                        <td class="px-3 py-3 text-center text-xs text-slate-600">{{ $ext->requested_at->format('d/m/Y H:i') }}</td>
-                        <td class="px-3 py-3 text-center text-xs font-semibold text-slate-800">{{ $ext->desired_deadline->format('d/m/Y H:i') }}</td>
-                        <td class="px-3 py-3 max-w-xs whitespace-normal text-sm">{{ $ext->reason }}</td>
-                        <td class="px-3 py-3 text-center">
-                            @if($ext->evidence_path)
-                                <a href="{{ route('files.extension-evidence', $ext) }}" target="_blank" rel="noopener" class="text-sky-600 hover:underline text-xs font-semibold">Xem</a>
-                            @else
-                                —
-                            @endif
-                        </td>
-                        <td class="px-3 py-3 text-center">
-                            <x-badge :status="$ext->status" />
-                        </td>
-                        <td class="px-3 py-3 text-xs">
-                            @if($ext->status === \App\Models\AssignmentExtension::APPROVED)
-                                <span class="text-emerald-700 font-semibold">Hạn mới: {{ $ext->approved_deadline?->format('d/m/Y H:i') }}</span>
-                            @elseif($ext->status === \App\Models\AssignmentExtension::REJECTED)
-                                <span class="text-red-700">{{ $ext->reject_reason }}</span>
-                            @else
-                                <span class="text-slate-500">Đang chờ giáo viên xử lý</span>
-                            @endif
-                        </td>
-                    </tr>
-                @endforeach
-            </x-table>
-        </x-card>
+        <div
+            x-data="{
+                evidenceOpen: false,
+                activeEvidence: null,
+                openEvidence(item) {
+                    this.activeEvidence = item;
+                    this.evidenceOpen = true;
+                }
+            }"
+            x-on:keydown.escape.window="evidenceOpen = false"
+        >
+            <x-card title="YÊU CẦU GIA HẠN CỦA BẠN" :padding="false">
+                <x-table :headers="[
+                    ['label' => 'Ngày gửi', 'class' => 'text-center'],
+                    ['label' => 'Hạn xin gia hạn', 'class' => 'text-center'],
+                    ['label' => 'Lý do', 'class' => 'text-left'],
+                    ['label' => 'Minh chứng', 'class' => 'text-center'],
+                    ['label' => 'Trạng thái', 'class' => 'text-center'],
+                    ['label' => 'Kết quả', 'class' => 'text-left'],
+                ]">
+                    @foreach($extensions as $ext)
+                        @php
+                            $evidenceExt = $ext->evidence_path ? strtolower(pathinfo($ext->evidence_path, PATHINFO_EXTENSION)) : null;
+                            $evidenceUrl = $ext->evidence_path ? route('files.extension-evidence', $ext) : null;
+                            $evidencePayload = $evidenceUrl ? [
+                                'assignmentTitle' => $distribution->assignment->title,
+                                'requestedAtDisplay' => $ext->requested_at->format('d/m/Y H:i'),
+                                'evidenceUrl' => $evidenceUrl,
+                                'evidenceDownloadUrl' => $evidenceUrl . '?download=1',
+                                'evidenceIsPdf' => $evidenceExt === 'pdf',
+                            ] : null;
+                        @endphp
+                        <tr class="hover:bg-slate-50">
+                            <td class="px-3 py-3 text-center text-xs text-slate-600">{{ $ext->requested_at->format('d/m/Y H:i') }}</td>
+                            <td class="px-3 py-3 text-center text-xs font-semibold text-slate-800">{{ $ext->desired_deadline->format('d/m/Y H:i') }}</td>
+                            <td class="px-3 py-3 max-w-xs whitespace-normal text-sm">{{ $ext->reason }}</td>
+                            <td class="px-3 py-3 text-center">
+                                @if($evidencePayload)
+                                    <x-button
+                                        type="button"
+                                        variant="outline"
+                                        size="xs"
+                                        @click="openEvidence({{ \Illuminate\Support\Js::from($evidencePayload) }})"
+                                    >
+                                        Xem
+                                    </x-button>
+                                @else
+                                    —
+                                @endif
+                            </td>
+                            <td class="px-3 py-3 text-center">
+                                <x-badge :status="$ext->status" />
+                            </td>
+                            <td class="px-3 py-3 text-xs">
+                                @if($ext->status === \App\Models\AssignmentExtension::APPROVED)
+                                    <span class="text-emerald-700 font-semibold">Hạn mới: {{ $ext->approved_deadline?->format('d/m/Y H:i') }}</span>
+                                @elseif($ext->status === \App\Models\AssignmentExtension::REJECTED)
+                                    <span class="text-red-700">{{ $ext->reject_reason }}</span>
+                                @else
+                                    <span class="text-slate-500">Đang chờ giáo viên xử lý</span>
+                                @endif
+                            </td>
+                        </tr>
+                    @endforeach
+                </x-table>
+            </x-card>
+
+            {{-- Popup Xem trực tiếp file minh chứng --}}
+            <div
+                x-show="evidenceOpen"
+                x-transition.opacity
+                class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60"
+                style="display: none;"
+                role="dialog"
+                aria-modal="true"
+            >
+                <div
+                    @click.outside="evidenceOpen = false"
+                    class="w-full bg-white rounded-xl border border-slate-200 shadow-xl overflow-hidden text-left flex flex-col"
+                    style="max-width: 56rem; max-height: 90vh;"
+                >
+                    <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between gap-4 shrink-0">
+                        <div class="min-w-0">
+                            <h3 class="text-base font-bold text-slate-800">File minh chứng gia hạn</h3>
+                            <p class="text-xs text-slate-500 truncate">
+                                <span x-text="activeEvidence?.assignmentTitle"></span> • Gửi lúc <span x-text="activeEvidence?.requestedAtDisplay"></span>
+                            </p>
+                        </div>
+                        <button type="button" @click="evidenceOpen = false" class="text-slate-400 hover:text-slate-600" aria-label="Đóng">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                            </svg>
+                        </button>
+                    </div>
+
+                    <div class="p-4 bg-slate-100 flex items-center justify-center flex-1" style="min-height: 240px; overflow: auto;">
+                        <template x-if="evidenceOpen && activeEvidence?.evidenceUrl && activeEvidence?.evidenceIsPdf">
+                            <iframe
+                                :src="activeEvidence.evidenceUrl"
+                                class="rounded-lg border border-slate-200 bg-white"
+                                style="width: 100%; height: 65vh;"
+                            ></iframe>
+                        </template>
+                        <template x-if="evidenceOpen && activeEvidence?.evidenceUrl && !activeEvidence?.evidenceIsPdf">
+                            <img
+                                :src="activeEvidence.evidenceUrl"
+                                alt="File minh chứng"
+                                class="rounded-lg border border-slate-200 bg-white"
+                                style="max-height: 65vh; max-width: 100%; width: auto; height: auto; object-fit: contain; display: block; margin: 0 auto;"
+                            >
+                        </template>
+                    </div>
+
+                    <div class="px-6 py-4 bg-slate-50 border-t border-slate-100 flex flex-wrap items-center justify-end gap-2 shrink-0">
+                        <a
+                            :href="activeEvidence?.evidenceUrl || '#'"
+                            target="_blank"
+                            rel="noopener"
+                            class="inline-flex items-center justify-center px-3 py-1.5 text-xs font-semibold rounded-lg border border-slate-300 bg-white text-slate-700 hover:bg-slate-50"
+                        >
+                            Mở tab mới
+                        </a>
+                        <a
+                            :href="activeEvidence?.evidenceDownloadUrl || '#'"
+                            class="inline-flex items-center justify-center px-3 py-1.5 text-xs font-semibold rounded-lg border border-slate-300 bg-white text-slate-700 hover:bg-slate-50"
+                        >
+                            Tải xuống
+                        </a>
+                        <x-button type="button" variant="primary" size="sm" @click="evidenceOpen = false">Đóng</x-button>
+                    </div>
+                </div>
+            </div>
+        </div>
     @endif
 </div>
 @endsection

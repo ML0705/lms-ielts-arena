@@ -409,7 +409,7 @@ class NotificationLinksTest extends TestCase
         $studentPage->assertOk();
         $studentPage->assertSee(route('notifications.open', $recApproved));
         $studentPage->assertSee(route('notifications.open', $recRejected));
-        $studentPage->assertSee('Xem chi tiết bài tập');
+        $studentPage->assertSee('Xem chi tiết');
 
         $this->actingAs($this->studentActive)
             ->get(route('notifications.open', $recApproved))

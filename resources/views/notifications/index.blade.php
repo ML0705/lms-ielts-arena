@@ -55,7 +55,7 @@
                     <div class="flex items-center gap-2 shrink-0">
                         @if($actionLink)
                             <x-button :href="route('notifications.open', $recipient)" variant="primary" size="xs">
-                                {{ $actionLink['label'] }}
+                                Xem chi tiết
                             </x-button>
                         @endif
 
