@@ -231,9 +231,17 @@
                     </a>
 
                     <a href="{{ route('profile.edit') }}" class="flex items-center gap-2.5 text-right group">
-                        <div class="w-9 h-9 rounded-full bg-gradient-to-br from-[#C8102E] to-[#8E0B20] text-white flex items-center justify-center font-bold text-sm shrink-0 ring-2 ring-[#D4AF37]/70 ring-offset-1">
-                            {{ mb_strtoupper(mb_substr($currentUser->name, 0, 1)) }}
-                        </div>
+                        @if ($currentUser->avatar)
+                            <img
+                                src="{{ route('profile.avatar', ['v' => optional($currentUser->updated_at)->timestamp]) }}"
+                                alt="{{ $currentUser->name }}"
+                                class="w-9 h-9 rounded-full object-cover shrink-0 ring-2 ring-[#D4AF37]/70 ring-offset-1"
+                            >
+                        @else
+                            <div class="w-9 h-9 rounded-full bg-gradient-to-br from-[#C8102E] to-[#8E0B20] text-white flex items-center justify-center font-bold text-sm shrink-0 ring-2 ring-[#D4AF37]/70 ring-offset-1">
+                                {{ mb_strtoupper(mb_substr($currentUser->name, 0, 1)) }}
+                            </div>
+                        @endif
                         <div class="hidden sm:block leading-tight">
                             <div class="text-sm font-semibold text-slate-800 group-hover:text-[#C8102E]">{{ $currentUser->name }}</div>
                             <div class="text-xs text-slate-500">{{ $currentUser->role_text }}</div>

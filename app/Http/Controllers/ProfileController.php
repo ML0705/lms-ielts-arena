@@ -23,6 +23,25 @@ class ProfileController extends Controller
     }
 
     /**
+     * Serve the authenticated user's avatar from local storage.
+     */
+    public function avatar(Request $request)
+    {
+        $path = $request->user()->avatar;
+        abort_unless($path, 404);
+
+        if (Storage::disk('local')->exists($path)) {
+            return response()->file(Storage::disk('local')->path($path));
+        }
+
+        if (Storage::disk('public')->exists($path)) {
+            return response()->file(Storage::disk('public')->path($path));
+        }
+
+        abort(404);
+    }
+
+    /**
      * Update the user's profile information.
      */
     public function update(ProfileUpdateRequest $request): RedirectResponse
@@ -37,6 +56,8 @@ class ProfileController extends Controller
                 Storage::disk('local')->delete($user->avatar);
             }
             $validated['avatar'] = $request->file('avatar')->store('avatars', 'local');
+        } else {
+            unset($validated['avatar']);
         }
 
         $user->fill($validated);
