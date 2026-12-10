@@ -6,7 +6,7 @@
 <div class="space-y-6">
     @include('partials.xmas.dashboard-hero', [
         'title' => 'BẢNG ĐIỀU KHIỂN HỌC VIÊN',
-        'subtitle' => 'Học kỳ II - Năm học 2026 | Hôm nay là ngày ' . date('d/m/Y'),
+        'subtitle' => 'Năm học ' . date('Y') . ' | Hôm nay là ngày ' . date('d/m/Y'),
     ])
 
     @if(!empty($isAccountLocked))

@@ -6,7 +6,7 @@
 <div class="space-y-6">
     @include('partials.xmas.dashboard-hero', [
         'title' => 'BẢNG ĐIỀU KHIỂN TRỢ LÝ GIẢNG DẠY (TA)',
-        'subtitle' => 'Học kỳ II - Năm học 2026 | Hôm nay là ngày ' . date('d/m/Y'),
+        'subtitle' => 'Năm học ' . date('Y') . ' | Hôm nay là ngày ' . date('d/m/Y'),
     ])
 
     <div class="flex flex-wrap items-center justify-between gap-4">

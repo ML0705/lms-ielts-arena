@@ -14,22 +14,35 @@
         @method('patch')
 
         <!-- Avatar Section -->
-        <div class="border-b pb-6">
-            <label class="block text-sm font-semibold text-gray-900 mb-3">Ảnh đại diện</label>
+        <div
+            class="border-b pb-6"
+            data-initial-url="{{ $user->avatar ? route('profile.avatar', ['v' => optional($user->updated_at)->timestamp]) : '' }}"
+            x-data="{
+                previewUrl: $el.dataset.initialUrl || '',
+                onFileChange(event) {
+                    const file = event.target.files?.[0];
+                    if (file) {
+                        this.previewUrl = URL.createObjectURL(file);
+                    }
+                },
+            }"
+        >
+            <label for="avatar" class="block text-sm font-semibold text-gray-900 mb-3">Ảnh đại diện</label>
             <div class="flex items-end gap-4">
                 <div>
-                    @if($user->avatar)
-                        <img src="{{ asset('storage/' . $user->avatar) }}" alt="Avatar" class="w-24 h-24 rounded-lg object-cover border-2 border-gray-200">
-                    @else
+                    <template x-if="previewUrl">
+                        <img :src="previewUrl" alt="Avatar" class="w-24 h-24 rounded-lg object-cover border-2 border-gray-200">
+                    </template>
+                    <template x-if="!previewUrl">
                         <div class="w-24 h-24 rounded-lg bg-gray-200 flex items-center justify-center border-2 border-gray-300">
                             <svg class="w-12 h-12 text-gray-400" fill="currentColor" viewBox="0 0 20 20">
                                 <path fill-rule="evenodd" d="M10 9a3 3 0 100-6 3 3 0 000 6zm-7 9a7 7 0 1114 0H3z" clip-rule="evenodd" />
                             </svg>
                         </div>
-                    @endif
+                    </template>
                 </div>
                 <div class="flex-1">
-                    <input type="file" name="avatar" id="avatar" class="block w-full text-sm text-gray-500 border border-gray-300 rounded-lg p-2 cursor-pointer" accept="image/*">
+                    <input type="file" name="avatar" id="avatar" @change="onFileChange($event)" class="block w-full text-sm text-gray-500 border border-gray-300 rounded-lg p-2 cursor-pointer" accept="image/*">
                     <x-input-error class="mt-2" :messages="$errors->get('avatar')" />
                     <p class="text-xs text-gray-500 mt-1">JPG, PNG, GIF (Max 2MB)</p>
                 </div>
