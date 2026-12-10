@@ -5,7 +5,7 @@
 @section('content')
 <div class="space-y-6">
     <div class="flex flex-wrap items-center justify-between gap-4">
-        <h2 class="text-xl font-bold text-[#990000]">DANH SÁCH TÀI KHOẢN</h2>
+        <h2 class="text-xl font-bold text-[#C8102E]">DANH SÁCH TÀI KHOẢN</h2>
         <x-button :href="route('admin.accounts.create')" variant="primary">
             + Tạo tài khoản
         </x-button>
@@ -17,8 +17,7 @@
                 <x-form-input
                     name="search"
                     :value="request('search')"
-                    placeholder="Tìm theo tên đăng nhập, tên hoặc email..."
-                    onchange="this.form.submit()"
+                    placeholder="Tìm theo mã, họ tên hoặc email..."
                 />
             </div>
             <x-button type="submit" variant="dark" size="md">Tìm kiếm</x-button>
@@ -37,7 +36,15 @@
         ['label' => 'Trạng thái', 'class' => 'text-center'],
         ['label' => 'Hành động', 'class' => 'text-center'],
     ]">
-        @forelse($accounts as $index => $account)
+        @forelse($accounts as $account)
+            @php
+                $actions = $accountActions[$account->id] ?? [
+                    'canShowLock' => false,
+                    'canShowUnlock' => false,
+                    'canDelete' => false,
+                    'lockBlockedMessage' => null,
+                ];
+            @endphp
             <tr class="hover:bg-slate-50">
                 <td class="px-4 py-3 text-center">{{ ($accounts->currentPage() - 1) * $accounts->perPage() + $loop->iteration }}</td>
                 <td class="px-4 py-3 text-center font-bold text-slate-800">{{ $account->id }}</td>
@@ -46,25 +53,31 @@
                     @if($account->role === 'admin')
                         <x-badge variant="danger">Admin</x-badge>
                     @elseif($account->role === 'teacher')
-                        <x-badge variant="info">Giảng viên</x-badge>
+                        <x-badge variant="info">Giáo viên</x-badge>
                     @elseif($account->role === 'ta')
-                        <x-badge variant="warning">Trợ lý (TA)</x-badge>
+                        <x-badge variant="warning">Trợ lý lớp học</x-badge>
                     @else
                         <x-badge variant="secondary">Học viên</x-badge>
                     @endif
                 </td>
                 <td class="px-4 py-3 text-slate-600">{{ $account->email }}</td>
                 <td class="px-4 py-3 text-center">
-                    @if($account->status === 'active')
-                        <x-badge status="active">Đang hoạt động</x-badge>
+                    @if($account->status === \App\Models\User::STATUS_ACTIVE)
+                        <x-badge status="active">Hoạt động</x-badge>
                     @else
                         <x-badge status="inactive">Đã khóa</x-badge>
                     @endif
                 </td>
                 <td class="px-4 py-3 text-center">
                     <div class="flex items-center justify-center gap-2">
-                        @if($account->id !== auth()->id() && $account->role !== 'admin')
-                            @if($account->status === 'active')
+                        @if($actions['canShowLock'])
+                            @if($actions['lockBlockedMessage'])
+                                <form method="POST" action="{{ route('admin.accounts.toggleStatus', $account->id) }}" class="inline">
+                                    @csrf
+                                    @method('PATCH')
+                                    <x-button type="submit" variant="outline-warning" size="xs">Khóa</x-button>
+                                </form>
+                            @else
                                 <x-button
                                     variant="outline-warning"
                                     size="xs"
@@ -73,25 +86,29 @@
                                         action: '{{ route('admin.accounts.toggleStatus', $account->id) }}',
                                         method: 'PATCH',
                                         title: 'Xác nhận khóa tài khoản',
-                                        message: 'Bạn có chắc muốn khóa tài khoản này không?',
-                                        confirmText: 'Khóa'
+                                        message: 'Bạn có chắc chắn muốn khóa tài khoản {{ addslashes($account->name) }} không?',
+                                        confirmText: 'Đồng ý'
                                     })"
                                 >Khóa</x-button>
-                            @else
-                                <x-button
-                                    variant="outline-primary"
-                                    size="xs"
-                                    @click="$dispatch('open-confirm-modal', {
-                                        name: 'status-account',
-                                        action: '{{ route('admin.accounts.toggleStatus', $account->id) }}',
-                                        method: 'PATCH',
-                                        title: 'Xác nhận mở khóa tài khoản',
-                                        message: 'Bạn có chắc muốn mở khóa tài khoản này không?',
-                                        confirmText: 'Mở khóa'
-                                    })"
-                                >Mở khóa</x-button>
                             @endif
+                        @endif
 
+                        @if($actions['canShowUnlock'])
+                            <x-button
+                                variant="outline-primary"
+                                size="xs"
+                                @click="$dispatch('open-confirm-modal', {
+                                    name: 'status-account',
+                                    action: '{{ route('admin.accounts.toggleStatus', $account->id) }}',
+                                    method: 'PATCH',
+                                    title: 'Xác nhận mở khóa tài khoản',
+                                    message: 'Bạn có chắc chắn muốn mở khóa tài khoản {{ addslashes($account->name) }} không?',
+                                    confirmText: 'Đồng ý'
+                                })"
+                            >Mở khóa</x-button>
+                        @endif
+
+                        @if($actions['canDelete'])
                             <x-button
                                 variant="outline-danger"
                                 size="xs"
@@ -100,8 +117,8 @@
                                     action: '{{ route('admin.accounts.destroy', $account->id) }}',
                                     method: 'DELETE',
                                     title: 'Xác nhận xóa tài khoản',
-                                    message: 'Bạn có chắc muốn xóa tài khoản này không?',
-                                    confirmText: 'Xóa'
+                                    message: 'Bạn có chắc chắn muốn xóa tài khoản {{ addslashes($account->name) }} không?',
+                                    confirmText: 'Đồng ý'
                                 })"
                             >Xóa</x-button>
                         @endif

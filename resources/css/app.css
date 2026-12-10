@@ -1,21 +1,23 @@
+/* Font phải được @import trước mọi quy tắc khác */
+@import url('https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Mountains+of+Christmas:wght@700&display=swap');
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
-/* Import Bootstrap hoặc cấu hình base nếu cần */
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
-
 :root {
-    --primary-color: #990000;      /* Màu đỏ đô chủ đạo của thanh điều hướng và bảng */
-    --primary-hover: #770000;
-    --sidebar-bg: #FFFDF0;         /* Màu vàng nhạt kem đặc trưng của Sidebar */
-    --bg-light: #F8F9FA;           /* Nền xám nhạt phía sau nội dung chính */
+    --primary-color: #C8102E;      /* Đỏ thương hiệu / Giáng sinh */
+    --primary-hover: #A00D25;
+    --xmas-pine: #165B33;          /* Xanh thông (điểm nhấn nhỏ) */
+    --xmas-gold: #D4AF37;          /* Vàng ánh kim (điểm nhấn nhỏ) */
+    --sidebar-bg: #FFFFFF;         /* Trắng tuyết */
+    --bg-light: #F8FAFC;           /* Nền sáng phía sau nội dung chính */
     --text-dark: #333333;
     --border-color: #E2E8F0;
 }
 
 body {
-    font-family: 'Inter', sans-serif;
+    font-family: 'Be Vietnam Pro', 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
     background-color: var(--bg-light);
     color: var(--text-dark);
     margin: 0;
@@ -96,15 +98,137 @@ body {
 .sidebar-menu-item.active {
     background-color: var(--primary-color);
     color: #ffffff !important;
-    border-left-color: #FFD700;
+    border-left-color: var(--xmas-gold);
 }
 
 .sidebar-menu-item:hover:not(.active) {
-    background-color: rgba(153, 0, 0, 0.05);
+    background-color: rgba(200, 16, 46, 0.06);
     color: var(--primary-color);
 }
 
 .main-content{
     margin-left:260px;
     padding:40px;
+}
+
+/* =====================================================================
+   CHRISTMAS THEME – IELTS Arena LMS
+   Chỉ là lớp trình bày: không ảnh hưởng tới logic/chức năng.
+   ===================================================================== */
+
+.font-xmas { font-family: 'Mountains of Christmas', 'Be Vietnam Pro', cursive; }
+
+/* Thanh table header: đỏ thương hiệu với viền vàng mảnh */
+.table-arena th {
+    background: linear-gradient(180deg, #C8102E 0%, #A00D25 100%);
+    border-bottom: 2px solid var(--xmas-gold);
+}
+
+/* ---------- Logo có mũ Noel ---------- */
+.xmas-logo {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: .5rem;
+    line-height: 1;
+}
+.xmas-logo__hat {
+    position: absolute;
+    top: -17px;
+    left: -17px;
+    width: 30px;
+    height: 26px;
+    transform: rotate(-22deg);
+    pointer-events: none;
+    filter: drop-shadow(0 2px 2px rgba(0,0,0,.15));
+}
+
+/* Logo đặt trên nền đỏ: viền trắng cho mũ để không bị chìm */
+.xmas-logo--on-red .xmas-logo__hat {
+    filter: drop-shadow(0 2px 3px rgba(0,0,0,.3));
+}
+.xmas-logo--on-red .xmas-logo__hat path:first-of-type {
+    fill: #E11D48;
+    stroke: #ffffff;
+    stroke-width: 3;
+    stroke-linejoin: round;
+}
+
+/* ---------- Tuyết rơi nhẹ (không cản click) ---------- */
+.xmas-snow {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    overflow: hidden;
+    z-index: 5;
+}
+.xmas-snow span {
+    position: absolute;
+    top: -20px;
+    color: #fff;
+    opacity: .85;
+    user-select: none;
+    animation: xmas-fall linear infinite;
+    text-shadow: 0 0 4px rgba(148, 163, 184, .55);
+}
+.xmas-snow--light span {
+    color: #cbd5e1;
+    text-shadow: none;
+    opacity: .55;
+}
+@keyframes xmas-fall {
+    0%   { transform: translate3d(0, -10px, 0) rotate(0deg); }
+    50%  { transform: translate3d(16px, 50vh, 0) rotate(180deg); }
+    100% { transform: translate3d(-8px, 105vh, 0) rotate(360deg); }
+}
+
+/* ---------- Dây đèn trang trí ---------- */
+.xmas-lights {
+    display: block;
+    width: 100%;
+    height: 18px;
+    pointer-events: none;
+}
+.xmas-twinkle { animation: xmas-twinkle 2.4s ease-in-out infinite; }
+@keyframes xmas-twinkle {
+    0%, 100% { opacity: .45; }
+    50%      { opacity: 1; }
+}
+
+/* ---------- Dải ruy băng kẹo gậy (candy cane) ---------- */
+.xmas-candy-stripe {
+    height: 4px;
+    background: repeating-linear-gradient(135deg, #C8102E 0 10px, #ffffff 10px 20px);
+}
+
+/* ---------- Santa bay nhẹ trên trang đăng nhập ---------- */
+.xmas-float { animation: xmas-float 5s ease-in-out infinite; }
+@keyframes xmas-float {
+    0%, 100% { transform: translateY(0); }
+    50%      { transform: translateY(-10px); }
+}
+.xmas-wave { transform-origin: 80% 90%; animation: xmas-wave 2.2s ease-in-out infinite; }
+@keyframes xmas-wave {
+    0%, 100% { transform: rotate(0deg); }
+    50%      { transform: rotate(-14deg); }
+}
+
+/* ---------- Thẻ nổi bật (card) có góc trang trí ---------- */
+.xmas-card {
+    position: relative;
+    background: #fff;
+    border: 1px solid #f1f5f9;
+    border-radius: 1rem;
+    box-shadow: 0 10px 30px -15px rgba(200, 16, 46, .25);
+    transition: transform .2s ease, box-shadow .2s ease;
+}
+.xmas-card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 18px 40px -18px rgba(200, 16, 46, .4);
+}
+
+/* Tôn trọng người dùng muốn giảm chuyển động */
+@media (prefers-reduced-motion: reduce) {
+    .xmas-snow, .xmas-twinkle, .xmas-float, .xmas-wave { animation: none !important; }
+    .xmas-snow { display: none; }
 }

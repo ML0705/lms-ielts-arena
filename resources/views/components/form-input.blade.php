@@ -21,7 +21,7 @@
     $controlClass = 'w-full rounded-lg border text-sm shadow-sm transition-colors focus:outline-none focus:ring-2 '
         . ($hasError
             ? 'border-red-500 text-red-900 focus:border-red-500 focus:ring-red-200'
-            : 'border-slate-300 text-slate-800 focus:border-[#990000] focus:ring-red-100')
+            : 'border-slate-300 text-slate-800 focus:border-[#C8102E] focus:ring-red-100')
         . ($disabled ? ' bg-slate-100 text-slate-500 cursor-not-allowed' : ' bg-white');
 @endphp
 
@@ -62,7 +62,7 @@
             name="{{ $name }}"
             @disabled($disabled)
             @required($required)
-            {{ $attributes->merge(['class' => $controlClass . ' px-3 py-1.5 file:mr-3 file:py-1 file:px-3 file:rounded-md file:border-0 file:text-xs file:font-semibold file:bg-red-50 file:text-[#990000] hover:file:bg-red-100']) }}
+            {{ $attributes->merge(['class' => $controlClass . ' px-3 py-1.5 file:mr-3 file:py-1 file:px-3 file:rounded-md file:border-0 file:text-xs file:font-semibold file:bg-red-50 file:text-[#C8102E] hover:file:bg-red-100']) }}
         >
     @else
         <input

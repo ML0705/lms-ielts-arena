@@ -61,7 +61,7 @@
                             step="0.5"
                             value="{{ $cellValue }}"
                             @disabled($locked)
-                            class="w-20 rounded-md border px-2 py-1 text-sm text-center focus:ring-[#990000] disabled:bg-slate-100 disabled:text-slate-400 {{ $hasCellError ? 'border-red-500 text-red-900 focus:border-red-500' : 'border-slate-300 focus:border-[#990000]' }}"
+                            class="w-20 rounded-md border px-2 py-1 text-sm text-center focus:ring-[#C8102E] disabled:bg-slate-100 disabled:text-slate-400 {{ $hasCellError ? 'border-red-500 text-red-900 focus:border-red-500' : 'border-slate-300 focus:border-[#C8102E]' }}"
                         >
                         @if ($isSubmittedRow)
                             @error($skill)

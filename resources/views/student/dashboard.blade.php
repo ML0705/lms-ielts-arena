@@ -4,10 +4,10 @@
 
 @section('content')
 <div class="space-y-6">
-    <div class="text-center">
-        <h2 class="text-2xl font-bold text-[#990000]">BẢNG ĐIỀU KHIỂN HỌC VIÊN</h2>
-        <p class="text-sm text-slate-500 mt-1">Học kỳ II - Năm học 2026 | Hôm nay là ngày {{ date('d/m/Y') }}</p>
-    </div>
+    @include('partials.xmas.dashboard-hero', [
+        'title' => 'BẢNG ĐIỀU KHIỂN HỌC VIÊN',
+        'subtitle' => 'Học kỳ II - Năm học 2026 | Hôm nay là ngày ' . date('d/m/Y'),
+    ])
 
     @if(!empty($isAccountLocked))
         <div class="rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm font-medium text-amber-900">

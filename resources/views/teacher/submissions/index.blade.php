@@ -23,7 +23,7 @@
             <x-card class="px-4 py-2 text-center" :padding="false">
                 <div class="px-5 py-2.5">
                     <div class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Tổng số bài nộp</div>
-                    <div class="text-2xl font-extrabold text-[#990000] font-mono">{{ $totalSubmissions }}</div>
+                    <div class="text-2xl font-extrabold text-[#C8102E] font-mono">{{ $totalSubmissions }}</div>
                 </div>
             </x-card>
         </div>

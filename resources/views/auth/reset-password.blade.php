@@ -1,39 +1,51 @@
 <x-guest-layout>
-    <form method="POST" action="{{ route('password.store') }}">
+    @include('auth.partials.christmas-theme')
+
+    <div class="auth-header">
+        <h2 class="auth-title">Đặt lại mật khẩu</h2>
+        <p class="auth-subtitle">Nhập mật khẩu mới và xác nhận để hoàn tất khôi phục tài khoản.</p>
+    </div>
+
+    <form method="POST" action="{{ route('password.store') }}" class="space-y-4">
         @csrf
 
-        <!-- Password Reset Token -->
         <input type="hidden" name="token" value="{{ $request->route('token') }}">
+        @error('token')
+            <div class="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800" role="alert">
+                {{ $message }}
+            </div>
+        @enderror
 
-        <!-- Email Address -->
-        <div>
-            <x-input-label for="email" :value="__('Email')" />
-            <x-text-input id="email" class="block mt-1 w-full" type="email" name="email" :value="old('email', $request->email)" required autofocus autocomplete="username" />
-            <x-input-error :messages="$errors->get('email')" class="mt-2" />
-        </div>
+        <x-form-input
+            name="email"
+            label="Email"
+            type="email"
+            :value="$request->email"
+            :required="true"
+            autofocus
+            autocomplete="username"
+        />
 
-        <!-- Password -->
-        <div class="mt-4">
-            <x-input-label for="password" :value="__('Mật khẩu')" />
-            <x-text-input id="password" class="block mt-1 w-full" type="password" name="password" required autocomplete="new-password" />
-            <x-input-error :messages="$errors->get('password')" class="mt-2" />
-        </div>
+        @include('auth.partials.password-input', [
+            'name' => 'password',
+            'label' => 'Mật khẩu mới',
+            'autocomplete' => 'new-password',
+        ])
 
-        <!-- Confirm Password -->
-        <div class="mt-4">
-            <x-input-label for="password_confirmation" :value="__('Xác nhận mật khẩu')" />
+        @include('auth.partials.password-input', [
+            'name' => 'password_confirmation',
+            'label' => 'Xác nhận mật khẩu',
+            'autocomplete' => 'new-password',
+        ])
 
-            <x-text-input id="password_confirmation" class="block mt-1 w-full"
-                                type="password"
-                                name="password_confirmation" required autocomplete="new-password" />
+        <div class="flex items-center justify-between pt-2">
+            <a href="{{ route('login') }}" class="text-sm font-medium text-slate-600 hover:text-[#C8102E] hover:underline">
+                Quay lại đăng nhập
+            </a>
 
-            <x-input-error :messages="$errors->get('password_confirmation')" class="mt-2" />
-        </div>
-
-        <div class="flex items-center justify-end mt-4">
-            <x-primary-button>
-                {{ __('Đặt lại mật khẩu') }}
-            </x-primary-button>
+            <x-button type="submit" variant="primary">
+                Đặt lại mật khẩu
+            </x-button>
         </div>
     </form>
 </x-guest-layout>

@@ -1,0 +1,283 @@
+@php
+    $isEdit = isset($class) && $class !== null;
+    $backUrl = $isEdit
+        ? route('admin.classes.index', ['course_id' => $class->course_id])
+        : route('admin.classes.index', array_filter(['course_id' => $selectedCourseId ?? null]));
+    $initialCourseId = (string) old('course_id', $class?->course_id ?? $selectedCourseId ?? '');
+    $initialStartDate = (string) old('start_date', $class?->start_date?->format('Y-m-d') ?? '');
+    $initialEndDate = (string) old('end_date', $class?->end_date?->format('Y-m-d') ?? '');
+    $initialSessionsPerWeek = (string) old('sessions_per_week', $class?->sessions_per_week ?? '');
+    $wasEndDateExtended = old('end_date') !== null
+        || ($isEdit && $class?->end_date !== null && isset($calculatedEndDate) && $class->end_date->format('Y-m-d') !== $calculatedEndDate);
+@endphp
+
+<div
+    x-data="{
+        isEdit: @js($isEdit),
+        today: @js(today()->format('Y-m-d')),
+        courses: @js($courseMetadata),
+        courseId: @js($initialCourseId),
+        fixedClassCode: @js($isEdit ? ($class->class_code ?? '#' . $class->id) : ''),
+        className: @js((string) old('class_name', $class?->class_name ?? '')),
+        sessionsPerWeek: @js($initialSessionsPerWeek),
+        startDate: @js($initialStartDate),
+        endDate: @js($initialEndDate),
+        endDateEdited: @js($wasEndDateExtended),
+        confirmOpen: false,
+        confirmed: false,
+        get selectedCourse() {
+            return this.courseId && this.courses[this.courseId] ? this.courses[this.courseId] : null;
+        },
+        get generatedCode() {
+            if (this.isEdit) return this.fixedClassCode;
+            return this.selectedCourse ? this.selectedCourse.next_class_code : 'Chọn khóa học để tự sinh';
+        },
+        get courseDurationInfo() {
+            if (!this.selectedCourse) return 'Chưa chọn khóa học';
+            return this.selectedCourse.duration_hours + ' giờ (' + this.selectedCourse.total_sessions + ' buổi học)';
+        },
+        get calculatedEndDate() {
+            if (!this.selectedCourse || !this.startDate) return '';
+            const totalSessions = Number(this.selectedCourse.total_sessions);
+            const freq = Number(this.sessionsPerWeek);
+            if (!Number.isFinite(totalSessions) || totalSessions <= 0) return '';
+            if (!Number.isInteger(freq) || freq < 1 || freq > 7) return '';
+            const parts = this.startDate.split('-').map(Number);
+            if (parts.length !== 3 || parts.some(isNaN)) return '';
+            const weeks = Math.ceil(totalSessions / freq);
+            const days = weeks * 7;
+            const utc = Date.UTC(parts[0], parts[1] - 1, parts[2]) + days * 86400000;
+            const dt = new Date(utc);
+            const y = dt.getUTCFullYear();
+            const m = String(dt.getUTCMonth() + 1).padStart(2, '0');
+            const d = String(dt.getUTCDate()).padStart(2, '0');
+            return `${y}-${m}-${d}`;
+        },
+        formatDisplayDate(iso) {
+            if (!iso) return '—';
+            const parts = iso.split('-');
+            return parts.length === 3 ? `${parts[2]}/${parts[1]}/${parts[0]}` : iso;
+        },
+        syncEndDate() {
+            const calc = this.calculatedEndDate;
+            if (!calc) {
+                if (!this.endDateEdited) this.endDate = '';
+                return;
+            }
+            if (!this.endDateEdited || !this.endDate || this.endDate < calc) {
+                this.endDate = calc;
+                this.endDateEdited = false;
+            }
+        },
+        onEndDateInput() {
+            this.endDateEdited = true;
+        },
+        isFormValid() {
+            if (!this.isEdit && !this.courseId) return false;
+            if (this.className.trim() === '') return false;
+            const freqStr = String(this.sessionsPerWeek).trim();
+            if (!/^\d+$/.test(freqStr)) return false;
+            const freq = Number(freqStr);
+            if (!Number.isInteger(freq) || freq < 1 || freq > 7) return false;
+            if (!this.startDate || this.startDate < this.today) return false;
+            const calc = this.calculatedEndDate;
+            if (!calc || !this.endDate || this.endDate < calc) return false;
+            return true;
+        },
+        handleSubmit() {
+            if (this.confirmed) {
+                this.$refs.classForm.submit();
+                return;
+            }
+            if (!this.isFormValid()) {
+                this.$refs.classForm.submit();
+                return;
+            }
+            this.confirmOpen = true;
+        },
+        confirmSubmit() {
+            this.confirmed = true;
+            this.confirmOpen = false;
+            this.$refs.classForm.submit();
+        }
+    }"
+    x-init="syncEndDate()"
+    x-on:keydown.escape.window="confirmOpen = false"
+>
+    <form
+        x-ref="classForm"
+        action="{{ $action }}"
+        method="POST"
+        @submit.prevent="handleSubmit()"
+        class="space-y-5"
+        novalidate
+    >
+        @csrf
+        @if ($isEdit)
+            @method('PUT')
+        @endif
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+                <label for="class_code_display" class="block text-sm font-semibold text-slate-700 mb-1.5">
+                    Mã lớp học (tự sinh)
+                </label>
+                <input
+                    id="class_code_display"
+                    type="text"
+                    :value="generatedCode"
+                    disabled
+                    class="w-full rounded-lg border border-slate-300 bg-slate-100 px-3 py-2 text-sm font-bold text-slate-700 cursor-not-allowed shadow-sm"
+                >
+                <p class="mt-1 text-xs text-slate-500">
+                    Tự sinh theo chữ cái đầu của khóa học và số thứ tự lớp trong khóa.
+                </p>
+            </div>
+
+            @if ($isEdit)
+                <x-form-input
+                    name="course_id_display"
+                    label="Khóa học"
+                    :value="$class->course?->name ?? '—'"
+                    :disabled="true"
+                    help="Không thể đổi khóa học sau khi tạo lớp."
+                />
+            @else
+                <x-form-input
+                    name="course_id"
+                    type="select"
+                    label="Khóa học"
+                    :required="true"
+                    x-model="courseId"
+                    @change="endDateEdited = false; syncEndDate()"
+                >
+                    <option value="">-- Chọn khóa học --</option>
+                    @foreach($courses as $course)
+                        <option value="{{ $course->id }}" @selected($initialCourseId == (string) $course->id)>
+                            {{ $course->name }} ({{ $course->duration }} giờ)
+                        </option>
+                    @endforeach
+                </x-form-input>
+            @endif
+        </div>
+
+        <x-form-input
+            name="class_name"
+            label="Tên lớp học"
+            placeholder="Ví dụ: Lớp IELTS Foundation 01"
+            :value="$class?->class_name"
+            :required="true"
+            x-model="className"
+        />
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <x-form-input
+                name="sessions_per_week"
+                type="number"
+                min="1"
+                max="7"
+                label="Số buổi học trong tuần"
+                placeholder="1 - 7"
+                :value="$class?->sessions_per_week"
+                :required="true"
+                x-model="sessionsPerWeek"
+                @input="syncEndDate()"
+                help="Nhập số nguyên từ 1 đến 7 buổi/tuần."
+            />
+
+            <x-form-input
+                name="start_date"
+                type="date"
+                label="Thời gian mở lớp học"
+                :value="$initialStartDate"
+                :required="true"
+                x-model="startDate"
+                @change="syncEndDate()"
+            />
+
+            <div>
+                <x-form-input
+                    name="end_date"
+                    type="date"
+                    label="Thời gian kết thúc lớp học"
+                    :value="$initialEndDate"
+                    :required="true"
+                    x-model="endDate"
+                    x-bind:min="calculatedEndDate || null"
+                    @input="onEndDateInput()"
+                />
+                <p class="mt-1 text-xs text-slate-500">
+                    Dự kiến tự tính:
+                    <span class="font-semibold text-[#C8102E]" x-text="formatDisplayDate(calculatedEndDate)">—</span>
+                    (chỉ được gia hạn lớn hơn ngày dự kiến).
+                </p>
+            </div>
+        </div>
+
+        <div class="rounded-lg border border-slate-200 bg-slate-50 px-4 py-3 text-xs text-slate-600 flex flex-wrap items-center justify-between gap-2">
+            <div>
+                <span class="font-semibold text-slate-700">Quy đổi thời lượng khóa học:</span>
+                <span x-text="courseDurationInfo"></span>
+            </div>
+            <div>
+                <span class="font-semibold text-slate-700">Trạng thái lớp mặc định:</span>
+                <x-badge :status="$class?->status ?? config('lms.class_status_running')" />
+            </div>
+        </div>
+
+        <x-form-input
+            name="room"
+            label="Phòng học / Địa điểm"
+            placeholder="Ví dụ: Phòng 402-A2 (không bắt buộc)"
+            :value="$class?->room"
+        />
+
+        <x-form-input
+            name="description"
+            type="textarea"
+            label="Thông tin mô tả chung"
+            rows="4"
+            placeholder="Nhập thông tin mô tả chung về lớp học, lịch học hoặc ghi chú..."
+            :value="$class?->description"
+        />
+
+        <div class="flex justify-end gap-3 pt-4 border-t border-slate-100">
+            <x-button :href="$backUrl" variant="outline">Hủy</x-button>
+            <x-button type="submit" variant="primary">{{ $submitLabel }}</x-button>
+        </div>
+    </form>
+
+    {{-- Popup xác nhận tạo / sửa lớp học --}}
+    <div
+        x-show="confirmOpen"
+        x-transition.opacity
+        class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50"
+        style="display: none;"
+        role="dialog"
+        aria-modal="true"
+    >
+        <div @click.outside="confirmOpen = false" class="w-full max-w-md bg-white rounded-xl border border-slate-200 shadow-xl overflow-hidden text-left">
+            <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
+                <h3 class="text-base font-bold text-slate-800">{{ $confirmTitle }}</h3>
+                <button type="button" @click="confirmOpen = false" class="text-slate-400 hover:text-slate-600">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                    </svg>
+                </button>
+            </div>
+
+            <div class="px-6 py-5 text-sm text-slate-600">
+                <p>{{ $confirmMessage }}</p>
+            </div>
+
+            <div class="px-6 py-4 bg-slate-50 border-t border-slate-100 flex items-center justify-end gap-2">
+                <x-button type="button" variant="outline" size="sm" @click="confirmOpen = false">
+                    Hủy
+                </x-button>
+                <x-button type="button" variant="primary" size="sm" @click="confirmSubmit()">
+                    Đồng ý
+                </x-button>
+            </div>
+        </div>
+    </div>
+</div>

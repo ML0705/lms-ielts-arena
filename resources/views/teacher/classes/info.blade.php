@@ -7,25 +7,25 @@
     <x-card title="Lớp học">
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             <div>
-                <div class="text-xs font-bold text-[#7A0C0C] mb-1">Khóa học</div>
+                <div class="text-xs font-bold text-[#A00D25] mb-1">Khóa học</div>
                 <div class="rounded-lg border border-amber-300 bg-amber-50/70 px-3 py-2 text-sm text-slate-800">
                     {{ $class->course->name ?? 'Chưa xếp khóa' }}
                 </div>
             </div>
             <div>
-                <div class="text-xs font-bold text-[#7A0C0C] mb-1">Tên lớp học</div>
+                <div class="text-xs font-bold text-[#A00D25] mb-1">Tên lớp học</div>
                 <div class="rounded-lg border border-amber-300 bg-amber-50/70 px-3 py-2 text-sm text-slate-800">
                     {{ $class->class_name ?? 'N/A' }}
                 </div>
             </div>
             <div>
-                <div class="text-xs font-bold text-[#7A0C0C] mb-1">Phòng học</div>
+                <div class="text-xs font-bold text-[#A00D25] mb-1">Phòng học</div>
                 <div class="rounded-lg border border-amber-300 bg-amber-50/70 px-3 py-2 text-sm text-slate-800">
                     {{ $class->room ?? 'Chưa xếp phòng' }}
                 </div>
             </div>
             <div>
-                <div class="text-xs font-bold text-[#7A0C0C] mb-1">Trạng thái</div>
+                <div class="text-xs font-bold text-[#A00D25] mb-1">Trạng thái</div>
                 <div class="rounded-lg border border-amber-300 bg-amber-50/70 px-3 py-2 text-sm text-slate-800">
                     {{ in_array($class->status, ['Đang mở', 'Đang diễn ra'], true) ? 'Đang hoạt động' : 'Kết thúc' }}
                 </div>

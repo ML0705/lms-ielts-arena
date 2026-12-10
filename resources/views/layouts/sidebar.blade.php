@@ -33,12 +33,12 @@
                             src="{{ asset('storage/' . Auth::user()->avatar) }}"
                             alt="Avatar"
                             class="rounded-circle object-fit-cover"
-                            style="width: 38px; height: 38px; border: 2px solid #990000;"
+                            style="width: 38px; height: 38px; border: 2px solid #C8102E;"
                         >
                     @else
                         <div
                             class="rounded-circle d-flex align-items-center justify-content-center fw-bold text-white"
-                            style="width: 38px; height: 38px; background-color: #990000; font-size: 16px;"
+                            style="width: 38px; height: 38px; background-color: #C8102E; font-size: 16px;"
                         >
                             {{ strtoupper(substr(Auth::user()->name, 0, 1)) }}
                         </div>

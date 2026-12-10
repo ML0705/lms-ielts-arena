@@ -5,92 +5,177 @@
 @section('content')
 <div class="space-y-6">
     <div class="flex flex-wrap items-center justify-between gap-4">
-        <h2 class="text-xl font-bold text-[#990000]">QUẢN LÝ DANH SÁCH LỚP HỌC</h2>
-        <x-button :href="route('admin.classes.create')" variant="primary">
-            + Tạo lớp học mới
-        </x-button>
+        <div>
+            <h2 class="text-xl font-bold text-[#C8102E]">QUẢN LÝ DANH SÁCH LỚP HỌC</h2>
+            @if($selectedCourse)
+                <p class="text-sm text-slate-600 mt-0.5">
+                    Khóa học: <span class="font-semibold text-slate-800">{{ $selectedCourse->name }}</span>
+                </p>
+            @endif
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+            <x-button :href="route('admin.courses.index')" variant="outline" size="md">
+                ← Danh sách khóa học
+            </x-button>
+            <x-button :href="route('admin.classes.create', array_filter(['course_id' => $courseId]))" variant="primary">
+                + Tạo lớp học
+            </x-button>
+        </div>
     </div>
 
-    <x-card>
-        <form method="GET" action="{{ route('admin.classes.index') }}" class="flex flex-wrap items-center gap-3">
-            <div class="w-full sm:w-80">
+    <x-card :padding="false">
+        <form method="GET" action="{{ route('admin.classes.index') }}" class="p-4 flex flex-wrap items-center gap-3">
+            <div class="flex-1 min-w-[220px]">
                 <x-form-input
                     name="search"
-                    :value="request('search')"
-                    placeholder="Tìm theo tên lớp học..."
+                    :value="$search"
+                    placeholder="Tìm theo mã hoặc tên lớp học..."
                 />
             </div>
-            <x-button type="submit" variant="dark">Lọc</x-button>
-            @if(request('search'))
-                <x-button :href="route('admin.classes.index')" variant="outline">Xóa bộ lọc</x-button>
-            @endif
+
+            <div class="w-full sm:w-64">
+                <x-form-input name="course_id" type="select">
+                    <option value="">-- Tất cả khóa học --</option>
+                    @foreach($courses as $course)
+                        <option value="{{ $course->id }}" @selected((int) $courseId === (int) $course->id)>
+                            {{ $course->name }}
+                        </option>
+                    @endforeach
+                </x-form-input>
+            </div>
+
+            <div class="flex items-center gap-2 shrink-0">
+                <x-button type="submit" variant="dark">Tìm kiếm</x-button>
+                @if($search !== '' || $courseId)
+                    <x-button :href="route('admin.classes.index')" variant="outline">Xóa lọc</x-button>
+                @endif
+            </div>
         </form>
     </x-card>
 
     <x-table :headers="[
-        ['label' => 'STT', 'class' => 'text-center w-16'],
-        ['label' => 'Tên lớp học', 'class' => 'text-left'],
-        ['label' => 'Khóa học tổng thể', 'class' => 'text-center'],
-        ['label' => 'Phòng học', 'class' => 'text-center'],
-        ['label' => 'Thời gian lớp học', 'class' => 'text-center'],
-        ['label' => 'Trạng thái', 'class' => 'text-center'],
-        ['label' => 'Sĩ số', 'class' => 'text-center'],
-        ['label' => 'Hành động', 'class' => 'text-center'],
+        ['label' => 'STT', 'class' => 'text-center w-14'],
+        ['label' => 'Mã lớp học', 'class' => 'text-center whitespace-nowrap'],
+        ['label' => 'Tên lớp học', 'class' => 'text-left min-w-[180px]'],
+        ['label' => 'Khóa học', 'class' => 'text-left min-w-[160px]'],
+        ['label' => 'Tần suất', 'class' => 'text-center whitespace-nowrap'],
+        ['label' => 'Thời gian lớp học', 'class' => 'text-center whitespace-nowrap'],
+        ['label' => 'Trạng thái', 'class' => 'text-center whitespace-nowrap'],
+        ['label' => 'Sĩ số', 'class' => 'text-center whitespace-nowrap'],
+        ['label' => 'Hành động', 'class' => 'text-center whitespace-nowrap'],
     ]">
         @forelse($classes as $index => $class)
+            @php
+                $state = $actionStates[$class->id] ?? ['canEdit' => false, 'canDelete' => false];
+            @endphp
             <tr class="hover:bg-slate-50">
                 <td class="px-4 py-3 text-center">{{ $classes->firstItem() + $index }}</td>
-                <td class="px-4 py-3 font-semibold text-slate-800">{{ $class->class_name }}</td>
-                <td class="px-4 py-3 text-center">
+                <td class="px-4 py-3 text-center font-bold text-[#C8102E] whitespace-nowrap">
+                    {{ $class->class_code ?? '#' . $class->id }}
+                </td>
+                <td class="px-4 py-3">
+                    <div class="font-semibold text-slate-800">{{ $class->class_name }}</div>
+                    @if($class->description)
+                        <div class="text-xs text-slate-500 truncate max-w-xs" title="{{ $class->description }}">{{ $class->description }}</div>
+                    @endif
+                </td>
+                <td class="px-4 py-3 text-left">
                     <x-badge variant="secondary">{{ $class->course?->name ?? 'Không rõ khóa học' }}</x-badge>
                 </td>
-                <td class="px-4 py-3 text-center text-slate-500">{{ $class->room ?? 'Chưa xếp phòng' }}</td>
-                <td class="px-4 py-3 text-center text-xs text-slate-700">
+                <td class="px-4 py-3 text-center whitespace-nowrap text-xs text-slate-700">
+                    {{ $class->sessions_per_week ? $class->sessions_per_week . ' buổi/tuần' : '—' }}
+                </td>
+                <td class="px-4 py-3 text-center text-xs text-slate-700 whitespace-nowrap">
                     @if($class->start_date && $class->end_date)
                         {{ $class->start_date->format('d/m/Y') }} - {{ $class->end_date->format('d/m/Y') }}
                     @else
                         <span class="italic text-slate-400">Chưa cập nhật</span>
                     @endif
                 </td>
-                <td class="px-4 py-3 text-center">
-                    @if(strtolower($class->status) == 'active' || $class->status == 'Đang mở' || $class->status == 'Đang diễn ra')
-                        <x-badge variant="success">{{ $class->status === 'Đang diễn ra' ? 'Đang diễn ra' : 'HOẠT ĐỘNG' }}</x-badge>
-                    @else
-                        <x-badge variant="warning">{{ $class->status ?: 'TẠM DỪNG' }}</x-badge>
-                    @endif
+                <td class="px-4 py-3 text-center whitespace-nowrap">
+                    <x-badge :status="$class->status" />
                 </td>
-                <td class="px-4 py-3 text-center">
-                    <div class="font-semibold text-slate-800">{{ $class->students_count }}</div>
-                    <div class="text-xs text-slate-500">học viên</div>
+                <td class="px-4 py-3 text-center whitespace-nowrap">
+                    <span class="font-semibold text-slate-800">{{ $class->students_count }}</span>
+                    <span class="text-xs text-slate-500">học viên</span>
                 </td>
-                <td class="px-4 py-3 text-center">
-                    <div class="flex items-center justify-center gap-2">
+                <td class="px-4 py-3 text-center whitespace-nowrap">
+                    <div class="inline-flex items-center justify-center gap-1.5">
                         <x-button :href="route('admin.classes.members', $class->id)" variant="outline-primary" size="xs">Thành viên</x-button>
-                        <x-button :href="route('admin.classes.edit', $class->id)" variant="outline" size="xs">Sửa</x-button>
-                        <x-confirm-modal
-                            :action="route('admin.classes.destroy', $class->id)"
-                            method="DELETE"
-                            title="Xác nhận xóa lớp học"
-                            message="Bạn có chắc chắn muốn xóa lớp học này không?"
-                            confirm-text="Xóa"
-                            variant="danger"
-                        >
-                            <x-slot:trigger>
-                                <x-button variant="danger" size="xs">Xóa</x-button>
-                            </x-slot:trigger>
-                        </x-confirm-modal>
+
+                        @if($state['canEdit'])
+                            <x-button :href="route('admin.classes.edit', $class->id)" variant="outline" size="xs">Sửa</x-button>
+                        @endif
+
+                        @if($state['canDelete'])
+                            <x-button
+                                variant="outline-danger"
+                                size="xs"
+                                @click="$dispatch('open-confirm-modal', {
+                                    name: 'delete-class',
+                                    action: '{{ route('admin.classes.destroy', $class->id) }}',
+                                    method: 'DELETE',
+                                    title: 'Xác nhận xóa lớp học',
+                                    message: 'Bạn có chắc chắn muốn xóa lớp học {{ addslashes($class->class_name) }} không?',
+                                    confirmText: 'Đồng ý'
+                                })"
+                            >Xóa</x-button>
+                        @endif
                     </div>
                 </td>
             </tr>
         @empty
             <tr>
-                <td colspan="8" class="px-4 py-10 text-center text-slate-500">Hệ thống chưa có dữ liệu lớp học nào.</td>
+                <td colspan="9" class="px-4 py-10 text-center text-slate-500">Hệ thống chưa có dữ liệu lớp học nào.</td>
             </tr>
         @endforelse
     </x-table>
 
-    <div class="mt-4">
-        {{ $classes->links() }}
-    </div>
+    @if($classes->hasPages())
+        <div class="mt-4">
+            {{ $classes->links() }}
+        </div>
+    @endif
 </div>
+
+<x-confirm-modal name="delete-class" method="DELETE" variant="danger" cancel-text="Hủy" />
+
+@if(session('created_class_id'))
+    <div
+        x-data="{ open: true }"
+        x-show="open"
+        x-on:keydown.escape.window="open = false"
+        class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50"
+        role="dialog"
+        aria-modal="true"
+    >
+        <div @click.outside="open = false" class="w-full max-w-md bg-white rounded-xl border border-slate-200 shadow-xl overflow-hidden text-left">
+            <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
+                <h3 class="text-base font-bold text-slate-800">Thêm thành viên vào lớp học</h3>
+                <button type="button" @click="open = false" class="text-slate-400 hover:text-slate-600">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                    </svg>
+                </button>
+            </div>
+
+            <div class="px-6 py-5 text-sm text-slate-600 space-y-1">
+                <p>Bạn có muốn thêm thành viên vào lớp học không?</p>
+                @if(session('created_class_name'))
+                    <p class="font-semibold text-slate-800">{{ session('created_class_name') }}</p>
+                @endif
+            </div>
+
+            <div class="px-6 py-4 bg-slate-50 border-t border-slate-100 flex items-center justify-end gap-2">
+                <x-button type="button" variant="outline" size="sm" @click="open = false">
+                    Không
+                </x-button>
+                <x-button :href="route('admin.classes.members', session('created_class_id'))" variant="primary" size="sm">
+                    Có
+                </x-button>
+            </div>
+        </div>
+    </div>
+@endif
 @endsection

@@ -1,40 +1,61 @@
 <x-guest-layout>
-    <div class="mb-4 text-sm text-gray-600">
-        {{ __('Quên mật khẩu? Không vấn đề gì. Chỉ cần cho chúng tôi biết địa chỉ email của bạn và chúng tôi sẽ gửi cho bạn một liên kết đặt lại mật khẩu.') }}
+    @include('auth.partials.christmas-theme')
+
+    <div class="auth-header">
+        <h2 class="auth-title">Quên mật khẩu</h2>
+        <p class="auth-subtitle">
+            Nhập email đã đăng ký tài khoản và mã CAPTCHA. Hệ thống sẽ gửi liên kết đặt lại mật khẩu đến email của bạn.
+        </p>
     </div>
 
-    <!-- Session Status -->
     <x-auth-session-status class="mb-4" :status="session('status')" />
 
-    <form method="POST" action="{{ route('password.email') }}">
+    <form method="POST" action="{{ route('password.email') }}" class="space-y-4">
         @csrf
 
-        <div>
-            <x-input-label for="email" :value="__('Email')" />
-            <x-text-input id="email" class="block mt-1 w-full" type="email" name="email" :value="old('email')" required autofocus />
-            <x-input-error :messages="$errors->get('email')" class="mt-2" />
-        </div>
+        <x-form-input
+            name="email"
+            label="Email"
+            type="email"
+            :required="true"
+            autofocus
+            placeholder="email@example.com"
+        />
 
-        <div class="mt-4">
-            <x-input-label for="captcha" :value="__('Mã xác nhận (Captcha)')" />
-            
-            <div class="flex items-center mt-1 gap-2">
-                <img src="{{ url('/captcha-image') }}" id="captcha-img" class="rounded border" alt="Captcha">
-                <button type="button" 
-                        onclick="document.getElementById('captcha-img').src = '{{ url('/captcha-image') }}?' + Math.random()" 
-                        class="text-sm text-gray-500 hover:underline">
-                    {{ __('Đổi mã khác') }}
-                </button>
+        <div class="space-y-2">
+            <label for="captcha" class="block text-sm font-semibold text-slate-700">
+                Mã xác nhận (CAPTCHA) <span class="text-red-600">*</span>
+            </label>
+
+            <div class="flex items-center gap-3">
+                <img src="{{ route('captcha.image') }}" id="captcha-img" class="rounded-lg border border-slate-300 bg-white" alt="CAPTCHA">
+                <x-button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onclick="document.getElementById('captcha-img').src = '{{ route('captcha.image') }}?' + Date.now()"
+                >
+                    Đổi mã khác
+                </x-button>
             </div>
 
-            <x-text-input id="captcha" class="block mt-2 w-full" type="text" name="captcha" required placeholder="Nhập chữ hoa chữ thường chính xác" />
-            <x-input-error :messages="$errors->get('captcha')" class="mt-2" />
+            <x-form-input
+                name="captcha"
+                type="text"
+                :required="true"
+                autocomplete="off"
+                placeholder="Nhập mã xác nhận hiển thị ở trên"
+            />
         </div>
 
-        <div class="flex items-center justify-end mt-4">
-            <x-primary-button style="background-color: #990000;">
-                {{ __('Email Password Reset Link') }}
-            </x-primary-button>
+        <div class="flex items-center justify-between pt-2">
+            <a href="{{ route('login') }}" class="text-sm font-medium text-slate-600 hover:text-[#C8102E] hover:underline">
+                Quay lại đăng nhập
+            </a>
+
+            <x-button type="submit" variant="primary">
+                Gửi yêu cầu
+            </x-button>
         </div>
     </form>
 </x-guest-layout>

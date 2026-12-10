@@ -60,7 +60,7 @@
                             @elseif ($passage->media_type === 'link' && $passage->media_url)
                                 <div class="rounded-lg border border-slate-200 bg-slate-50 px-4 py-3 text-sm">
                                     Tài liệu đính kèm:
-                                    <a href="{{ $passage->media_url }}" target="_blank" rel="noopener" class="font-semibold text-[#990000] hover:underline break-all">
+                                    <a href="{{ $passage->media_url }}" target="_blank" rel="noopener" class="font-semibold text-[#C8102E] hover:underline break-all">
                                         {{ $passage->media_url }}
                                     </a>
                                 </div>
@@ -98,7 +98,7 @@
                                                         <input type="radio"
                                                             name="answers[{{ $question->id }}]"
                                                             value="{{ $option->id }}"
-                                                            class="question-radio text-[#990000] focus:ring-[#990000]"
+                                                            class="question-radio text-[#C8102E] focus:ring-[#C8102E]"
                                                             data-qid="{{ $question->id }}">
                                                         <span><strong>{{ $option->option_letter }}.</strong> {{ $option->option_content }}</span>
                                                     </label>
@@ -125,7 +125,7 @@
                                         @elseif ($question->question_type === 'writing')
                                             <div>
                                                 <textarea name="answers_writing[{{ $question->id }}]" rows="8"
-                                                    class="question-textarea w-full rounded-lg border border-slate-300 p-3 text-sm focus:border-[#990000] focus:ring-[#990000]"
+                                                    class="question-textarea w-full rounded-lg border border-slate-300 p-3 text-sm focus:border-[#C8102E] focus:ring-[#C8102E]"
                                                     data-qid="{{ $question->id }}"
                                                     placeholder="Viết bài luận của bạn tại đây..."></textarea>
                                                 <div class="text-right text-xs text-slate-500 mt-1.5 font-medium">

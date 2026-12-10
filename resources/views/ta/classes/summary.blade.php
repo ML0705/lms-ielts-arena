@@ -51,7 +51,7 @@
                 <div class="text-xs font-bold uppercase tracking-wider text-slate-500">Mục tiêu đầu ra khóa học</div>
                 <div class="text-sm text-slate-700">
                     Overall mục tiêu:
-                    <strong class="text-[#990000] text-base">
+                    <strong class="text-[#C8102E] text-base">
                         {{ $courseTargets['overall'] !== null ? number_format($courseTargets['overall'], 1) : 'Chưa thiết lập' }}
                     </strong>
                     @if (! empty($courseTargets['skills']))

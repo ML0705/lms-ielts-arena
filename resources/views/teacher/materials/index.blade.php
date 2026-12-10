@@ -108,7 +108,7 @@
             <button
                 type="button"
                 @click="tab = 'list'"
-                :class="tab === 'list' ? 'bg-[#990000] text-white border-[#990000]' : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-50'"
+                :class="tab === 'list' ? 'bg-[#C8102E] text-white border-[#C8102E]' : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-50'"
                 class="px-4 py-2 rounded-lg text-sm font-semibold border transition-colors"
             >
                 Danh sách tài liệu ({{ $stats['total'] ?? 0 }})
@@ -116,7 +116,7 @@
             <button
                 type="button"
                 @click="tab = 'upload'"
-                :class="tab === 'upload' ? 'bg-[#990000] text-white border-[#990000]' : 'bg-white text-[#990000] border-[#990000] hover:bg-red-50'"
+                :class="tab === 'upload' ? 'bg-[#C8102E] text-white border-[#C8102E]' : 'bg-white text-[#C8102E] border-[#C8102E] hover:bg-red-50'"
                 class="px-4 py-2 rounded-lg text-sm font-semibold border transition-colors"
             >
                 Upload tài liệu
@@ -308,7 +308,7 @@
                         @drop.prevent="handleDrop($event)"
                         :class="{
                             'border-emerald-500 bg-emerald-50': fileItems.length > 0 && !clientError,
-                            'border-[#990000] bg-red-50': dragging || clientError,
+                            'border-[#C8102E] bg-red-50': dragging || clientError,
                             'border-slate-300 bg-slate-50 hover:border-slate-400': fileItems.length === 0 && !dragging && !clientError
                         }"
                         class="rounded-xl border-2 border-dashed p-6 transition-colors"
@@ -366,7 +366,7 @@
                                                     required
                                                     maxlength="255"
                                                     placeholder="Nhập tiêu đề hiển thị cho tài liệu..."
-                                                    class="w-full rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-800 shadow-sm focus:border-[#990000] focus:outline-none focus:ring-2 focus:ring-red-100"
+                                                    class="w-full rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-800 shadow-sm focus:border-[#C8102E] focus:outline-none focus:ring-2 focus:ring-red-100"
                                                 >
                                             </div>
                                         </div>

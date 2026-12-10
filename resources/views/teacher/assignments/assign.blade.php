@@ -206,14 +206,14 @@
                                     @foreach ($assignmentTypes as $type)
                                         <label
                                             class="flex items-center gap-2.5 rounded-lg border px-3 py-2.5 text-sm font-medium cursor-pointer transition-colors"
-                                            :class="assignmentTypeId === '{{ $type->id }}' ? 'border-[#990000] bg-red-50 text-[#990000]' : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-50'"
+                                            :class="assignmentTypeId === '{{ $type->id }}' ? 'border-[#C8102E] bg-red-50 text-[#C8102E]' : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-50'"
                                         >
                                             <input
                                                 type="radio"
                                                 name="assignment_type_id"
                                                 value="{{ $type->id }}"
                                                 x-model="assignmentTypeId"
-                                                class="text-[#990000] focus:ring-[#990000]"
+                                                class="text-[#C8102E] focus:ring-[#C8102E]"
                                             >
                                             <span>{{ $type->name }}</span>
                                         </label>
@@ -233,7 +233,7 @@
                                     id="lesson_session_id"
                                     name="lesson_session_id"
                                     x-model="lessonSessionId"
-                                    class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 shadow-sm focus:border-[#990000] focus:outline-none focus:ring-2 focus:ring-red-100"
+                                    class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 shadow-sm focus:border-[#C8102E] focus:outline-none focus:ring-2 focus:ring-red-100"
                                 >
                                     <option value="">-- Chọn buổi học của lớp --</option>
                                     @foreach ($sessionsData as $session)
@@ -261,7 +261,7 @@
                                         type="datetime-local"
                                         name="open_time"
                                         x-model="openTime"
-                                        class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 shadow-sm focus:border-[#990000] focus:outline-none focus:ring-2 focus:ring-red-100"
+                                        class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 shadow-sm focus:border-[#C8102E] focus:outline-none focus:ring-2 focus:ring-red-100"
                                     >
                                     <p class="mt-1 text-[11px] text-slate-500">Nếu ≤ hiện tại, bài tập sẽ mở ngay sau khi giao.</p>
                                     @error('open_time')
@@ -279,7 +279,7 @@
                                         type="datetime-local"
                                         name="close_time"
                                         x-model="closeTime"
-                                        class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 shadow-sm focus:border-[#990000] focus:outline-none focus:ring-2 focus:ring-red-100"
+                                        class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 shadow-sm focus:border-[#C8102E] focus:outline-none focus:ring-2 focus:ring-red-100"
                                     >
                                     @error('close_time')
                                         <p class="mt-1 text-xs font-medium text-red-600">{{ $message }}</p>
@@ -301,7 +301,7 @@
                                         max="480"
                                         placeholder="VD: 45, 60..."
                                         x-model="durationMinutes"
-                                        class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 shadow-sm focus:border-[#990000] focus:outline-none focus:ring-2 focus:ring-red-100"
+                                        class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 shadow-sm focus:border-[#C8102E] focus:outline-none focus:ring-2 focus:ring-red-100"
                                     >
                                     @error('duration_minutes')
                                         <p class="mt-1 text-xs font-medium text-red-600">{{ $message }}</p>
@@ -322,7 +322,7 @@
                                         x-model="maxAttempts"
                                         :disabled="isUnlimited"
                                         :class="isUnlimited ? 'bg-slate-100 text-slate-400 cursor-not-allowed' : 'bg-white text-slate-800'"
-                                        class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm shadow-sm focus:border-[#990000] focus:outline-none focus:ring-2 focus:ring-red-100"
+                                        class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm shadow-sm focus:border-[#C8102E] focus:outline-none focus:ring-2 focus:ring-red-100"
                                     >
                                     <label class="mt-2 inline-flex items-center gap-2 text-xs font-medium text-slate-700 cursor-pointer">
                                         <input
@@ -330,7 +330,7 @@
                                             name="is_unlimited"
                                             value="1"
                                             x-model="isUnlimited"
-                                            class="rounded border-slate-300 text-[#990000] focus:ring-[#990000]"
+                                            class="rounded border-slate-300 text-[#C8102E] focus:ring-[#C8102E]"
                                         >
                                         <span>Không giới hạn số lần làm lại</span>
                                     </label>
@@ -361,7 +361,7 @@
                     >
                         <div @click.outside="confirmOpen = false" class="w-full max-w-lg bg-white rounded-xl border border-slate-200 shadow-xl overflow-hidden text-left">
                             <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-[#FFFDF0]">
-                                <h3 class="text-base font-bold text-[#990000]">Xác nhận giao bài tập</h3>
+                                <h3 class="text-base font-bold text-[#C8102E]">Xác nhận giao bài tập</h3>
                                 <button type="button" @click="confirmOpen = false" class="text-slate-400 hover:text-slate-600">
                                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>

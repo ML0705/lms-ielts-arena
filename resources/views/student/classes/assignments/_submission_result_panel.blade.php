@@ -47,7 +47,7 @@
 
             <div class="border border-sky-200 rounded-xl p-3 bg-sky-50">
                 <div class="text-[11px] font-bold text-sky-700">OVERALL</div>
-                <div class="text-base font-extrabold text-[#990000] mt-1.5">
+                <div class="text-base font-extrabold text-[#C8102E] mt-1.5">
                     @if ($submission->total_grade !== null)
                         <span class="text-xl">{{ number_format($submission->total_grade, 1) }}</span>
                     @else
@@ -71,7 +71,7 @@
                     @foreach ($gradeHistories as $hist)
                         <li>
                             <span class="font-mono text-slate-400">{{ \Illuminate\Support\Carbon::parse($hist->changed_at)->format('d/m/Y H:i') }}:</span>
-                            <strong>{{ number_format((float) $hist->old_grade, 1) }}</strong> → <strong class="text-[#990000]">{{ number_format((float) $hist->new_grade, 1) }}</strong>
+                            <strong>{{ number_format((float) $hist->old_grade, 1) }}</strong> → <strong class="text-[#C8102E]">{{ number_format((float) $hist->new_grade, 1) }}</strong>
                             @if ($hist->reason)
                                 <span class="text-slate-500">({{ $hist->reason }})</span>
                             @endif

@@ -16,10 +16,13 @@ class CourseClass extends Model
     protected $table = 'course_classes';
 
     protected $fillable = [
+        'class_code',
         'class_name',
         'start_date',
         'end_date',
+        'sessions_per_week',
         'room',
+        'description',
         'status',
         'course_id',
     ];
@@ -29,6 +32,7 @@ class CourseClass extends Model
         return [
             'start_date' => 'date',
             'end_date'   => 'date',
+            'sessions_per_week' => 'integer',
         ];
     }
 

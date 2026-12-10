@@ -58,22 +58,22 @@
     {{-- Tabs --}}
     <div class="flex flex-wrap gap-6 border-b border-slate-200">
         <button type="button" @click="tab = 'draft'"
-            :class="tab === 'draft' ? 'border-b-2 border-[#7A0C0C] text-[#7A0C0C]' : 'text-slate-500 hover:text-slate-700'"
+            :class="tab === 'draft' ? 'border-b-2 border-[#A00D25] text-[#A00D25]' : 'text-slate-500 hover:text-slate-700'"
             class="pb-2.5 text-sm font-bold transition-colors">
             Đơn nháp ({{ $draftRequests->count() }})
         </button>
         <button type="button" @click="tab = 'pending'"
-            :class="tab === 'pending' ? 'border-b-2 border-[#7A0C0C] text-[#7A0C0C]' : 'text-slate-500 hover:text-slate-700'"
+            :class="tab === 'pending' ? 'border-b-2 border-[#A00D25] text-[#A00D25]' : 'text-slate-500 hover:text-slate-700'"
             class="pb-2.5 text-sm font-bold transition-colors">
             Chờ duyệt ({{ $pendingRequests->count() }})
         </button>
         <button type="button" @click="tab = 'approved'"
-            :class="tab === 'approved' ? 'border-b-2 border-[#7A0C0C] text-[#7A0C0C]' : 'text-slate-500 hover:text-slate-700'"
+            :class="tab === 'approved' ? 'border-b-2 border-[#A00D25] text-[#A00D25]' : 'text-slate-500 hover:text-slate-700'"
             class="pb-2.5 text-sm font-bold transition-colors">
             Đã duyệt ({{ $approvedRequests->count() }})
         </button>
         <button type="button" @click="tab = 'rejected'"
-            :class="tab === 'rejected' ? 'border-b-2 border-[#7A0C0C] text-[#7A0C0C]' : 'text-slate-500 hover:text-slate-700'"
+            :class="tab === 'rejected' ? 'border-b-2 border-[#A00D25] text-[#A00D25]' : 'text-slate-500 hover:text-slate-700'"
             class="pb-2.5 text-sm font-bold transition-colors">
             Đã từ chối ({{ $rejectedRequests->count() }})
         </button>
@@ -284,7 +284,7 @@
     {{-- Modal: Tạo đơn mới --}}
     <div x-show="createOpen" x-transition.opacity class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50" style="display: none;">
         <div @click.outside="createOpen = false" class="w-full max-w-2xl bg-white rounded-xl border border-slate-200 shadow-xl overflow-hidden">
-            <div class="bg-[#7A0C0C] text-white px-6 py-4 flex items-center justify-between">
+            <div class="bg-[#A00D25] text-white px-6 py-4 flex items-center justify-between">
                 <h3 class="text-base font-bold">Tạo đơn xin nghỉ học</h3>
                 <button type="button" @click="createOpen = false" class="text-white/80 hover:text-white">✕</button>
             </div>
@@ -302,7 +302,7 @@
                             x-model="createClassId"
                             @change="createSessionId = ''"
                             required
-                            class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-[#990000] focus:ring-[#990000]"
+                            class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-[#C8102E] focus:ring-[#C8102E]"
                         >
                             <option value="">-- Chọn lớp học --</option>
                             <template x-for="cls in classOptions" :key="cls.id">
@@ -347,7 +347,7 @@
                             x-model="createSessionId"
                             :disabled="!findClass(createClassId) || !findClass(createClassId).can_submit"
                             required
-                            class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-[#990000] focus:ring-[#990000] disabled:bg-slate-100 disabled:text-slate-400"
+                            class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-[#C8102E] focus:ring-[#C8102E] disabled:bg-slate-100 disabled:text-slate-400"
                         >
                             <option value="">-- Chọn buổi học --</option>
                             <template x-for="s in (findClass(createClassId)?.sessions || [])" :key="s.id">
@@ -456,7 +456,7 @@
                             name="lesson_session_id"
                             x-model="editSessionId"
                             required
-                            class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-[#990000] focus:ring-[#990000]"
+                            class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-[#C8102E] focus:ring-[#C8102E]"
                         >
                             <template x-for="s in (findClass(editClassId)?.sessions || [])" :key="s.id">
                                 <option :value="s.id" :selected="String(s.id) === String(editSessionId)" x-text="s.label"></option>
@@ -472,7 +472,7 @@
                             Lý do xin nghỉ học <span class="text-red-600">*</span>
                         </label>
                         <textarea id="edit_reason" name="reason" x-model="editReason" rows="4" required
-                            class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-[#990000] focus:ring-[#990000]"></textarea>
+                            class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-[#C8102E] focus:ring-[#C8102E]"></textarea>
                         @error('reason')
                             <p class="mt-1 text-xs font-medium text-red-600">{{ $message }}</p>
                         @enderror

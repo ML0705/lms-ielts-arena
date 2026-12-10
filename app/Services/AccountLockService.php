@@ -40,14 +40,19 @@ class AccountLockService
             $query->where('course_classes.status', '!=', config('lms.class_status_ended'));
         }
 
-        return $query->orderBy('course_classes.class_name')->pluck('course_classes.class_name')->all();
+        return $query->distinct()->orderBy('course_classes.class_name')->pluck('course_classes.class_name')->all();
     }
 
-    public function blockedMessage(array $classNames): string
+    public function blockedMessage(array $classNames, ?User $user = null): string
     {
         $list = implode(', ', array_map(fn ($name) => "[{$name}]", $classNames));
 
-        return "Không thể khóa tài khoản này do đang phụ trách/tham gia các lớp học đang hoạt động: {$list}. "
+        if ($user?->isStudent()) {
+            return "Không thể khóa tài khoản này do học viên đang có trạng thái Đang học/Bảo lưu/Tiếp tục học tại các lớp: {$list}. "
+                .'Vui lòng cập nhật trạng thái học viên trong lớp trước khi thực hiện.';
+        }
+
+        return "Không thể khóa tài khoản này do đang phụ trách các lớp học: {$list}. "
             .'Vui lòng chuyển lớp hoặc xóa thành viên khỏi lớp trước khi thực hiện.';
     }
 
@@ -62,5 +67,38 @@ class AccountLockService
         }
 
         return ! $hasClass;
+    }
+
+    /**
+     * Trả về trạng thái hiển thị nút và thông báo chặn khóa (nếu có) cho từng tài khoản ở danh sách.
+     *
+     * @param  iterable<int, User>  $accounts
+     * @return array<int, array{canShowLock: bool, canShowUnlock: bool, canDelete: bool, lockBlockedMessage: ?string}>
+     */
+    public function actionStates(iterable $accounts, int $currentUserId): array
+    {
+        $states = [];
+
+        foreach ($accounts as $account) {
+            $isSelf = (int) $account->id === $currentUserId;
+            $canShowLock = ! $isSelf && $this->canShowLockButton($account);
+            $lockBlockedMessage = null;
+
+            if ($canShowLock) {
+                $blocking = $this->blockingClassNames($account);
+                if (! empty($blocking)) {
+                    $lockBlockedMessage = $this->blockedMessage($blocking, $account);
+                }
+            }
+
+            $states[$account->id] = [
+                'canShowLock' => $canShowLock,
+                'canShowUnlock' => ! $isSelf && ! $account->isAdmin() && ! $account->isActive(),
+                'canDelete' => ! $isSelf && $this->canDelete($account),
+                'lockBlockedMessage' => $lockBlockedMessage,
+            ];
+        }
+
+        return $states;
     }
 }

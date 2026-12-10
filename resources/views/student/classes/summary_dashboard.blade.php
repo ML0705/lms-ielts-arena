@@ -12,7 +12,7 @@
                 Lớp học: <strong class="text-slate-700">{{ $class->class_name }}</strong>
                 | Khóa học: <strong class="text-slate-700">{{ $class->course->name ?? 'N/A' }}</strong>
                 | Mục tiêu Overall:
-                <strong class="text-[#990000]">{{ $courseTargets['overall'] !== null ? number_format($courseTargets['overall'], 1) : '—' }}</strong>
+                <strong class="text-[#C8102E]">{{ $courseTargets['overall'] !== null ? number_format($courseTargets['overall'], 1) : '—' }}</strong>
             </p>
         </div>
 
@@ -64,7 +64,7 @@
 
             <x-card>
                 <div class="text-xs font-semibold uppercase text-slate-500">Điểm cuối khóa (Overall)</div>
-                <div class="text-2xl font-bold text-[#990000] mt-1">
+                <div class="text-2xl font-bold text-[#C8102E] mt-1">
                     {{ $row->final !== null ? number_format($row->final, 1) : '—' }}
                 </div>
             </x-card>
@@ -151,7 +151,7 @@
                     {
                         label: 'Cuối khóa',
                         data: chartData.skills.final,
-                        backgroundColor: '#990000',
+                        backgroundColor: '#C8102E',
                         borderRadius: 4
                     },
                     {

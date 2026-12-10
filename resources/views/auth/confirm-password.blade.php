@@ -1,27 +1,24 @@
 <x-guest-layout>
-    <div class="mb-4 text-sm text-gray-600">
-        {{ __('Đây là một khu vực an toàn của ứng dụng. Vui lòng xác nhận mật khẩu của bạn trước khi tiếp tục.') }}
+    @include('auth.partials.christmas-theme')
+
+    <div class="auth-header">
+        <h2 class="auth-title">Xác nhận mật khẩu</h2>
+        <p class="auth-subtitle">Đây là khu vực bảo mật. Vui lòng xác nhận mật khẩu của bạn trước khi tiếp tục.</p>
     </div>
 
-    <form method="POST" action="{{ route('password.confirm') }}">
+    <form method="POST" action="{{ route('password.confirm') }}" class="space-y-4">
         @csrf
 
-        <!-- Password -->
-        <div>
-            <x-input-label for="password" :value="__('Mật khẩu')" />
+        @include('auth.partials.password-input', [
+            'name' => 'password',
+            'label' => 'Mật khẩu',
+            'autocomplete' => 'current-password',
+        ])
 
-            <x-text-input id="password" class="block mt-1 w-full"
-                            type="password"
-                            name="password"
-                            required autocomplete="current-password" />
-
-            <x-input-error :messages="$errors->get('password')" class="mt-2" />
-        </div>
-
-        <div class="flex justify-end mt-4">
-            <x-primary-button>
-                {{ __('Xác nhận') }}
-            </x-primary-button>
+        <div class="flex justify-end">
+            <x-button type="submit" variant="primary">
+                Xác nhận
+            </x-button>
         </div>
     </form>
 </x-guest-layout>

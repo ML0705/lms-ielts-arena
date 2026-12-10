@@ -41,7 +41,7 @@
         <div class="grid grid-cols-1 md:grid-cols-12 gap-6">
             <div class="md:col-span-4">
                 <x-card class="h-full text-center">
-                    <div class="w-16 h-16 mx-auto mb-3 rounded-full bg-[#990000] text-white flex items-center justify-center text-xl font-bold">
+                    <div class="w-16 h-16 mx-auto mb-3 rounded-full bg-[#C8102E] text-white flex items-center justify-center text-xl font-bold">
                         {{ mb_strtoupper(mb_substr($student->name, 0, 1)) }}
                     </div>
                     <h3 class="text-lg font-bold text-slate-800">{{ $student->name }}</h3>
@@ -83,7 +83,7 @@
 
                         <div class="p-4 rounded-xl border border-amber-200 bg-amber-50">
                             <div class="text-[11px] font-bold uppercase text-slate-500">Điểm cuối khóa (Overall)</div>
-                            <div class="text-2xl font-extrabold text-[#990000] mt-1">
+                            <div class="text-2xl font-extrabold text-[#C8102E] mt-1">
                                 {{ $row->final !== null ? number_format($row->final, 1) : '—' }}
                             </div>
                         </div>
@@ -105,7 +105,7 @@
                         </div>
                     </div>
 
-                    <div class="mt-5 p-4 rounded-lg bg-slate-50 border-l-4 border-l-[#990000]">
+                    <div class="mt-5 p-4 rounded-lg bg-slate-50 border-l-4 border-l-[#C8102E]">
                         <h4 class="text-xs font-bold text-slate-800 mb-1.5">Mục tiêu đầu ra khóa học &amp; Quy chế:</h4>
                         <ul class="list-disc pl-4 space-y-1 text-xs text-slate-600">
                             <li>

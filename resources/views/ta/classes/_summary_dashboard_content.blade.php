@@ -5,7 +5,7 @@
             <p class="text-xs text-slate-500 mt-1">
                 Khóa học: <strong class="text-slate-700">{{ $class->course->name ?? 'N/A' }}</strong>
                 | Mục tiêu Overall:
-                <strong class="text-[#990000]">{{ $courseTargets['overall'] !== null ? number_format($courseTargets['overall'], 1) : '—' }}</strong>
+                <strong class="text-[#C8102E]">{{ $courseTargets['overall'] !== null ? number_format($courseTargets['overall'], 1) : '—' }}</strong>
                 @if (! empty($courseTargets['skills']))
                     <span class="mx-1.5 text-slate-300">|</span>
                     @foreach ($courseTargets['skills'] as $skillInfo)
@@ -54,7 +54,7 @@
 
         <x-card>
             <div class="text-xs font-semibold uppercase text-slate-500">Điểm trung bình lớp</div>
-            <div class="text-2xl font-bold text-[#990000] mt-1">
+            <div class="text-2xl font-bold text-[#C8102E] mt-1">
                 {{ $classAverage !== null ? number_format($classAverage, 2) : '—' }}
                 <span class="text-xs font-normal text-slate-500">/ 9.0</span>
             </div>
@@ -71,7 +71,7 @@
                 @foreach (['listening' => 'Listening', 'reading' => 'Reading', 'writing' => 'Writing', 'speaking' => 'Speaking', 'overall' => 'Overall'] as $key => $label)
                     <div class="rounded-lg border {{ $key === 'overall' ? 'border-amber-300 bg-amber-50' : 'border-slate-200 bg-slate-50' }} p-3">
                         <div class="text-[11px] font-bold uppercase text-slate-500">{{ $label }}</div>
-                        <div class="text-lg font-extrabold {{ $key === 'overall' ? 'text-[#990000]' : 'text-slate-800' }} mt-1">
+                        <div class="text-lg font-extrabold {{ $key === 'overall' ? 'text-[#C8102E]' : 'text-slate-800' }} mt-1">
                             {{ $midtermAverages[$key] !== null ? number_format($midtermAverages[$key], 2) : '—' }}
                         </div>
                     </div>
@@ -272,8 +272,8 @@ document.addEventListener('DOMContentLoaded', function () {
         {
             label: 'Cuối khóa (Overall)',
             data: data.finals,
-            borderColor: '#990000',
-            backgroundColor: '#990000',
+            borderColor: '#C8102E',
+            backgroundColor: '#C8102E',
             tension: 0.25,
             spanGaps: false
         }
