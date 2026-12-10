@@ -42,7 +42,7 @@
                     </div>
                     <div class="rounded-lg border border-sky-200 bg-sky-50 p-2.5">
                         <div class="text-[11px] font-bold text-sky-700">OVERALL</div>
-                        <div class="text-lg font-extrabold text-[#990000] mt-0.5">{{ $submission->total_grade !== null ? number_format($submission->total_grade, 1) : 'Chờ chấm' }}</div>
+                        <div class="text-lg font-extrabold text-[#C8102E] mt-0.5">{{ $submission->total_grade !== null ? number_format($submission->total_grade, 1) : 'Chờ chấm' }}</div>
                     </div>
                 </div>
 
@@ -59,7 +59,7 @@
                             @foreach ($gradeHistories as $hist)
                                 <li>
                                     <span class="font-mono text-slate-400">{{ \Illuminate\Support\Carbon::parse($hist->changed_at)->format('d/m/Y H:i') }}:</span>
-                                    <strong>{{ number_format((float) $hist->old_grade, 1) }}</strong> → <strong class="text-[#990000]">{{ number_format((float) $hist->new_grade, 1) }}</strong>
+                                    <strong>{{ number_format((float) $hist->old_grade, 1) }}</strong> → <strong class="text-[#C8102E]">{{ number_format((float) $hist->new_grade, 1) }}</strong>
                                     @if ($hist->reason)
                                         <span>({{ $hist->reason }})</span>
                                     @endif
@@ -132,7 +132,7 @@
         {{-- Cột phải: Khung chat phản hồi --}}
         <div class="lg:col-span-5 lg:sticky lg:top-20">
             <x-card :padding="false">
-                <div class="bg-[#990000] text-white px-5 py-3.5 flex items-center justify-between gap-2">
+                <div class="bg-[#C8102E] text-white px-5 py-3.5 flex items-center justify-between gap-2">
                     <div class="font-bold text-sm">
                         PHẢN HỒI: <span class="text-amber-300 uppercase">{{ $submission->user->name }}</span>
                     </div>
@@ -147,7 +147,7 @@
                                 <div class="text-xs text-slate-500 mb-1 {{ $isMe ? 'text-right' : '' }}">
                                     <strong>{{ $chat->user->name }}</strong> ({{ $chat->user->role === 'teacher' ? 'Giảng viên' : 'Học viên' }})
                                 </div>
-                                <div class="p-3 rounded-xl shadow-sm text-sm whitespace-pre-wrap {{ $isMe ? 'bg-[#990000] text-white' : 'bg-white text-slate-800 border border-slate-200' }}">{{ $chat->content }}</div>
+                                <div class="p-3 rounded-xl shadow-sm text-sm whitespace-pre-wrap {{ $isMe ? 'bg-[#C8102E] text-white' : 'bg-white text-slate-800 border border-slate-200' }}">{{ $chat->content }}</div>
                                 <div class="text-[11px] text-slate-400 mt-1 text-right font-mono">
                                     {{ \Carbon\Carbon::parse($chat->created_at)->format('H:i d/m/Y') }}
                                 </div>

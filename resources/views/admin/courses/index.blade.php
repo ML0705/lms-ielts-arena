@@ -5,7 +5,7 @@
 @section('content')
 <div class="space-y-4">
     <div class="flex flex-wrap items-center justify-between gap-4">
-        <h2 class="text-xl font-bold text-[#990000]">QUẢN LÝ KHÓA HỌC</h2>
+        <h2 class="text-xl font-bold text-[#C8102E]">QUẢN LÝ KHÓA HỌC</h2>
         <x-button :href="route('admin.courses.create')" variant="primary">
             + Tạo khóa học
         </x-button>
@@ -15,7 +15,7 @@
     <div class="flex flex-wrap items-center gap-2 border-b border-slate-200 pb-3">
         <a
             href="{{ route('admin.courses.index', array_filter(['tab' => 'open', 'search' => $search !== '' ? $search : null])) }}"
-            class="inline-flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold transition-colors {{ $tab === 'open' ? 'bg-[#990000] text-white shadow-sm' : 'bg-white text-slate-700 border border-slate-300 hover:bg-slate-50' }}"
+            class="inline-flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold transition-colors {{ $tab === 'open' ? 'bg-[#C8102E] text-white shadow-sm' : 'bg-white text-slate-700 border border-slate-300 hover:bg-slate-50' }}"
         >
             <span>Khóa học đang mở</span>
             <span class="px-2 py-0.5 text-xs rounded-full {{ $tab === 'open' ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-600' }}">
@@ -24,7 +24,7 @@
         </a>
         <a
             href="{{ route('admin.courses.index', array_filter(['tab' => 'hidden', 'search' => $search !== '' ? $search : null])) }}"
-            class="inline-flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold transition-colors {{ $tab === 'hidden' ? 'bg-[#990000] text-white shadow-sm' : 'bg-white text-slate-700 border border-slate-300 hover:bg-slate-50' }}"
+            class="inline-flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold transition-colors {{ $tab === 'hidden' ? 'bg-[#C8102E] text-white shadow-sm' : 'bg-white text-slate-700 border border-slate-300 hover:bg-slate-50' }}"
         >
             <span>Khóa học đã ẩn</span>
             <span class="px-2 py-0.5 text-xs rounded-full {{ $tab === 'hidden' ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-600' }}">

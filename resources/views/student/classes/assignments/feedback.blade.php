@@ -23,7 +23,7 @@
         {{-- Cột phải: Khung chat phản hồi --}}
         <div class="lg:col-span-5 lg:sticky lg:top-20">
             <x-card :padding="false">
-                <div class="bg-[#990000] text-white px-5 py-3.5 font-bold text-sm">
+                <div class="bg-[#C8102E] text-white px-5 py-3.5 font-bold text-sm">
                     KHUNG CHAT PHẢN HỒI VỚI GIẢNG VIÊN
                 </div>
 
@@ -35,7 +35,7 @@
                                 <div class="text-xs text-slate-500 mb-1 {{ $isMe ? 'text-right' : '' }}">
                                     <strong>{{ $chat->user->name }}</strong> ({{ $chat->user->role === 'teacher' ? 'Giảng viên' : 'Học viên' }})
                                 </div>
-                                <div class="p-3 rounded-xl shadow-sm text-sm whitespace-pre-wrap {{ $isMe ? 'bg-[#990000] text-white' : 'bg-white text-slate-800 border border-slate-200' }}">{{ $chat->content }}</div>
+                                <div class="p-3 rounded-xl shadow-sm text-sm whitespace-pre-wrap {{ $isMe ? 'bg-[#C8102E] text-white' : 'bg-white text-slate-800 border border-slate-200' }}">{{ $chat->content }}</div>
                                 <div class="text-[11px] text-slate-400 mt-1 text-right font-mono">
                                     {{ \Carbon\Carbon::parse($chat->created_at)->format('H:i d/m/Y') }}
                                 </div>

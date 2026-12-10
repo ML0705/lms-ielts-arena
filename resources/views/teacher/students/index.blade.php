@@ -6,13 +6,13 @@
 <div class="space-y-5">
     <div class="flex flex-wrap items-center justify-between gap-4">
         <div>
-            <a href="{{ route('teacher.dashboard') }}" class="text-base font-bold text-slate-800 hover:text-[#990000]">
+            <a href="{{ route('teacher.dashboard') }}" class="text-base font-bold text-slate-800 hover:text-[#C8102E]">
                 ← LỚP HỌC - {{ $class->class_name }}
             </a>
             <div class="text-xs font-bold text-slate-500 mt-0.5">Tổng số học viên: {{ $students->total() }}</div>
         </div>
 
-        <select id="session-filter" class="rounded-lg border border-red-300 bg-white px-3 py-1.5 text-sm font-semibold text-slate-800 focus:border-[#990000] focus:ring-[#990000]">
+        <select id="session-filter" class="rounded-lg border border-red-300 bg-white px-3 py-1.5 text-sm font-semibold text-slate-800 focus:border-[#C8102E] focus:ring-[#C8102E]">
             <option value="all">-- Tất cả các buổi --</option>
             @foreach($class->lessonSessions as $index => $session)
                 <option value="{{ $session->id }}">

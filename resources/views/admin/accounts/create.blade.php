@@ -22,7 +22,7 @@
             <button
                 type="button"
                 @click="tab = 'single'"
-                :class="tab === 'single' ? 'bg-[#990000] text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'"
+                :class="tab === 'single' ? 'bg-[#C8102E] text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'"
                 class="px-4 py-2 rounded-lg text-sm font-semibold transition-colors"
             >
                 Tạo lẻ
@@ -30,7 +30,7 @@
             <button
                 type="button"
                 @click="tab = 'bulk'"
-                :class="tab === 'bulk' ? 'bg-[#990000] text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'"
+                :class="tab === 'bulk' ? 'bg-[#C8102E] text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'"
                 class="px-4 py-2 rounded-lg text-sm font-semibold transition-colors"
             >
                 Tạo hàng loạt
@@ -143,7 +143,7 @@
                                         type="text"
                                         x-model="row.name"
                                         class="w-full rounded-md border px-2.5 py-1.5 text-sm focus:outline-none focus:ring-2"
-                                        :class="(row.errors && row.errors.length > 0) ? 'border-red-400 bg-white focus:ring-red-200' : 'border-slate-300 bg-white focus:border-[#990000] focus:ring-red-100'"
+                                        :class="(row.errors && row.errors.length > 0) ? 'border-red-400 bg-white focus:ring-red-200' : 'border-slate-300 bg-white focus:border-[#C8102E] focus:ring-red-100'"
                                         placeholder="Họ tên"
                                     >
                                 </td>
@@ -152,7 +152,7 @@
                                         type="email"
                                         x-model="row.email"
                                         class="w-full rounded-md border px-2.5 py-1.5 text-sm focus:outline-none focus:ring-2"
-                                        :class="(row.errors && row.errors.length > 0) ? 'border-red-400 bg-white focus:ring-red-200' : 'border-slate-300 bg-white focus:border-[#990000] focus:ring-red-100'"
+                                        :class="(row.errors && row.errors.length > 0) ? 'border-red-400 bg-white focus:ring-red-200' : 'border-slate-300 bg-white focus:border-[#C8102E] focus:ring-red-100'"
                                         placeholder="email@example.com"
                                     >
                                 </td>
@@ -161,7 +161,7 @@
                                     <select
                                         x-model="row.role"
                                         class="w-full rounded-md border px-2.5 py-1.5 text-sm bg-white focus:outline-none focus:ring-2"
-                                        :class="(row.errors && row.errors.length > 0) ? 'border-red-400 focus:ring-red-200' : 'border-slate-300 focus:border-[#990000] focus:ring-red-100'"
+                                        :class="(row.errors && row.errors.length > 0) ? 'border-red-400 focus:ring-red-200' : 'border-slate-300 focus:border-[#C8102E] focus:ring-red-100'"
                                     >
                                         <option value="student">Học viên</option>
                                         <option value="teacher">Giáo viên</option>

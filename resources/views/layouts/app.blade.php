@@ -10,7 +10,7 @@
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     @stack('styles')
 </head>
-<body class="bg-slate-50 text-slate-800 antialiased">
+<body class="bg-[#F8FAFC] text-slate-800 antialiased">
 @php
     $currentUser = Auth::user();
     $role = $currentUser?->role;
@@ -18,8 +18,11 @@
     $unreadCount = $unreadNotificationCount ?? 0;
 
     $navLinkClass = fn (bool $active) => $active
-        ? 'flex items-center gap-2.5 px-4 py-2.5 text-sm font-semibold rounded-lg bg-[#990000] text-white shadow-sm'
-        : 'flex items-center gap-2.5 px-4 py-2.5 text-sm font-medium rounded-lg text-slate-700 hover:bg-red-50 hover:text-[#990000] transition-colors';
+        ? 'flex items-center gap-2.5 px-4 py-2.5 text-sm font-semibold rounded-xl bg-gradient-to-r from-[#C8102E] to-[#A00D25] text-white shadow-md shadow-red-200 border-l-4 border-[#D4AF37]'
+        : 'flex items-center gap-2.5 px-4 py-2.5 text-sm font-medium rounded-xl text-slate-700 border-l-4 border-transparent hover:bg-red-50 hover:text-[#C8102E] transition-colors';
+
+    // Tắt tuyết rơi khi học viên đang làm bài để tránh mất tập trung
+    $showSnow = ! request()->routeIs('student.classes.assignments.take');
 @endphp
 
 <div x-data="{ sidebarOpen: false }" class="min-h-screen flex">
@@ -35,18 +38,22 @@
     {{-- Left Sidebar --}}
     <aside
         :class="sidebarOpen ? 'translate-x-0' : '-translate-x-full'"
-        class="fixed inset-y-0 left-0 z-40 w-64 shrink-0 bg-[#FFFDF0] border-r border-slate-200 flex flex-col transition-transform duration-200 lg:static lg:translate-x-0"
+        class="fixed inset-y-0 left-0 z-40 w-64 shrink-0 bg-white border-r border-slate-200 flex flex-col transition-transform duration-200 lg:sticky lg:top-0 lg:h-screen lg:translate-x-0"
     >
-        <div class="h-16 flex items-center justify-between px-6 border-b border-amber-200/70">
-            <a href="{{ route('dashboard') }}" class="text-2xl font-extrabold tracking-wider text-[#990000]">
-                ARENA
+        <div class="relative h-16 flex items-center justify-between px-6 bg-gradient-to-r from-[#C8102E] to-[#8E0B20] overflow-hidden">
+            <div class="absolute inset-0 pointer-events-none opacity-[0.10]" style="background-image: radial-gradient(#fff 1.2px, transparent 1.2px); background-size: 14px 14px;" aria-hidden="true"></div>
+            <a href="{{ route('dashboard') }}" class="relative xmas-logo xmas-logo--on-red text-2xl font-extrabold tracking-[0.18em] text-white ml-2 mt-1">
+                @include('partials.xmas.hat')
+                <span>ARENA</span>
             </a>
-            <button type="button" @click="sidebarOpen = false" class="lg:hidden text-slate-500 hover:text-slate-800">
+            <button type="button" @click="sidebarOpen = false" class="relative lg:hidden text-white/80 hover:text-white">
                 <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
                 </svg>
             </button>
         </div>
+
+        <div class="xmas-candy-stripe"></div>
 
         <nav class="flex-1 overflow-y-auto px-3 py-4 space-y-1">
             @if ($role === 'admin')
@@ -68,8 +75,8 @@
                 </a>
 
                 @if ($classModel && request()->routeIs('ta.classes.*', 'ta.leave_requests.*'))
-                    <div class="pt-4 mt-4 border-t border-amber-200/70 space-y-1">
-                        <div class="px-4 pb-1 text-xs font-bold uppercase tracking-wider text-slate-500 truncate" title="{{ $classModel->class_name }}">
+                    <div class="pt-4 mt-4 border-t border-dashed border-red-100 space-y-1">
+                        <div class="px-4 pb-1 text-xs font-bold uppercase tracking-wider text-[#165B33] truncate" title="{{ $classModel->class_name }}">
                             Lớp: {{ $classModel->class_name }}
                         </div>
                         <a href="{{ route('ta.classes.attendance', $classModel->id) }}" class="{{ $navLinkClass(request()->routeIs('ta.classes.attendance*')) }}">
@@ -101,8 +108,8 @@
                 </a>
 
                 @if ($classModel && request()->routeIs('teacher.classes.*', 'teacher.classroom.*', 'teacher.materials.*', 'teacher.assignments.*', 'teacher.submissions.*'))
-                    <div class="pt-4 mt-4 border-t border-amber-200/70 space-y-1">
-                        <div class="px-4 pb-1 text-xs font-bold uppercase tracking-wider text-slate-500 truncate" title="{{ $classModel->class_name }}">
+                    <div class="pt-4 mt-4 border-t border-dashed border-red-100 space-y-1">
+                        <div class="px-4 pb-1 text-xs font-bold uppercase tracking-wider text-[#165B33] truncate" title="{{ $classModel->class_name }}">
                             Lớp: {{ $classModel->class_name }}
                         </div>
                         <a href="{{ route('teacher.classes.show', $classModel->id) }}" class="{{ $navLinkClass(request()->routeIs('teacher.classes.show')) }}">
@@ -140,8 +147,8 @@
                 </a>
 
                 @if ($classModel && request()->routeIs('student.classes.*'))
-                    <div class="pt-4 mt-4 border-t border-amber-200/70 space-y-1">
-                        <div class="px-4 pb-1 text-xs font-bold uppercase tracking-wider text-slate-500 truncate" title="{{ $classModel->class_name }}">
+                    <div class="pt-4 mt-4 border-t border-dashed border-red-100 space-y-1">
+                        <div class="px-4 pb-1 text-xs font-bold uppercase tracking-wider text-[#165B33] truncate" title="{{ $classModel->class_name }}">
                             Lớp: {{ $classModel->class_name }}
                         </div>
                         <a href="{{ route('student.classes.show', $classModel->id) }}" class="{{ $navLinkClass(request()->routeIs('student.classes.show', 'student.classes.assignments.*', 'student.classes.extensions.*')) }}">
@@ -158,15 +165,27 @@
             @endif
         </nav>
 
-        <div class="p-4 border-t border-amber-200/70 text-xs text-slate-500">
-            IELTS Arena LMS
+        <div class="relative p-4 border-t border-slate-100 bg-gradient-to-b from-white to-red-50/60 overflow-hidden">
+            <svg class="absolute right-3 bottom-2 w-14 h-14" viewBox="0 0 64 64" aria-hidden="true">
+                <polygon points="32,6 16,30 24,30 12,46 52,46 40,30 48,30" fill="#165B33"/>
+                <rect x="28" y="46" width="8" height="10" rx="1" fill="#7c4a1e"/>
+                <path d="M32 1 l2 4 4.5 .7 -3.2 3.1 .8 4.4 -4.1 -2.1 -4.1 2.1 .8 -4.4 -3.2 -3.1 4.5 -.7z" fill="#D4AF37"/>
+                <circle class="xmas-twinkle" cx="26" cy="26" r="2" fill="#C8102E"/>
+                <circle class="xmas-twinkle" style="animation-delay:.8s" cx="38" cy="36" r="2" fill="#D4AF37"/>
+                <circle class="xmas-twinkle" style="animation-delay:1.4s" cx="24" cy="40" r="2" fill="#ffffff"/>
+            </svg>
+            <div class="text-xs font-bold text-[#C8102E]">IELTS Arena LMS</div>
+            <div class="text-[11px] text-slate-500">❄ Giáng sinh an lành</div>
         </div>
     </aside>
 
     {{-- Right Content Wrapper --}}
     <div class="flex-1 min-w-0 flex flex-col">
         {{-- Top Header --}}
-        <header class="h-16 bg-white border-b border-slate-200 px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-4 sticky top-0 z-20">
+        <header class="relative h-16 bg-white/95 backdrop-blur border-b border-slate-200 px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-4 sticky top-0 z-20">
+            <div class="absolute left-0 right-0 -bottom-[18px] px-6 pointer-events-none hidden sm:block" aria-hidden="true">
+                @include('partials.xmas.lights', ['class' => 'opacity-80'])
+            </div>
             <div class="flex items-center gap-3 min-w-0">
                 <button
                     type="button"
@@ -191,7 +210,7 @@
 
             @auth
                 <div class="flex items-center gap-4 shrink-0">
-                    <a href="{{ route('notifications.index') }}" class="relative p-1.5 text-slate-500 hover:text-[#990000] transition-colors" title="Thông báo">
+                    <a href="{{ route('notifications.index') }}" class="relative p-1.5 text-slate-500 hover:text-[#C8102E] transition-colors" title="Thông báo">
                         <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/>
                         </svg>
@@ -203,11 +222,11 @@
                     </a>
 
                     <a href="{{ route('profile.edit') }}" class="flex items-center gap-2.5 text-right group">
-                        <div class="w-9 h-9 rounded-full bg-[#990000] text-white flex items-center justify-center font-bold text-sm shrink-0">
+                        <div class="w-9 h-9 rounded-full bg-gradient-to-br from-[#C8102E] to-[#8E0B20] text-white flex items-center justify-center font-bold text-sm shrink-0 ring-2 ring-[#D4AF37]/70 ring-offset-1">
                             {{ mb_strtoupper(mb_substr($currentUser->name, 0, 1)) }}
                         </div>
                         <div class="hidden sm:block leading-tight">
-                            <div class="text-sm font-semibold text-slate-800 group-hover:text-[#990000]">{{ $currentUser->name }}</div>
+                            <div class="text-sm font-semibold text-slate-800 group-hover:text-[#C8102E]">{{ $currentUser->name }}</div>
                             <div class="text-xs text-slate-500">{{ $currentUser->role_text }}</div>
                         </div>
                     </a>
@@ -262,6 +281,10 @@
         </main>
     </div>
 </div>
+
+@if ($showSnow)
+    @include('partials.xmas.snow', ['count' => 10, 'variant' => 'light'])
+@endif
 
 @stack('scripts')
 </body>

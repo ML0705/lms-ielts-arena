@@ -256,7 +256,7 @@
     {{-- Modal: Từ chối đơn (bắt buộc nhập lý do) --}}
     <div x-show="rejectOpen" x-transition.opacity class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50" style="display: none;">
         <div @click.outside="rejectOpen = false" class="w-full max-w-md bg-white rounded-xl border border-slate-200 shadow-xl overflow-hidden">
-            <div class="bg-[#7A0C0C] text-white px-6 py-4 flex items-center justify-between">
+            <div class="bg-[#A00D25] text-white px-6 py-4 flex items-center justify-between">
                 <h3 class="text-base font-bold">Xác nhận từ chối đơn xin nghỉ</h3>
                 <button type="button" @click="rejectOpen = false" class="text-white/80 hover:text-white">✕</button>
             </div>

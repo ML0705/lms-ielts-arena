@@ -10,7 +10,7 @@
                 <x-badge variant="primary" class="mb-2">{{ $isRegrading ? 'Sửa điểm bài làm' : 'Workspace chấm điểm giáo viên' }}</x-badge>
                 <h2 class="text-xl font-bold text-slate-800">{{ $distribution->assignment->title }}</h2>
                 <p class="text-sm text-slate-500 mt-1">
-                    Học viên: <strong class="text-[#990000]">{{ $submission->user->name }}</strong>
+                    Học viên: <strong class="text-[#C8102E]">{{ $submission->user->name }}</strong>
                     | Lượt làm bài: <strong>#{{ $submission->attempt_number }}</strong>
                     @if ($submission->submit_method)
                         | Hình thức: <strong>{{ $submission->submit_method }}</strong>
@@ -74,7 +74,7 @@
                                                 @endphp
                                                 <div class="p-3 rounded-lg border flex items-center justify-between gap-2 {{ $boxClass }}">
                                                     <label class="flex items-center gap-2 text-sm">
-                                                        <input type="radio" disabled {{ $isStudentSelected ? 'checked' : '' }} class="text-[#990000]">
+                                                        <input type="radio" disabled {{ $isStudentSelected ? 'checked' : '' }} class="text-[#C8102E]">
                                                         <span><strong>{{ $option->option_letter }}.</strong> {{ $option->option_content }}</span>
                                                     </label>
                                                     @if ($isCorrectOption)
@@ -141,7 +141,7 @@
                                                             value="{{ old($wErrKey, $writing->teacher_score) }}"
                                                             @disabled($isClassEnded)
                                                             placeholder="0.0 - 9.0"
-                                                            class="w-full rounded-lg border {{ $errors->has($wErrKey) ? 'border-red-500' : 'border-amber-400' }} bg-white py-2 text-center text-lg font-bold text-[#990000] disabled:bg-slate-100 disabled:text-slate-400">
+                                                            class="w-full rounded-lg border {{ $errors->has($wErrKey) ? 'border-red-500' : 'border-amber-400' }} bg-white py-2 text-center text-lg font-bold text-[#C8102E] disabled:bg-slate-100 disabled:text-slate-400">
                                                     </div>
                                                 </div>
                                             @endif
@@ -178,7 +178,7 @@
                                                             value="{{ old($sErrKey, $speaking->teacher_score) }}"
                                                             @disabled($isClassEnded)
                                                             placeholder="0.0 - 9.0"
-                                                            class="w-full rounded-lg border {{ $errors->has($sErrKey) ? 'border-red-500' : 'border-sky-400' }} bg-white py-2 text-center text-lg font-bold text-[#990000] disabled:bg-slate-100 disabled:text-slate-400">
+                                                            class="w-full rounded-lg border {{ $errors->has($sErrKey) ? 'border-red-500' : 'border-sky-400' }} bg-white py-2 text-center text-lg font-bold text-[#C8102E] disabled:bg-slate-100 disabled:text-slate-400">
                                                     </div>
                                                 </div>
                                             @endif
@@ -252,7 +252,7 @@
                                     @foreach ($gradeHistories as $hist)
                                         <li>
                                             <span class="font-mono text-slate-400">{{ \Illuminate\Support\Carbon::parse($hist->changed_at)->format('d/m H:i') }}:</span>
-                                            <strong>{{ number_format((float) $hist->old_grade, 1) }}</strong> → <strong class="text-[#990000]">{{ number_format((float) $hist->new_grade, 1) }}</strong>
+                                            <strong>{{ number_format((float) $hist->old_grade, 1) }}</strong> → <strong class="text-[#C8102E]">{{ number_format((float) $hist->new_grade, 1) }}</strong>
                                         </li>
                                     @endforeach
                                 </ul>

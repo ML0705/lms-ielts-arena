@@ -5,7 +5,7 @@
 @section('content')
 <div class="space-y-6">
     <div class="flex flex-wrap items-center justify-between gap-4">
-        <h2 class="text-xl font-bold text-[#990000]">DANH SÁCH TÀI KHOẢN</h2>
+        <h2 class="text-xl font-bold text-[#C8102E]">DANH SÁCH TÀI KHOẢN</h2>
         <x-button :href="route('admin.accounts.create')" variant="primary">
             + Tạo tài khoản
         </x-button>

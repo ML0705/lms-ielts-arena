@@ -6,7 +6,7 @@
 ])
 
 <div {{ $attributes->merge([
-    'class' => 'bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden' . ($accent ? ' border-l-4 border-l-[#990000]' : ''),
+    'class' => 'bg-white rounded-2xl border border-slate-200 shadow-sm shadow-red-100/50 overflow-hidden' . ($accent ? ' border-l-4 border-l-[#C8102E]' : ''),
 ]) }}>
     @if ($title || isset($actions))
         <div class="px-6 py-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3">

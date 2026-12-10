@@ -378,7 +378,7 @@
         const typeOptions = `@foreach ($questionTypes as $typeKey => $typeLabel)<option value="{{ $typeKey }}">{{ $typeLabel }}</option>@endforeach`;
         const optionRows = ['A', 'B', 'C', 'D'].map(letter => `
             <div class="flex items-center gap-2 bg-white rounded-lg border border-slate-200 px-3 py-2">
-                <input type="radio" name="questions[${idx}][correct_mc]" value="${letter}" class="text-[#990000]">
+                <input type="radio" name="questions[${idx}][correct_mc]" value="${letter}" class="text-[#C8102E]">
                 <span class="font-bold text-xs text-slate-700 w-4">${letter}.</span>
                 <input type="text" name="questions[${idx}][options][${letter}]" value="" class="flex-1 border-0 p-0 text-sm focus:ring-0" placeholder="Nội dung phương án ${letter}">
             </div>

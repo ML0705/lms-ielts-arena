@@ -49,7 +49,7 @@
         </div>
 
         <div class="flex items-center justify-between pt-2">
-            <a href="{{ route('login') }}" class="text-sm font-medium text-slate-600 hover:text-[#990000] hover:underline">
+            <a href="{{ route('login') }}" class="text-sm font-medium text-slate-600 hover:text-[#C8102E] hover:underline">
                 Quay lại đăng nhập
             </a>
 

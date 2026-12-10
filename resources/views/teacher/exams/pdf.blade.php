@@ -5,16 +5,16 @@
     <meta charset="UTF-8">
     <style>
         body { font-family: DejaVu Sans, sans-serif; font-size: 12px; color: #1e293b; line-height: 1.5; }
-        .header { border-bottom: 2px solid #990000; padding-bottom: 8px; margin-bottom: 14px; text-align: center; }
+        .header { border-bottom: 2px solid #C8102E; padding-bottom: 8px; margin-bottom: 14px; text-align: center; }
         .code { font-size: 11px; color: #64748b; }
-        h1 { font-size: 16px; color: #990000; margin: 4px 0; }
+        h1 { font-size: 16px; color: #C8102E; margin: 4px 0; }
         .desc { font-size: 11px; color: #475569; margin-top: 4px; }
-        h3 { font-size: 13px; background: #f8fafc; border-left: 4px solid #990000; padding: 5px 8px; margin: 14px 0 8px; }
+        h3 { font-size: 13px; background: #f8fafc; border-left: 4px solid #C8102E; padding: 5px 8px; margin: 14px 0 8px; }
         .passage { border: 1px solid #cbd5e1; background: #ffffff; padding: 10px; margin: 8px 0 12px; }
         .question { margin: 8px 0 10px; }
         .option { margin-left: 16px; margin-top: 2px; }
-        .answer { color: #990000; font-weight: bold; }
-        .blank-answer { margin-left: 16px; margin-top: 4px; color: #990000; font-weight: bold; }
+        .answer { color: #C8102E; font-weight: bold; }
+        .blank-answer { margin-left: 16px; margin-top: 4px; color: #C8102E; font-weight: bold; }
     </style>
 </head>
 <body>

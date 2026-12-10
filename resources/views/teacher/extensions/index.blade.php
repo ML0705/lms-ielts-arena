@@ -199,7 +199,7 @@
                             x-model="approvedDeadline"
                             required
                             class="w-full rounded-lg border text-sm shadow-sm px-3 py-2 focus:outline-none focus:ring-2"
-                            :class="approveError ? 'border-red-500 text-red-900 focus:border-red-500 focus:ring-red-200' : 'border-slate-300 text-slate-800 focus:border-[#990000] focus:ring-red-100'"
+                            :class="approveError ? 'border-red-500 text-red-900 focus:border-red-500 focus:ring-red-200' : 'border-slate-300 text-slate-800 focus:border-[#C8102E] focus:ring-red-100'"
                         >
                         <p class="mt-1 text-xs text-slate-500">Hạn mới phải sau hạn nộp hiện tại, sau thời điểm hiện tại và không sau ngày kết thúc lớp.</p>
                         <p x-show="approveError" x-text="approveError" class="mt-1 text-xs font-medium text-red-600"></p>
@@ -257,7 +257,7 @@
                             required
                             placeholder="Nhập lý do từ chối yêu cầu gia hạn..."
                             class="w-full rounded-lg border text-sm shadow-sm px-3 py-2 focus:outline-none focus:ring-2"
-                            :class="rejectError ? 'border-red-500 text-red-900 focus:border-red-500 focus:ring-red-200' : 'border-slate-300 text-slate-800 focus:border-[#990000] focus:ring-red-100'"
+                            :class="rejectError ? 'border-red-500 text-red-900 focus:border-red-500 focus:ring-red-200' : 'border-slate-300 text-slate-800 focus:border-[#C8102E] focus:ring-red-100'"
                         ></textarea>
                         <p x-show="rejectError" x-text="rejectError" class="mt-1 text-xs font-medium text-red-600"></p>
                     </div>

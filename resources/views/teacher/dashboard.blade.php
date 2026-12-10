@@ -4,10 +4,10 @@
 
 @section('content')
 <div class="space-y-6">
-    <div class="text-center">
-        <h2 class="text-2xl font-bold text-[#990000]">BẢNG ĐIỀU KHIỂN GIẢNG VIÊN</h2>
-        <p class="text-sm text-slate-500 mt-1">Học kỳ II - Năm học 2026 | Hôm nay là ngày {{ date('d/m/Y') }}</p>
-    </div>
+    @include('partials.xmas.dashboard-hero', [
+        'title' => 'BẢNG ĐIỀU KHIỂN GIẢNG VIÊN',
+        'subtitle' => 'Học kỳ II - Năm học 2026 | Hôm nay là ngày ' . date('d/m/Y'),
+    ])
 
     <div class="flex flex-wrap items-center justify-between gap-4">
         <div class="w-full sm:w-80">

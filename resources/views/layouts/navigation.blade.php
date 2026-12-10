@@ -24,9 +24,9 @@
                     <x-slot name="trigger">
                         <button class="inline-flex items-center px-3 py-2 border border-transparent text-sm leading-4 font-medium rounded-md text-gray-500 bg-white hover:text-gray-700 focus:outline-none transition ease-in-out duration-150">
                             @if(Auth::user()->avatar)
-                                <img src="{{ asset('storage/' . Auth::user()->avatar) }}" alt="Avatar" class="w-8 h-8 rounded-full object-cover me-2 border-2" style="border-color: #990000;">
+                                <img src="{{ asset('storage/' . Auth::user()->avatar) }}" alt="Avatar" class="w-8 h-8 rounded-full object-cover me-2 border-2" style="border-color: #C8102E;">
                             @else
-                                <div class="w-8 h-8 rounded-full flex items-center justify-center font-bold text-white text-xs me-2" style="background-color: #990000;">
+                                <div class="w-8 h-8 rounded-full flex items-center justify-center font-bold text-white text-xs me-2" style="background-color: #C8102E;">
                                     {{ strtoupper(substr(Auth::user()->name, 0, 1)) }}
                                 </div>
                             @endif

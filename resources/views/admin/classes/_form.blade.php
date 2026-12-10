@@ -208,7 +208,7 @@
                 />
                 <p class="mt-1 text-xs text-slate-500">
                     Dự kiến tự tính:
-                    <span class="font-semibold text-[#990000]" x-text="formatDisplayDate(calculatedEndDate)">—</span>
+                    <span class="font-semibold text-[#C8102E]" x-text="formatDisplayDate(calculatedEndDate)">—</span>
                     (chỉ được gia hạn lớn hơn ngày dự kiến).
                 </p>
             </div>

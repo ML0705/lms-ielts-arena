@@ -55,7 +55,7 @@
                     : 'Chỉ người tạo mới có thể sửa/xóa bài tập này';
             @endphp
             <tr class="hover:bg-slate-50">
-                <td class="px-4 py-3 text-center font-mono text-xs font-bold text-[#990000]">
+                <td class="px-4 py-3 text-center font-mono text-xs font-bold text-[#C8102E]">
                     {{ $examCode }}
                 </td>
                 <td class="px-4 py-3">
@@ -101,13 +101,13 @@
                             >
                                 <a
                                     href="{{ route('teacher.exams.download', [$exam->id, 'de']) }}"
-                                    class="block px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-red-50 hover:text-[#990000]"
+                                    class="block px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-red-50 hover:text-[#C8102E]"
                                 >
                                     Tải đề (PDF)
                                 </a>
                                 <a
                                     href="{{ route('teacher.exams.download', [$exam->id, 'dap-an']) }}"
-                                    class="block px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-red-50 hover:text-[#990000]"
+                                    class="block px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-red-50 hover:text-[#C8102E]"
                                 >
                                     Tải đáp án (PDF)
                                 </a>

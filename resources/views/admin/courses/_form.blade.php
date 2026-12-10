@@ -141,7 +141,7 @@
                     <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
                         Mục tiêu Overall (tự tính)
                     </div>
-                    <div class="text-xl font-extrabold text-[#990000]" x-text="computedOverall">
+                    <div class="text-xl font-extrabold text-[#C8102E]" x-text="computedOverall">
                         {{ $course?->output_overall !== null ? number_format((float) $course->output_overall, 1) : '—' }}
                     </div>
                 </div>

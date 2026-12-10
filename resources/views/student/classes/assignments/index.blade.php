@@ -5,7 +5,7 @@
 @section('content')
 <div class="space-y-5">
     <div class="flex flex-wrap items-center justify-between gap-3">
-        <h2 class="text-lg font-bold uppercase text-[#990000]">Danh sách bài tập được giao</h2>
+        <h2 class="text-lg font-bold uppercase text-[#C8102E]">Danh sách bài tập được giao</h2>
         <x-badge variant="secondary">Tổng số: {{ $distributions->count() }} bài</x-badge>
     </div>
 

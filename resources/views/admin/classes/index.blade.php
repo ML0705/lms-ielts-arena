@@ -6,7 +6,7 @@
 <div class="space-y-6">
     <div class="flex flex-wrap items-center justify-between gap-4">
         <div>
-            <h2 class="text-xl font-bold text-[#990000]">QUẢN LÝ DANH SÁCH LỚP HỌC</h2>
+            <h2 class="text-xl font-bold text-[#C8102E]">QUẢN LÝ DANH SÁCH LỚP HỌC</h2>
             @if($selectedCourse)
                 <p class="text-sm text-slate-600 mt-0.5">
                     Khóa học: <span class="font-semibold text-slate-800">{{ $selectedCourse->name }}</span>
@@ -71,7 +71,7 @@
             @endphp
             <tr class="hover:bg-slate-50">
                 <td class="px-4 py-3 text-center">{{ $classes->firstItem() + $index }}</td>
-                <td class="px-4 py-3 text-center font-bold text-[#990000] whitespace-nowrap">
+                <td class="px-4 py-3 text-center font-bold text-[#C8102E] whitespace-nowrap">
                     {{ $class->class_code ?? '#' . $class->id }}
                 </td>
                 <td class="px-4 py-3">

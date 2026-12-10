@@ -37,14 +37,14 @@
             <td class="px-4 py-3 text-center">2</td>
             <td class="px-4 py-3 font-semibold text-slate-800">Điểm kiểm tra giữa kỳ</td>
             <td class="px-4 py-3 text-center text-slate-600">30%</td>
-            <td class="px-4 py-3 text-center font-bold text-[#990000]">8.5 / 10</td>
+            <td class="px-4 py-3 text-center font-bold text-[#C8102E]">8.5 / 10</td>
             <td class="px-4 py-3 text-slate-500">Logics xử lý tốt, giao diện tối ưu.</td>
         </tr>
         <tr>
             <td class="px-4 py-3 text-center">3</td>
             <td class="px-4 py-3 font-semibold text-slate-800">Điểm thi bảo vệ cuối kỳ</td>
             <td class="px-4 py-3 text-center text-slate-600">60%</td>
-            <td class="px-4 py-3 text-center font-bold text-[#990000]">9.0 / 10</td>
+            <td class="px-4 py-3 text-center font-bold text-[#C8102E]">9.0 / 10</td>
             <td class="px-4 py-3 text-slate-500">Bảo vệ đồ án xuất sắc, trả lời vấn đáp tốt.</td>
         </tr>
         <tr class="bg-slate-50 font-bold border-t-2 border-slate-300">

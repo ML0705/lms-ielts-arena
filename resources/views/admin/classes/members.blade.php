@@ -51,7 +51,7 @@
                     ← Danh sách lớp học
                 </x-button>
                 <div class="flex flex-wrap items-center gap-2 pt-1">
-                    <h2 class="text-xl font-bold text-[#990000]">
+                    <h2 class="text-xl font-bold text-[#C8102E]">
                         THÀNH VIÊN LỚP HỌC: {{ $class->class_name }}
                     </h2>
                     @if($class->class_code)
@@ -171,7 +171,7 @@
                     <x-button :href="route('admin.classes.members', $class->id)" variant="outline" size="sm">
                         ← Quay về danh sách thành viên
                     </x-button>
-                    <h2 class="text-xl font-bold text-[#990000] mt-2">
+                    <h2 class="text-xl font-bold text-[#C8102E] mt-2">
                         THÊM THÀNH VIÊN VÀO LỚP: {{ $class->class_name }}
                     </h2>
                 </div>
@@ -182,7 +182,7 @@
                     <button
                         type="button"
                         @click="tab = 'single'"
-                        :class="tab === 'single' ? 'bg-[#990000] text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'"
+                        :class="tab === 'single' ? 'bg-[#C8102E] text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'"
                         class="px-4 py-2 rounded-lg text-sm font-semibold transition-colors"
                     >
                         Thêm từng thành viên
@@ -190,7 +190,7 @@
                     <button
                         type="button"
                         @click="tab = 'bulk'"
-                        :class="tab === 'bulk' ? 'bg-[#990000] text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'"
+                        :class="tab === 'bulk' ? 'bg-[#C8102E] text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'"
                         class="px-4 py-2 rounded-lg text-sm font-semibold transition-colors"
                     >
                         Thêm hàng loạt
@@ -252,7 +252,7 @@
                             @input="fetchUsers()"
                             placeholder="Nhập email hoặc tên tài khoản..."
                             autocomplete="off"
-                            class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 shadow-sm focus:border-[#990000] focus:outline-none focus:ring-2 focus:ring-red-100"
+                            class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 shadow-sm focus:border-[#C8102E] focus:outline-none focus:ring-2 focus:ring-red-100"
                         >
                         <p class="mt-1 text-xs text-slate-500">
                             Chỉ hiển thị tài khoản đang hoạt động, chưa có trong lớp và học viên không đang tham gia lớp khác cùng khoảng thời gian.
@@ -286,7 +286,7 @@
                                                 name="user_ids[]"
                                                 :value="user.id"
                                                 x-model="selectedIds"
-                                                class="h-4 w-4 rounded border-slate-300 text-[#990000] focus:ring-[#990000]"
+                                                class="h-4 w-4 rounded border-slate-300 text-[#C8102E] focus:ring-[#C8102E]"
                                             >
                                         </td>
                                         <td class="px-4 py-3 text-center font-bold text-slate-800" x-text="'#' + user.id"></td>
@@ -372,7 +372,7 @@
                                                 type="text"
                                                 x-model="row.lookup"
                                                 class="w-full rounded-md border px-2.5 py-1.5 text-sm focus:outline-none focus:ring-2"
-                                                :class="(row.errors && row.errors.length > 0) ? 'border-red-400 bg-white focus:ring-red-200' : 'border-slate-300 bg-white focus:border-[#990000] focus:ring-red-100'"
+                                                :class="(row.errors && row.errors.length > 0) ? 'border-red-400 bg-white focus:ring-red-200' : 'border-slate-300 bg-white focus:border-[#C8102E] focus:ring-red-100'"
                                                 placeholder="Mã hoặc email"
                                             >
                                         </td>

@@ -23,7 +23,7 @@
                 id="session-filter"
                 x-model="selectedSession"
                 @change="clientError = ''"
-                class="rounded-lg border border-red-300 bg-white px-3 py-1.5 text-sm font-semibold text-slate-800 focus:border-[#990000] focus:ring-[#990000]"
+                class="rounded-lg border border-red-300 bg-white px-3 py-1.5 text-sm font-semibold text-slate-800 focus:border-[#C8102E] focus:ring-[#C8102E]"
             >
                 <option value="all">-- Tất cả các buổi --</option>
                 @foreach($lessonSessions as $index => $session)
@@ -65,9 +65,9 @@
             <x-table>
                 <x-slot:head>
                     <tr>
-                        <th rowspan="2" class="sticky left-0 z-20 bg-[#7A0C0C] px-2 py-3 text-center text-xs font-semibold uppercase border border-red-900/30 w-[56px] min-w-[56px] max-w-[56px]">STT</th>
-                        <th rowspan="2" class="sticky left-[56px] z-20 bg-[#7A0C0C] px-2 py-3 text-center text-xs font-semibold uppercase border border-red-900/30 w-[96px] min-w-[96px] max-w-[96px]">Mã HV</th>
-                        <th rowspan="2" class="sticky left-[152px] z-20 bg-[#7A0C0C] px-4 py-3 text-left text-xs font-semibold uppercase border border-red-900/30 w-[208px] min-w-[208px] max-w-[208px] shadow-[2px_0_6px_-2px_rgba(0,0,0,0.25)]">Họ tên</th>
+                        <th rowspan="2" class="sticky left-0 z-20 bg-[#A00D25] px-2 py-3 text-center text-xs font-semibold uppercase border border-red-900/30 w-[56px] min-w-[56px] max-w-[56px]">STT</th>
+                        <th rowspan="2" class="sticky left-[56px] z-20 bg-[#A00D25] px-2 py-3 text-center text-xs font-semibold uppercase border border-red-900/30 w-[96px] min-w-[96px] max-w-[96px]">Mã HV</th>
+                        <th rowspan="2" class="sticky left-[152px] z-20 bg-[#A00D25] px-4 py-3 text-left text-xs font-semibold uppercase border border-red-900/30 w-[208px] min-w-[208px] max-w-[208px] shadow-[2px_0_6px_-2px_rgba(0,0,0,0.25)]">Họ tên</th>
                         @foreach($lessonSessions as $index => $session)
                             <th
                                 colspan="2"

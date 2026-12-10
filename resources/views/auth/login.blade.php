@@ -75,14 +75,14 @@
                     name="remember"
                     value="1"
                     @checked(old('remember'))
-                    class="rounded border-slate-300 shadow-sm text-[#990000] focus:ring-[#990000]"
-                    style="accent-color: #990000;"
+                    class="rounded border-slate-300 shadow-sm text-[#C8102E] focus:ring-[#C8102E]"
+                    style="accent-color: #C8102E;"
                 >
                 <span class="ms-2 text-sm text-slate-600">Ghi nhớ đăng nhập</span>
             </label>
 
             @if (Route::has('password.request'))
-                <a class="text-sm font-medium text-[#990000] hover:underline" href="{{ route('password.request') }}">
+                <a class="text-sm font-medium text-[#C8102E] hover:underline" href="{{ route('password.request') }}">
                     Quên mật khẩu?
                 </a>
             @endif

@@ -40,11 +40,11 @@
         </div>
 
         <div class="flex items-center justify-end mt-4">
-            <a class="underline text-sm rounded-md focus:outline-none" href="{{ route('login') }}" style="color: #990000;">
+            <a class="underline text-sm rounded-md focus:outline-none" href="{{ route('login') }}" style="color: #C8102E;">
                 {{ __('Đã có tài khoản?') }}
             </a>
 
-            <button type="submit" class="ms-4 px-4 py-2 rounded-lg text-white font-semibold transition" style="background-color: #990000;">
+            <button type="submit" class="ms-4 px-4 py-2 rounded-lg text-white font-semibold transition" style="background-color: #C8102E;">
                 {{ __('Đăng ký') }}
             </button>
         </div>

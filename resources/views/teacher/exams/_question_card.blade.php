@@ -104,7 +104,7 @@
                             name="questions[{{ $qIdx }}][correct_mc]"
                             value="{{ $letter }}"
                             @checked(($question['correct'] ?? '') === $letter)
-                            class="text-[#990000] focus:ring-[#990000]"
+                            class="text-[#C8102E] focus:ring-[#C8102E]"
                         >
                         <span class="font-bold text-xs text-slate-700 w-4">{{ $letter }}.</span>
                         <input
@@ -129,7 +129,7 @@
                         name="questions[{{ $qIdx }}][correct_tf]"
                         value="True"
                         @checked(in_array($question['correct'] ?? '', ['True', 'Đúng'], true))
-                        class="text-[#990000] focus:ring-[#990000]"
+                        class="text-[#C8102E] focus:ring-[#C8102E]"
                     >
                     <span>True (A)</span>
                 </label>
@@ -139,7 +139,7 @@
                         name="questions[{{ $qIdx }}][correct_tf]"
                         value="False"
                         @checked(in_array($question['correct'] ?? '', ['False', 'Sai'], true))
-                        class="text-[#990000] focus:ring-[#990000]"
+                        class="text-[#C8102E] focus:ring-[#C8102E]"
                     >
                     <span>False (B)</span>
                 </label>
