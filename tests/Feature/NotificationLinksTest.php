@@ -212,10 +212,36 @@ class NotificationLinksTest extends TestCase
             ->get(route('notifications.open', $recFeedback))
             ->assertRedirect(route('student.classes.assignments.submissions.feedback', [$this->classRunning, $this->distribution, $this->submission]));
 
-        // Bấm vào thông báo đơn nghỉ -> chuyển tới student.leave_requests.index
+        // Bấm vào thông báo đơn nghỉ (bị từ chối) -> chuyển tới student.leave_requests.index?tab=rejected
         $this->actingAs($this->studentActive)
             ->get(route('notifications.open', $recLeave))
-            ->assertRedirect(route('student.leave_requests.index'));
+            ->assertRedirect(route('student.leave_requests.index', ['tab' => 'rejected']));
+
+        // Đơn xin nghỉ được duyệt -> tab=approved; hoàn tác -> tab=pending
+        $notifLeaveApproved = $this->notifications->send(
+            'Kết quả đơn xin nghỉ học',
+            'Đơn xin nghỉ học của bạn tại lớp IELTS-K1 đã được duyệt.',
+            $this->studentActive,
+            $this->ta->id,
+            'leave_request_updated'
+        );
+        $recLeaveApproved = NotificationRecipient::where('notification_id', $notifLeaveApproved->id)->firstOrFail();
+
+        $notifLeaveReverted = $this->notifications->send(
+            'Hoàn tác xử lý đơn xin nghỉ học',
+            'Đơn xin nghỉ học của bạn đã được chuyển lại về trạng thái Chờ duyệt.',
+            $this->studentActive,
+            $this->ta->id,
+            'leave_request_reverted'
+        );
+        $recLeaveReverted = NotificationRecipient::where('notification_id', $notifLeaveReverted->id)->firstOrFail();
+
+        $this->actingAs($this->studentActive)
+            ->get(route('notifications.open', $recLeaveApproved))
+            ->assertRedirect(route('student.leave_requests.index', ['tab' => 'approved']));
+        $this->actingAs($this->studentActive)
+            ->get(route('notifications.open', $recLeaveReverted))
+            ->assertRedirect(route('student.leave_requests.index', ['tab' => 'pending']));
 
         // Bấm vào cảnh báo vắng học -> tổng kết; cảnh báo thiếu bài -> danh sách bài tập
         $this->actingAs($this->studentActive)
@@ -344,7 +370,7 @@ class NotificationLinksTest extends TestCase
 
         $this->actingAs($this->ta)
             ->get(route('notifications.open', $recTaLeave))
-            ->assertRedirect(route('ta.classes.leave_requests', $this->classRunning));
+            ->assertRedirect(route('ta.classes.leave_requests', ['class' => $this->classRunning, 'tab' => 'pending']));
 
         $this->actingAs($this->admin)
             ->get(route('notifications.open', $recAdmin))

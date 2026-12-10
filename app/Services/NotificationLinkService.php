@@ -6,6 +6,7 @@ use App\Enums\ClassMemberStatus;
 use App\Models\AssignmentDistribution;
 use App\Models\AssignmentExtension;
 use App\Models\CourseClass;
+use App\Models\LeaveRequest;
 use App\Models\Notification;
 use App\Models\NotificationRecipient;
 use App\Models\Submission;
@@ -74,6 +75,7 @@ class NotificationLinkService
         $distributionIds = [];
         $submissionIds = [];
         $extensionIds = [];
+        $leaveRequestIds = [];
         $classIds = [];
         $needsLegacyExtensions = false;
         $needsLegacyClassLookup = false;
@@ -94,6 +96,15 @@ class NotificationLinkService
             }
             if (! empty($meta['extension_id'])) {
                 $extensionIds[] = (int) $meta['extension_id'];
+            }
+            if (! empty($meta['leave_request_id'])) {
+                $leaveRequestIds[] = (int) $meta['leave_request_id'];
+            }
+            if (str_starts_with($type, 'leave_request_rejected:')) {
+                $parsedLeaveId = (int) Str::after($type, 'leave_request_rejected:');
+                if ($parsedLeaveId > 0) {
+                    $leaveRequestIds[] = $parsedLeaveId;
+                }
             }
             if (str_starts_with($type, 'assignment_opened:')) {
                 $parsed = (int) Str::after($type, 'assignment_opened:');
@@ -136,6 +147,7 @@ class NotificationLinkService
         $distributionIds = array_values(array_unique(array_filter($distributionIds)));
         $submissionIds = array_values(array_unique(array_filter($submissionIds)));
         $extensionIds = array_values(array_unique(array_filter($extensionIds)));
+        $leaveRequestIds = array_values(array_unique(array_filter($leaveRequestIds)));
 
         $distributions = $distributionIds !== []
             ? AssignmentDistribution::with('lessonSession')
@@ -153,6 +165,12 @@ class NotificationLinkService
 
         $extensions = $extensionIds !== []
             ? AssignmentExtension::whereIn('id', $extensionIds)
+                ->get(['id', 'status'])
+                ->keyBy('id')
+            : collect();
+
+        $leaveRequests = ($leaveRequestIds !== [] && DB::getSchemaBuilder()->hasTable('leave_requests'))
+            ? LeaveRequest::whereIn('id', $leaveRequestIds)
                 ->get(['id', 'status'])
                 ->keyBy('id')
             : collect();
@@ -193,6 +211,7 @@ class NotificationLinkService
             'distributions' => $distributions,
             'submissions' => $submissions,
             'extensions' => $extensions,
+            'leaveRequests' => $leaveRequests,
             'legacyExtensions' => $legacyExtensions,
             'legacyClasses' => $legacyClasses,
         ];
@@ -320,10 +339,22 @@ class NotificationLinkService
         }
 
         // Đơn xin nghỉ học
+        $leaveRequestId = ! empty($meta['leave_request_id']) ? (int) $meta['leave_request_id'] : null;
+        if (! $leaveRequestId && str_starts_with($type, 'leave_request_rejected:')) {
+            $parsedLeaveId = (int) Str::after($type, 'leave_request_rejected:');
+            $leaveRequestId = $parsedLeaveId > 0 ? $parsedLeaveId : null;
+        }
+        $leaveTab = $this->resolveLeaveRequestTab($notification, $leaveRequestId, $context);
+
         if ($type === 'leave_request_submitted') {
             if ($user->isTA() && $classId && $this->canStaffAccessClass($classId, $context) && Route::has('ta.classes.leave_requests')) {
+                $params = ['class' => $classId];
+                if ($leaveTab && in_array($leaveTab, ['pending', 'approved', 'rejected'], true)) {
+                    $params['tab'] = $leaveTab;
+                }
+
                 return [
-                    'url' => route('ta.classes.leave_requests', $classId),
+                    'url' => route('ta.classes.leave_requests', $params),
                     'label' => 'Xem đơn xin nghỉ',
                 ];
             }
@@ -335,8 +366,10 @@ class NotificationLinkService
             || $type === 'leave_request_reverted'
             || str_starts_with($type, 'leave_request_rejected:')) {
             if ($user->isStudent() && Route::has('student.leave_requests.index')) {
+                $params = $leaveTab ? ['tab' => $leaveTab] : [];
+
                 return [
-                    'url' => route('student.leave_requests.index'),
+                    'url' => route('student.leave_requests.index', $params),
                     'label' => 'Xem đơn xin nghỉ',
                 ];
             }
@@ -526,6 +559,39 @@ class NotificationLinkService
         }
 
         return $matched;
+    }
+
+    private function resolveLeaveRequestTab(Notification $notification, ?int $leaveRequestId, array $context): ?string
+    {
+        if ($leaveRequestId && $context['leaveRequests']->has($leaveRequestId)) {
+            return match ($context['leaveRequests']->get($leaveRequestId)->status) {
+                'Nháp', 'draft' => 'draft',
+                'Chờ duyệt', 'pending' => 'pending',
+                'Đã duyệt', 'approved' => 'approved',
+                'Từ chối', 'rejected' => 'rejected',
+                default => null,
+            };
+        }
+
+        $type = (string) ($notification->type ?? '');
+        $content = mb_strtolower((string) ($notification->content ?? ''));
+
+        if (str_starts_with($type, 'leave_request_rejected:')) {
+            return 'rejected';
+        }
+        if ($type === 'leave_request_reverted' || $type === 'leave_request_submitted') {
+            return 'pending';
+        }
+        if ($type === 'leave_request_updated') {
+            if (str_contains($content, 'từ chối')) {
+                return 'rejected';
+            }
+            if (str_contains($content, 'duyệt')) {
+                return 'approved';
+            }
+        }
+
+        return null;
     }
 
     private function typeUsesClassLookup(string $type): bool
