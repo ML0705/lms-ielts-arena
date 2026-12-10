@@ -15,6 +15,7 @@ class Notification extends Model
         'title',
         'content',
         'type',
+        'meta',
         'sent_at',
         'sender_id',
     ];
@@ -22,6 +23,7 @@ class Notification extends Model
     protected function casts(): array
     {
         return [
+            'meta' => 'array',
             'sent_at' => 'datetime',
         ];
     }

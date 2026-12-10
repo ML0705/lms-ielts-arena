@@ -190,7 +190,11 @@ class LeaveRequestService
             $leaveRequest->student,
             $ta->id,
             $notificationType,
-            true
+            true,
+            meta: [
+                'class_id' => $leaveRequest->lessonSession?->course_class_id,
+                'leave_request_id' => $leaveRequest->id,
+            ]
         );
 
         return $tab;
@@ -263,7 +267,11 @@ class LeaveRequestService
             $leaveRequest->student,
             $ta->id,
             'leave_request_reverted',
-            true
+            true,
+            meta: [
+                'class_id' => $leaveRequest->lessonSession?->course_class_id,
+                'leave_request_id' => $leaveRequest->id,
+            ]
         );
     }
 

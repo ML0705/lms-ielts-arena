@@ -135,7 +135,7 @@
                         <td class="px-3 py-3 max-w-xs whitespace-normal text-sm">{{ $ext->reason }}</td>
                         <td class="px-3 py-3 text-center">
                             @if($ext->evidence_path)
-                                <a href="{{ route('files.extension-evidence', $ext) }}" class="text-sky-600 hover:underline text-xs font-semibold">Xem</a>
+                                <a href="{{ route('files.extension-evidence', $ext) }}" target="_blank" rel="noopener" class="text-sky-600 hover:underline text-xs font-semibold">Xem</a>
                             @else
                                 —
                             @endif

@@ -105,7 +105,13 @@ class ExtensionService
                 "{$student->name} (lớp {$class->class_name}) xin gia hạn bài \"{$distribution->assignment->title}\" đến {$desired->format('d/m/Y H:i')}.",
                 $distribution->teacher,
                 $student->id,
-                'extension'
+                'extension',
+                meta: [
+                    'class_id' => $class->id,
+                    'distribution_id' => $distribution->id,
+                    'extension_id' => $extension->id,
+                    'target' => 'teacher_extensions',
+                ]
             );
         }
 
@@ -142,7 +148,13 @@ class ExtensionService
             $extension->student,
             $teacher->id,
             'extension',
-            email: true
+            email: true,
+            meta: [
+                'class_id' => $class->id,
+                'distribution_id' => $distribution->id,
+                'extension_id' => $extension->id,
+                'target' => 'student_assignment',
+            ]
         );
     }
 
@@ -180,7 +192,13 @@ class ExtensionService
             $extension->student,
             $teacher->id,
             'extension',
-            email: true
+            email: true,
+            meta: [
+                'class_id' => $extension->distribution->lessonSession?->course_class_id,
+                'distribution_id' => $extension->assignment_distribution_id,
+                'extension_id' => $extension->id,
+                'target' => 'student_assignment',
+            ]
         );
     }
 

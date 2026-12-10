@@ -13,6 +13,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Schema;
 
 class NotificationService
 {
@@ -23,7 +24,8 @@ class NotificationService
         ?int $senderId = null,
         ?string $type = null,
         bool $email = false,
-        bool $deduplicate = false
+        bool $deduplicate = false,
+        array $meta = []
     ): ?Notification {
         $recipientUsers = $this->normalizeRecipients($recipients);
 
@@ -65,14 +67,20 @@ class NotificationService
             }
         }
 
-        $notification = DB::transaction(function () use ($title, $content, $recipientUsers, $senderId, $type) {
-            $notification = Notification::create([
+        $notification = DB::transaction(function () use ($title, $content, $recipientUsers, $senderId, $type, $meta) {
+            $payload = [
                 'title' => $title,
                 'content' => $content,
                 'type' => $type,
                 'sent_at' => now(),
                 'sender_id' => $this->resolveSenderId($senderId, $recipientUsers->first()),
-            ]);
+            ];
+
+            if ($meta !== [] && Schema::hasColumn('notifications', 'meta')) {
+                $payload['meta'] = $meta;
+            }
+
+            $notification = Notification::create($payload);
 
             $notification->recipients()->createMany(
                 $recipientUsers->map(fn (User $user) => [
@@ -98,7 +106,8 @@ class NotificationService
             "Bạn đã được thêm vào lớp {$class->class_name}.",
             $user,
             Auth::id(),
-            'class_member_added'
+            'class_member_added',
+            meta: ['class_id' => $class->id]
         );
     }
 
@@ -123,7 +132,8 @@ class NotificationService
             null,
             "attendance_warning_level_{$level}",
             true,
-            true
+            true,
+            ['class_id' => $class->id]
         );
     }
 
@@ -148,7 +158,8 @@ class NotificationService
             null,
             "missing_assignment_warning_level_{$level}",
             true,
-            true
+            true,
+            ['class_id' => $class->id]
         );
     }
 
@@ -168,7 +179,8 @@ class NotificationService
             $distribution->user_id,
             'assignment_opened',
             false,
-            true
+            true,
+            ['class_id' => $class->id, 'distribution_id' => $distribution->id]
         );
     }
 
@@ -190,7 +202,8 @@ class NotificationService
             "{$leaveRequest->student?->name} đã gửi đơn xin nghỉ tại lớp {$class->class_name}.",
             $recipients,
             $leaveRequest->user_id,
-            'leave_request_submitted'
+            'leave_request_submitted',
+            meta: ['class_id' => $class->id, 'leave_request_id' => $leaveRequest->id]
         );
     }
 
