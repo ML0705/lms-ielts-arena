@@ -23,8 +23,24 @@ class RetestScoreRequest extends FormRequest
         ];
     }
 
+    public function attributes(): array
+    {
+        return [
+            're_l' => 'Listening',
+            're_r' => 'Reading',
+            're_w' => 'Writing',
+            're_s' => 'Speaking',
+        ];
+    }
+
     public function messages(): array
     {
-        return ['re_l.required_without_all' => 'Nhập ít nhất một kỹ năng.'];
+        return [
+            're_l.required_without_all' => 'Nhập ít nhất một kỹ năng.',
+            '*.numeric' => ':attribute phải là số hợp lệ.',
+            '*.min' => ':attribute phải từ 0 đến 9.',
+            '*.max' => ':attribute phải từ 0 đến 9.',
+            '*.multiple_of' => ':attribute phải theo bước 0.5.',
+        ];
     }
 }

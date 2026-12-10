@@ -17,7 +17,7 @@ class ReservationController extends Controller
 
     public function index(CourseClass $class)
     {
-        $students = $class->students()->get(); // cần withPivot('status', 'reserved_at', 'resumed_at', 're_*')
+        $students = $this->reservations->listStudents($class);
         $ended = $class->status === config('lms.class_status_ended');
 
         return view('ta.classes.reservations', compact('class', 'students', 'ended'));
@@ -35,7 +35,15 @@ class ReservationController extends Controller
 
     public function retestForm(CourseClass $class, User $user)
     {
-        return view('ta.classes.retest', compact('class', 'user'));
+        try {
+            $this->reservations->ensureCanRetest($class, $user);
+        } catch (DomainException $e) {
+            return redirect()->route('ta.classes.reservations.index', $class)->with('error', $e->getMessage());
+        }
+
+        $courseTarget = $this->reservations->courseOverallTarget($class);
+
+        return view('ta.classes.retest', compact('class', 'user', 'courseTarget'));
     }
 
     public function retestStore(RetestScoreRequest $request, CourseClass $class, User $user)

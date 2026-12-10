@@ -119,7 +119,7 @@ class UserAndClassSeeder extends Seeder
                 'dob' => '2004-03-12',
                 'phone' => '0977777778',
                 'avatar' => null,
-                'email' => 'hocvienb@gmail.com',
+                'email' => '26a4041709@hvnh.edu.vn',
                 'password' => Hash::make('12345678'),
                 'status' => 'active',
                 'role_id' => 4, // Student
@@ -161,7 +161,7 @@ class UserAndClassSeeder extends Seeder
                 'dob' => '2005-02-22',
                 'phone' => '0977777781',
                 'avatar' => null,
-                'email' => 'hocviene@gmail.com',
+                'email' => 'phuongtn.bws@gmail.com',
                 'password' => Hash::make('12345678'),
                 'status' => 'active',
                 'role_id' => 4, // Student

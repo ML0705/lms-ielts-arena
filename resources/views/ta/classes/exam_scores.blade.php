@@ -12,25 +12,45 @@
         <x-button href="?tab=final" :variant="$tab === 'final' ? 'primary' : 'outline'" size="sm">Cuối khóa</x-button>
     </div>
 
-    @php($prefix = $tab === 'midterm' ? 'gk' : 'ck')
+    @php
+        $prefix = $tab === 'midterm' ? 'gk' : 'ck';
+    @endphp
     <x-table :headers="[
-        ['label' => 'Mã HV', 'class' => 'text-center'],
-        ['label' => 'Họ tên', 'class' => 'text-left'],
-        ['label' => 'Listening', 'class' => 'text-center'],
-        ['label' => 'Reading', 'class' => 'text-center'],
-        ['label' => 'Writing', 'class' => 'text-center'],
-        ['label' => 'Speaking', 'class' => 'text-center'],
-        ['label' => 'Overall', 'class' => 'text-center'],
-        ['label' => 'Phê duyệt', 'class' => 'text-center'],
-        ['label' => '', 'class' => 'text-right'],
+        ['label' => 'Mã học viên', 'class' => 'text-center whitespace-nowrap'],
+        ['label' => 'Họ tên', 'class' => 'text-left whitespace-nowrap'],
+        ['label' => 'Listening', 'class' => 'text-center whitespace-nowrap'],
+        ['label' => 'Reading', 'class' => 'text-center whitespace-nowrap'],
+        ['label' => 'Writing', 'class' => 'text-center whitespace-nowrap'],
+        ['label' => 'Speaking', 'class' => 'text-center whitespace-nowrap'],
+        ['label' => 'Overall', 'class' => 'text-center whitespace-nowrap'],
+        ['label' => 'Trạng thái phê duyệt', 'class' => 'text-center whitespace-nowrap'],
+        ['label' => 'Hành động', 'class' => 'text-right whitespace-nowrap'],
     ]">
-        @foreach ($students as $student)
-            @php($result = $results->get($student->id))
-            @php($locked = ! in_array($student->pivot->status, ['Đang học', 'Tiếp tục học'], true) || ($result?->approval_status === 'Đã duyệt'))
-            <tr class="hover:bg-slate-50">
-                <td class="px-3 py-3 text-center">{{ $student->code ?? $student->id }}</td>
-                <td class="px-3 py-3 font-medium text-slate-800">{{ $student->name }}</td>
+        @forelse ($students as $student)
+            @php
+                $result = $results->get($student->id);
+                $memberStatus = $student->pivot->status
+                    ? \App\Enums\ClassMemberStatus::tryFrom($student->pivot->status)
+                    : null;
+                $locked = ! empty($ended)
+                    || ! $memberStatus?->canAttend()
+                    || ($result?->approval_status === 'Đã duyệt');
+                $isSubmittedRow = (string) old('student_id') === (string) $student->id;
+                $overall = $tab === 'midterm' ? $result?->midterm_grade : $result?->final_grade;
+            @endphp
+            <tr class="hover:bg-slate-50 align-top">
+                <td class="px-3 py-3 text-center whitespace-nowrap">{{ $student->code ?? $student->id }}</td>
+                <td class="px-3 py-3 font-medium text-slate-800 whitespace-nowrap">
+                    <div>{{ $student->name }}</div>
+                    @if ($student->pivot->status && ! $memberStatus?->canAttend())
+                        <div class="text-xs font-normal text-slate-500 mt-0.5">({{ $student->pivot->status }})</div>
+                    @endif
+                </td>
                 @foreach (['listening', 'reading', 'writing', 'speaking'] as $skill)
+                    @php
+                        $hasCellError = $isSubmittedRow && $errors->has($skill);
+                        $cellValue = $isSubmittedRow ? old($skill) : $result?->{$prefix.'_'.$skill};
+                    @endphp
                     <td class="px-2 py-2 text-center">
                         <input
                             type="number"
@@ -39,31 +59,41 @@
                             min="0"
                             max="9"
                             step="0.5"
-                            value="{{ $result?->{$prefix.'_'.$skill} }}"
+                            value="{{ $cellValue }}"
                             @disabled($locked)
-                            class="w-20 rounded-md border border-slate-300 px-2 py-1 text-sm text-center focus:border-[#990000] focus:ring-[#990000] disabled:bg-slate-100 disabled:text-slate-400"
+                            class="w-20 rounded-md border px-2 py-1 text-sm text-center focus:ring-[#990000] disabled:bg-slate-100 disabled:text-slate-400 {{ $hasCellError ? 'border-red-500 text-red-900 focus:border-red-500' : 'border-slate-300 focus:border-[#990000]' }}"
                         >
+                        @if ($isSubmittedRow)
+                            @error($skill)
+                                <p class="mt-1 text-[11px] font-medium text-red-600 leading-tight">{{ $message }}</p>
+                            @enderror
+                        @endif
                     </td>
                 @endforeach
-                <td class="px-3 py-3 text-center font-bold text-slate-800">
-                    {{ $tab === 'midterm' ? ($result?->midterm_grade ?? '—') : ($result?->final_grade ?? '—') }}
+                <td class="px-3 py-3 text-center font-bold text-slate-800 whitespace-nowrap">
+                    {{ $overall !== null ? number_format((float) $overall, 1) : '—' }}
                 </td>
-                <td class="px-3 py-3 text-center">
+                <td class="px-3 py-3 text-center whitespace-nowrap">
                     <x-badge :status="$result?->approval_status ?? 'Chờ'">
                         {{ $result?->approval_status ?? 'Chờ' }}
                     </x-badge>
                 </td>
-                <td class="px-3 py-3 text-right">
+                <td class="px-3 py-3 text-right whitespace-nowrap">
                     @unless ($locked)
                         <form id="score-{{ $student->id }}" method="POST" action="{{ route('ta.classes.exam-scores.store', [$class, $student]) }}">
                             @csrf
                             <input type="hidden" name="type" value="{{ $tab }}">
+                            <input type="hidden" name="student_id" value="{{ $student->id }}">
                             <x-button type="submit" variant="primary" size="xs">Lưu</x-button>
                         </form>
                     @endunless
                 </td>
             </tr>
-        @endforeach
+        @empty
+            <tr>
+                <td colspan="9" class="px-4 py-8 text-center text-slate-500">Lớp chưa có học viên.</td>
+            </tr>
+        @endforelse
     </x-table>
 
     <p class="text-xs text-slate-500">Điểm từ 0 đến 9, bước 0.5. Có thể để trống kỹ năng không thi. Lần lưu sau ghi đè lần trước.</p>
