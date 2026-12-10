@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\AssignmentExtension;
 use App\Models\Material;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
@@ -20,14 +21,18 @@ class FileController extends Controller
         return $this->download($material->file_path, $material->title);
     }
 
-    // Minh chứng xin gia hạn (2.1.18): chỉ học viên gửi và giáo viên đã giao bài
-    public function extensionEvidence(AssignmentExtension $extension)
+    // Minh chứng xin gia hạn (2.1.18): chỉ học viên gửi và giáo viên đã giao bài (xem trực tiếp; ?download=1 để tải về)
+    public function extensionEvidence(Request $request, AssignmentExtension $extension)
     {
         $user = Auth::user();
         $extension->loadMissing('distribution');
         abort_unless((int) $user->id === (int) $extension->user_id || (int) $user->id === (int) $extension->distribution?->user_id, 403);
 
-        return $this->download($extension->evidence_path, 'minh-chung-gia-han');
+        if ($request->boolean('download')) {
+            return $this->download($extension->evidence_path, 'minh-chung-gia-han');
+        }
+
+        return $this->inline($extension->evidence_path, 'minh-chung-gia-han');
     }
 
     // TODO (M2 - Người 2): leaveEvidence(LeaveRequest) - chỉ học viên gửi đơn và Trợ lý của lớp
@@ -37,10 +42,21 @@ class FileController extends Controller
     {
         abort_unless($path && Storage::disk('local')->exists($path), 404);
 
+        return Storage::disk('local')->download($path, $this->buildFilename($path, $name));
+    }
+
+    private function inline(?string $path, string $name)
+    {
+        abort_unless($path && Storage::disk('local')->exists($path), 404);
+
+        return Storage::disk('local')->response($path, $this->buildFilename($path, $name));
+    }
+
+    private function buildFilename(string $path, string $name): string
+    {
         $safeName = trim((string) preg_replace('/[\/\\\\]+/', '-', $name)) ?: 'tai-lieu';
         $ext = pathinfo($path, PATHINFO_EXTENSION);
-        $downloadName = $ext !== '' ? "{$safeName}.{$ext}" : $safeName;
 
-        return Storage::disk('local')->download($path, $downloadName);
+        return $ext !== '' ? "{$safeName}.{$ext}" : $safeName;
     }
 }

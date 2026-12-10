@@ -317,7 +317,8 @@ class AttendanceService
             $senderId,
             "attendance_warning_level_{$level}",
             true,
-            true
+            true,
+            ['class_id' => $class->id]
         );
     }
 }

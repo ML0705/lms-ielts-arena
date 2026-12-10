@@ -56,7 +56,7 @@ class ReservationService
             throw new DomainException('Chỉ học viên đang học mới được bảo lưu.');
         }
         $this->update($class, $student, ['status' => Status::BaoLuu->value, 'reserved_at' => today()]);
-        $this->notify($student, 'Bạn đã được chuyển sang trạng thái Bảo lưu', "Lớp {$class->class_name}: bạn tạm thời không vào được lớp này.", Auth::id());
+        $this->notify($student, 'Bạn đã được chuyển sang trạng thái Bảo lưu', "Lớp {$class->class_name}: bạn tạm thời không vào được lớp này.", Auth::id(), ['no_link' => true]);
     }
 
     public function cancel(CourseClass $class, User $student): void
@@ -66,7 +66,7 @@ class ReservationService
             throw new DomainException('Chỉ hủy được học viên đang học, tiếp tục học hoặc bảo lưu.');
         }
         $this->update($class, $student, ['status' => Status::Huy->value]);
-        $this->notify($student, 'Bạn đã bị hủy khỏi lớp', "Bạn không còn học lớp {$class->class_name}. Tài khoản của bạn không bị khóa.", Auth::id());
+        $this->notify($student, 'Bạn đã bị hủy khỏi lớp', "Bạn không còn học lớp {$class->class_name}. Tài khoản của bạn không bị khóa.", Auth::id(), ['no_link' => true]);
     }
 
     /**
@@ -106,7 +106,13 @@ class ReservationService
         $content = $passed
             ? "Lớp {$class->class_name}: Điểm test lại Overall {$overall}. Kết quả: Tiếp tục học (bạn đã có thể vào lại lớp)."
             : "Lớp {$class->class_name}: Điểm test lại Overall {$overall}. Kết quả: Hủy khỏi lớp, vui lòng liên hệ trung tâm để chuyển sang lớp học khác phù hợp.";
-        $this->notify($student, 'Kết quả test lại', $content, Auth::id());
+        $this->notify(
+            $student,
+            'Kết quả test lại',
+            $content,
+            Auth::id(),
+            $passed ? ['class_id' => $class->id, 'target' => 'student_class'] : ['no_link' => true]
+        );
 
         return $result;
     }
@@ -132,7 +138,9 @@ class ReservationService
             $this->notify(
                 $students->get($row->user_id),
                 'Hết hạn bảo lưu',
-                "Lớp {$row->class_name} đã kết thúc, bạn chưa quay lại nên đã bị hủy khỏi lớp. Tài khoản của bạn không bị khóa."
+                "Lớp {$row->class_name} đã kết thúc, bạn chưa quay lại nên đã bị hủy khỏi lớp. Tài khoản của bạn không bị khóa.",
+                null,
+                ['no_link' => true]
             );
         }
 
@@ -159,10 +167,10 @@ class ReservationService
         $class->users()->updateExistingPivot($student->id, $values);
     }
 
-    private function notify(?User $student, string $title, string $content, ?int $senderId = null): void
+    private function notify(?User $student, string $title, string $content, ?int $senderId = null, array $meta = []): void
     {
         if ($student) {
-            $this->notifications->send($title, $content, $student, $senderId, 'reservation', email: true);
+            $this->notifications->send($title, $content, $student, $senderId, 'reservation', email: true, meta: $meta);
         }
     }
 }

@@ -233,13 +233,21 @@ class ExtensionManagementTest extends TestCase
             'is_read' => false,
         ]);
 
-        // Chỉ học viên gửi và giáo viên đã giao bài mới tải được minh chứng
-        $this->actingAs($this->studentActive)
+        // Chỉ học viên gửi và giáo viên đã giao bài mới xem/tải được minh chứng (mặc định inline, ?download=1 để tải về)
+        $studentView = $this->actingAs($this->studentActive)
             ->get(route('files.extension-evidence', $extension))
             ->assertOk();
-        $this->actingAs($this->teacherA)
+        $this->assertStringStartsWith('inline', (string) $studentView->headers->get('content-disposition'));
+
+        $teacherView = $this->actingAs($this->teacherA)
             ->get(route('files.extension-evidence', $extension))
             ->assertOk();
+        $this->assertStringStartsWith('inline', (string) $teacherView->headers->get('content-disposition'));
+
+        $teacherDownload = $this->actingAs($this->teacherA)
+            ->get(route('files.extension-evidence', ['extension' => $extension, 'download' => 1]))
+            ->assertOk();
+        $this->assertStringStartsWith('attachment', (string) $teacherDownload->headers->get('content-disposition'));
         $this->actingAs($this->studentOther)
             ->get(route('files.extension-evidence', $extension))
             ->assertForbidden();

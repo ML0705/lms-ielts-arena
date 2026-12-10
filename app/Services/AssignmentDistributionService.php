@@ -375,7 +375,8 @@ class AssignmentDistributionService
             $distribution->user_id,
             "assignment_opened:{$distribution->id}",
             email: true,
-            deduplicate: true
+            deduplicate: true,
+            meta: ['class_id' => $class->id, 'distribution_id' => $distribution->id]
         );
     }
 

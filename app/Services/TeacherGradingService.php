@@ -328,7 +328,12 @@ class TeacherGradingService
                 $submission->user,
                 $teacher->id,
                 'grade_updated',
-                email: true
+                email: true,
+                meta: [
+                    'class_id' => $class->id,
+                    'distribution_id' => $distribution?->id,
+                    'submission_id' => $submission->id,
+                ]
             );
         }
 

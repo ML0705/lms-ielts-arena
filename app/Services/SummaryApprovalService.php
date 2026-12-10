@@ -109,7 +109,8 @@ class SummaryApprovalService
             $this->notifications->send(
                 'Kết quả tổng kết khóa học',
                 "Lớp {$class->class_name}: {$row->outcome}. {$row->guarantee}.",
-                User::find($row->user_id), $assistant->id, 'summary', email: true
+                User::find($row->user_id), $assistant->id, 'summary', email: true,
+                meta: ['class_id' => $class->id]
             );
         }
 

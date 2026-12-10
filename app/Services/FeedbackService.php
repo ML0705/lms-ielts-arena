@@ -90,7 +90,8 @@ class FeedbackService
                 "Lớp {$class->class_name} - Bài {$title} (Lượt #{$submission->attempt_number}): {$student->name} đã gửi phản hồi.",
                 $recipients,
                 $student->id,
-                'feedback_student_question'
+                'feedback_student_question',
+                meta: ['class_id' => $class->id, 'submission_id' => $submission->id]
             );
         }
 
@@ -139,7 +140,12 @@ class FeedbackService
                 "Lớp {$class->class_name} - Bài {$title} (Lượt #{$submission->attempt_number}): Giáo viên đã trả lời phản hồi của bạn.",
                 $submission->user,
                 $teacher->id,
-                'feedback_teacher_reply'
+                'feedback_teacher_reply',
+                meta: [
+                    'class_id' => $class->id,
+                    'distribution_id' => $distribution?->id,
+                    'submission_id' => $submission->id,
+                ]
             );
         }
 

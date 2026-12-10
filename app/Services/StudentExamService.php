@@ -472,7 +472,7 @@ class StudentExamService
 
         // Luồng phụ 3.1 (2.1.13): bài chỉ gồm câu chấm tự động -> Đã chấm & gửi kết quả đến tài khoản + email học viên
         if (! $hasManualQuestions) {
-            $submission->loadMissing('user', 'assignmentDistribution.assignment');
+            $submission->loadMissing('user', 'assignmentDistribution.assignment', 'assignmentDistribution.lessonSession');
             if ($submission->user) {
                 $title = $submission->assignmentDistribution?->assignment?->title ?? 'Bài tập';
                 $scoreText = $submission->total_grade !== null ? number_format((float) $submission->total_grade, 1) : '0.0';
@@ -482,7 +482,12 @@ class StudentExamService
                     $submission->user,
                     null,
                     'grade_updated',
-                    email: true
+                    email: true,
+                    meta: [
+                        'class_id' => $submission->assignmentDistribution?->lessonSession?->course_class_id,
+                        'distribution_id' => $submission->assignment_distribution_id,
+                        'submission_id' => $submission->id,
+                    ]
                 );
             }
         }

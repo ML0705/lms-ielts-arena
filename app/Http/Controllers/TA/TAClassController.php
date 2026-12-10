@@ -189,7 +189,8 @@ class TAClassController extends Controller
             null,
             'summary_approved',
             false,
-            true
+            true,
+            ['class_id' => $class->id]
         );
 
         return redirect()->back()->with('success', 'Phê duyệt toàn bộ kết quả tổng kết thành công!');

@@ -410,7 +410,8 @@ class ClassController extends Controller
                 Auth::user()->name . " đã gửi thắc mắc trong bài {$distribution->assignment?->title}.",
                 $distribution->teacher,
                 Auth::id(),
-                'feedback_student_question'
+                'feedback_student_question',
+                meta: ['class_id' => (int) $classId, 'submission_id' => $submission->id]
             );
         }
 
