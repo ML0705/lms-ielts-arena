@@ -3,10 +3,14 @@
 @section('title', 'Quản lý đơn xin nghỉ học - TA')
 
 @section('content')
+@php
+    $requestedTab = session('tab', request()->query('tab', 'pending'));
+    $initialTab = in_array($requestedTab, ['pending', 'approved', 'rejected'], true) ? $requestedTab : 'pending';
+@endphp
 <div
     class="space-y-6"
     x-data="{
-        tab: @js(session('tab', 'pending')),
+        tab: @js($initialTab),
         rejectOpen: @js($errors->has('reject_reason') && old('_form_mode') === 'reject'),
         rejectAction: @js(old('_reject_action', '')),
         rejectStudent: @js(old('_reject_student', '')),

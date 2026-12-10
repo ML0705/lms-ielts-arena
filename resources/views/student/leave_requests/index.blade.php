@@ -6,12 +6,14 @@
 @php
     $reopenCreate = $errors->any() && old('_form_mode') === 'create';
     $reopenEdit = $errors->any() && old('_form_mode') === 'edit';
+    $requestedTab = session('tab', request()->query('tab', 'draft'));
+    $initialTab = in_array($requestedTab, ['draft', 'pending', 'approved', 'rejected'], true) ? $requestedTab : 'draft';
 @endphp
 
 <div
     class="space-y-6"
     x-data="{
-        tab: 'draft',
+        tab: @js($initialTab),
         classOptions: @js($classOptions),
         isAccountLocked: @js($isAccountLocked),
         createOpen: @js($reopenCreate),
