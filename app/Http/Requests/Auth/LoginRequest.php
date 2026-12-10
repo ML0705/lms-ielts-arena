@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Auth;
 
+use App\Services\AuthService;
 use Illuminate\Auth\Events\Lockout;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
@@ -27,9 +28,25 @@ class LoginRequest extends FormRequest
      */
     public function rules(): array
     {
-        return [
+        $rules = [
             'email' => ['required', 'string', 'email'],
             'password' => ['required', 'string'],
+        ];
+
+        if (app(AuthService::class)->requiresLoginCaptcha()) {
+            $rules['captcha'] = ['required', 'string'];
+        }
+
+        return $rules;
+    }
+
+    public function messages(): array
+    {
+        return [
+            'email.required' => 'Vui lòng nhập email.',
+            'email.email' => 'Email không đúng định dạng.',
+            'password.required' => 'Vui lòng nhập mật khẩu.',
+            'captcha.required' => 'Vui lòng nhập mã xác thực bảo mật CAPTCHA.',
         ];
     }
 
@@ -42,15 +59,20 @@ class LoginRequest extends FormRequest
     {
         $this->ensureIsNotRateLimited();
 
+        $authService = app(AuthService::class);
+
         if (! Auth::attempt($this->only('email', 'password'), $this->boolean('remember'))) {
             RateLimiter::hit($this->throttleKey());
+            $authService->incrementLoginAttempts();
 
             throw ValidationException::withMessages([
-                'email' => trans('auth.failed'),
+                'email' => AuthService::INVALID_CREDENTIALS_MESSAGE,
             ]);
         }
 
         RateLimiter::clear($this->throttleKey());
+
+        $authService->handleAuthenticatedUser(Auth::user());
     }
 
     /**
@@ -69,10 +91,7 @@ class LoginRequest extends FormRequest
         $seconds = RateLimiter::availableIn($this->throttleKey());
 
         throw ValidationException::withMessages([
-            'email' => trans('auth.throttle', [
-                'seconds' => $seconds,
-                'minutes' => ceil($seconds / 60),
-            ]),
+            'email' => "Bạn đã đăng nhập sai quá nhiều lần. Vui lòng thử lại sau {$seconds} giây.",
         ]);
     }
 

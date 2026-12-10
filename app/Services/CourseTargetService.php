@@ -13,11 +13,28 @@ class CourseTargetService
 {
     public const SKILLS = ['listening', 'reading', 'writing', 'speaking'];
 
+    public const SKILL_LABELS = [
+        'listening' => 'Listening',
+        'reading' => 'Reading',
+        'writing' => 'Writing',
+        'speaking' => 'Speaking',
+    ];
+
+    public const SKILL_SHORT_LABELS = [
+        'listening' => 'L',
+        'reading' => 'R',
+        'writing' => 'W',
+        'speaking' => 'S',
+    ];
+
     public function syncOverall(Course $course): void
     {
-        $course->output_overall = IeltsScoreService::calculateOverall(
+        $overall = IeltsScoreService::calculateOverall(
             array_map(fn ($skill) => $course->{"target_{$skill}"}, self::SKILLS)
         );
+
+        $course->output_overall = $overall;
+        $course->output_target = $this->formatTargetSummary($course, $overall);
         $course->save();
     }
 
@@ -25,5 +42,25 @@ class CourseTargetService
     public function overallTarget(Course $course): ?float
     {
         return $course->output_overall !== null ? (float) $course->output_overall : null;
+    }
+
+    public function formatTargetSummary(Course $course, ?float $overall): ?string
+    {
+        if ($overall === null) {
+            return null;
+        }
+
+        $parts = [];
+        foreach (self::SKILLS as $skill) {
+            $value = $course->{"target_{$skill}"};
+            if ($value !== null) {
+                $short = self::SKILL_SHORT_LABELS[$skill];
+                $parts[] = "{$short}: " . number_format((float) $value, 1);
+            }
+        }
+
+        $overallText = 'Overall ' . number_format($overall, 1);
+
+        return empty($parts) ? $overallText : "{$overallText} (" . implode(', ', $parts) . ')';
     }
 }

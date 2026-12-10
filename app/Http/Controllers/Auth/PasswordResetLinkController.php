@@ -3,14 +3,18 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
+use App\Services\AuthService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Password;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 class PasswordResetLinkController extends Controller
 {
+    public function __construct(private readonly AuthService $authService)
+    {
+    }
+
     /**
      * Display the password reset link request view.
      */
@@ -26,25 +30,29 @@ class PasswordResetLinkController extends Controller
      */
     public function store(Request $request): RedirectResponse
     {
-        // Thêm validate trường 'captcha'
         $request->validate([
             'email' => ['required', 'email'],
             'captcha' => ['required', 'string'],
         ], [
-            'captcha.required' => 'Vui lòng nhập mã captcha.',
+            'email.required' => 'Vui lòng nhập email.',
+            'email.email' => 'Email không đúng định dạng.',
+            'captcha.required' => 'Vui lòng nhập mã xác thực bảo mật CAPTCHA.',
         ]);
 
-        // Kiểm tra tính chính xác của mã captcha
-        if ($request->captcha !== session('captcha_code')) {
-            return back()->withErrors(['captcha' => 'Mã captcha không chính xác.'])->withInput();
+        if (! $this->authService->verifyCaptcha($request->input('captcha'))) {
+            return back()
+                ->withErrors(['captcha' => AuthService::INVALID_CAPTCHA_MESSAGE])
+                ->withInput($request->only('email'));
         }
 
-        $status = Password::sendResetLink(
-            $request->only('email')
-        );
+        $result = $this->authService->sendPasswordResetLink($request->input('email'));
 
-        return $status == Password::RESET_LINK_SENT
-                    ? back()->with('status', __($status))
-                    : back()->withErrors(['email' => __($status)]);
+        if ($result['sent']) {
+            return back()->with('status', $result['message']);
+        }
+
+        return back()
+            ->withErrors(['email' => $result['message']])
+            ->withInput($request->only('email'));
     }
 }
