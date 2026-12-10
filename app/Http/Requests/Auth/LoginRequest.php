@@ -28,16 +28,11 @@ class LoginRequest extends FormRequest
      */
     public function rules(): array
     {
-        $rules = [
+        return [
             'email' => ['required', 'string', 'email'],
             'password' => ['required', 'string'],
+            'captcha' => ['required', 'string'],
         ];
-
-        if (app(AuthService::class)->requiresLoginCaptcha()) {
-            $rules['captcha'] = ['required', 'string'];
-        }
-
-        return $rules;
     }
 
     public function messages(): array
@@ -61,9 +56,10 @@ class LoginRequest extends FormRequest
 
         $authService = app(AuthService::class);
 
+        $authService->ensureAccountNotLockedStaff((string) $this->input('email'));
+
         if (! Auth::attempt($this->only('email', 'password'), $this->boolean('remember'))) {
             RateLimiter::hit($this->throttleKey());
-            $authService->incrementLoginAttempts();
 
             throw ValidationException::withMessages([
                 'email' => AuthService::INVALID_CREDENTIALS_MESSAGE,

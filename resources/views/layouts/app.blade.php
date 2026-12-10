@@ -197,7 +197,8 @@
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/>
                     </svg>
                 </button>
-                <h1 class="text-base sm:text-lg font-bold text-slate-800 truncate">
+                {{-- Tiêu đề trang chỉ dành cho trình đọc màn hình (đã có tiêu đề lớn trong nội dung) --}}
+                <h1 class="sr-only">
                     @hasSection('header')
                         @yield('header')
                     @elseif(isset($header))
@@ -206,6 +207,14 @@
                         @yield('title', 'Hệ thống quản lý học tập')
                     @endif
                 </h1>
+
+                {{-- Linh vật mèo Giáng sinh --}}
+                <div class="flex items-center gap-2 min-w-0 select-none">
+                    @include('partials.xmas.cat', ['catClass' => 'h-12 sm:h-14 w-auto shrink-0' . ($showSnow ? '' : ' xmas-cat--still')])
+                    <span class="hidden sm:inline-flex items-center gap-1 px-3 py-1 rounded-full bg-red-50 border border-red-100 text-xs font-semibold text-[#C8102E] whitespace-nowrap">
+                        {{ $role === 'student' ? 'Học chăm chỉ nhé!' : 'Chúc một ngày làm việc vui vẻ!' }} 🎄
+                    </span>
+                </div>
             </div>
 
             @auth
@@ -222,9 +231,17 @@
                     </a>
 
                     <a href="{{ route('profile.edit') }}" class="flex items-center gap-2.5 text-right group">
-                        <div class="w-9 h-9 rounded-full bg-gradient-to-br from-[#C8102E] to-[#8E0B20] text-white flex items-center justify-center font-bold text-sm shrink-0 ring-2 ring-[#D4AF37]/70 ring-offset-1">
-                            {{ mb_strtoupper(mb_substr($currentUser->name, 0, 1)) }}
-                        </div>
+                        @if ($currentUser->avatar)
+                            <img
+                                src="{{ route('profile.avatar', ['v' => optional($currentUser->updated_at)->timestamp]) }}"
+                                alt="{{ $currentUser->name }}"
+                                class="w-9 h-9 rounded-full object-cover shrink-0 ring-2 ring-[#D4AF37]/70 ring-offset-1"
+                            >
+                        @else
+                            <div class="w-9 h-9 rounded-full bg-gradient-to-br from-[#C8102E] to-[#8E0B20] text-white flex items-center justify-center font-bold text-sm shrink-0 ring-2 ring-[#D4AF37]/70 ring-offset-1">
+                                {{ mb_strtoupper(mb_substr($currentUser->name, 0, 1)) }}
+                            </div>
+                        @endif
                         <div class="hidden sm:block leading-tight">
                             <div class="text-sm font-semibold text-slate-800 group-hover:text-[#C8102E]">{{ $currentUser->name }}</div>
                             <div class="text-xs text-slate-500">{{ $currentUser->role_text }}</div>
