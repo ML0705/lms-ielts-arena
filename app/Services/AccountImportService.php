@@ -4,229 +4,425 @@ namespace App\Services;
 
 use App\Models\User;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use ZipArchive;
 
+/**
+ * [M1 - Người 1] Quy trình 2.1.2: tạo tài khoản lẻ, import Excel (.xlsx) xem trước và tạo hàng loạt.
+ */
 class AccountImportService
 {
-    public function importAccounts(UploadedFile $file): array
+    public const ROLE_MAP = [
+        'admin' => 1,
+        'teacher' => 2,
+        'ta' => 3,
+        'assistant' => 3,
+        'student' => 4,
+    ];
+
+    public function createSingleAccount(array $data): User
     {
-        $extension = Str::lower($file->getClientOriginalExtension());
+        $email = strtolower(trim((string) $data['email']));
+        $role = $this->normalizeRole((string) ($data['role'] ?? ''));
 
-        $rows = match ($extension) {
-            'csv', 'txt' => $this->readCsv($file->getRealPath()),
-            'xlsx' => $this->readXlsx($file->getRealPath()),
-            default => throw ValidationException::withMessages([
-                'import_file' => 'File import phải có định dạng CSV hoặc XLSX.',
-            ]),
-        };
+        if ($role === null) {
+            throw ValidationException::withMessages([
+                'role' => 'Vai trò không hợp lệ.',
+            ]);
+        }
 
-        return $this->normalizeRows($rows);
-    }
-
-    /**
-     * Cập nhật file mẫu không cần cột ID/mã tài khoản
-     */
-    public function sampleCsvContent(): string
-    {
-        return "\xEF\xBB\xBF".implode("\n", [
-            'name,email,role', 
-            '"Phạm Trang Nhung","nhunggiangvien@gmail.com","teacher"',
-            '"Nguyễn Văn B","nguyenvanb@gmail.com","student"',
+        return User::create([
+            'name' => trim((string) $data['name']),
+            'email' => $email,
+            'role_id' => self::ROLE_MAP[$role],
+            'password' => Hash::make($email),
+            'status' => User::STATUS_ACTIVE,
         ]);
     }
 
-    private function readCsv(string $path): array
+    /**
+     * Tạo file Excel mẫu (.xlsx) lưu tạm để Admin tải về.
+     */
+    public function generateSampleXlsx(): string
     {
-        $rows = [];
-        $handle = fopen($path, 'rb');
-        while (($row = fgetcsv($handle)) !== false) {
-            $rows[] = array_map(fn ($value) => trim((string) $value), $row);
-        }
-        fclose($handle);
-        return $rows;
-    }
+        $rows = [
+            ['name', 'email', 'role'],
+            ['Nguyễn Văn Học Viên', 'hocvien.mau@example.com', 'student'],
+            ['Trần Thị Giảng Viên', 'giangvien.mau@example.com', 'teacher'],
+            ['Lê Văn Trợ Lý', 'troly.mau@example.com', 'ta'],
+        ];
 
-    private function readXlsx(string $path): array
-    {
-        $rows = [];
-        $zip = new ZipArchive();
-        
-        if ($zip->open($path) === true) {
-            $sharedStrings = [];
-            if ($zip->locateName('xl/sharedStrings.xml') !== false) {
-                $stringsXml = simplexml_load_string($zip->getFromName('xl/sharedStrings.xml'));
-                foreach ($stringsXml->si as $val) {
-                    $sharedStrings[] = (string) $val->t;
-                }
-            }
-
-            if ($zip->locateName('xl/worksheets/sheet1.xml') !== false) {
-                $sheetXml = simplexml_load_string($zip->getFromName('xl/worksheets/sheet1.xml'));
-                foreach ($sheetXml->sheetData->row as $row) {
-                    $rowData = [];
-                    foreach ($row->c as $cell) {
-                        $val = (string) $cell->v;
-                        if (isset($cell['t']) && (string) $cell['t'] === 's') {
-                            $rowData[] = $sharedStrings[(int) $val] ?? '';
-                        } else {
-                            $rowData[] = $val;
-                        }
-                    }
-                    $rows[] = $rowData;
-                }
-            }
-            $zip->close();
-        }
-
-        return $rows;
+        return $this->buildXlsxFile($rows);
     }
 
     /**
-     * Xử lý chuẩn hóa dữ liệu hàng loạt, kiểm tra trùng lặp và tự động sinh chuỗi ID ngẫu nhiên
+     * Tạo file .xlsx hợp lệ từ mảng các dòng (dùng ZipArchive thuần PHP).
+     *
+     * @param  array<int, array<int, string>>  $rows
      */
-    private function normalizeRows(array $rows): array
+    public function buildXlsxFile(array $rows): string
     {
+        $tempBase = tempnam(sys_get_temp_dir(), 'lms_xlsx_');
+        $xlsxPath = $tempBase . '.xlsx';
+        @unlink($tempBase);
+
+        $zip = new ZipArchive();
+        if ($zip->open($xlsxPath, ZipArchive::CREATE | ZipArchive::OVERWRITE) !== true) {
+            throw new \RuntimeException('Không thể tạo file Excel mẫu.');
+        }
+
+        $zip->addFromString('[Content_Types].xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+            . '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">'
+            . '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>'
+            . '<Default Extension="xml" ContentType="application/xml"/>'
+            . '<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>'
+            . '<Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>'
+            . '</Types>');
+
+        $zip->addFromString('_rels/.rels', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+            . '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+            . '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/>'
+            . '</Relationships>');
+
+        $zip->addFromString('xl/workbook.xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+            . '<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">'
+            . '<sheets><sheet name="TaiKhoan" sheetId="1" r:id="rId1"/></sheets>'
+            . '</workbook>');
+
+        $zip->addFromString('xl/_rels/workbook.xml.rels', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+            . '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+            . '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/>'
+            . '</Relationships>');
+
+        $sheetRowsXml = '';
+        foreach ($rows as $rowIndex => $row) {
+            $excelRow = $rowIndex + 1;
+            $cellsXml = '';
+            foreach (array_values($row) as $colIndex => $cellValue) {
+                $colLetter = $this->columnIndexToLetter($colIndex);
+                $escaped = htmlspecialchars((string) $cellValue, ENT_XML1 | ENT_QUOTES, 'UTF-8');
+                $cellsXml .= "<c r=\"{$colLetter}{$excelRow}\" t=\"inlineStr\"><is><t>{$escaped}</t></is></c>";
+            }
+            $sheetRowsXml .= "<row r=\"{$excelRow}\">{$cellsXml}</row>";
+        }
+
+        $zip->addFromString('xl/worksheets/sheet1.xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+            . '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
+            . '<sheetData>' . $sheetRowsXml . '</sheetData>'
+            . '</worksheet>');
+
+        $zip->close();
+
+        return $xlsxPath;
+    }
+
+    /**
+     * Đọc file .xlsx, kiểm tra cấu trúc cột (HĐ13) và trả về danh sách xem trước kèm lỗi từng dòng (HĐ14).
+     *
+     * @throws ValidationException
+     */
+    public function parseAndValidatePreview(UploadedFile $file): array
+    {
+        $extension = Str::lower($file->getClientOriginalExtension());
+        if ($extension !== 'xlsx') {
+            throw ValidationException::withMessages([
+                'import_file' => 'Sai định dạng file .xlsx',
+            ]);
+        }
+
+        $rows = $this->readXlsx($file->getRealPath());
+        $rows = array_values(array_filter($rows, fn (array $row) => $this->hasAnyNonEmptyCell($row)));
+
         if (empty($rows)) {
-            return [];
+            throw ValidationException::withMessages([
+                'import_file' => 'File Excel trống hoặc không có dữ liệu.',
+            ]);
         }
 
-        $processedAccounts = [];
-        $seenEmailsInFile = []; 
+        $headerRow = $rows[0];
+        $columnMap = $this->resolveHeaderColumns($headerRow);
 
-        //Lấy số ID lớn nhất hiện tại trong bảng users, nếu bảng trống sẽ xuất phát từ 0
-        $currentMaxId = (int) User::max('id');
-        $nextId = $currentMaxId + 1; // ID tiếp theo sẽ bắt đầu từ đây
-
-        // 1. Lấy dòng đầu tiên để phân tích Tiêu đề (Header)
-        $firstRow = $rows[0];
-        
-        if (count($firstRow) === 1 && (str_contains($firstRow[0], ',') || str_contains($firstRow[0], ';'))) {
-            $delimiter = str_contains($firstRow[0], ';') ? ';' : ',';
-            $firstRow = str_getcsv($firstRow[0], $delimiter);
+        if (count($rows) < 2) {
+            throw ValidationException::withMessages([
+                'import_file' => 'File Excel chưa có dòng dữ liệu nào để nhập.',
+            ]);
         }
 
-        $normalizedFirstRow = array_map([$this, 'normalizeHeader'], $firstRow);
-        $headerKeywords = ['id', 'ma', 'name', 'ten', 'ho_ten', 'email', 'role', 'vai_tro'];
-        
-        $isHeader = false;
-        foreach ($normalizedFirstRow as $cell) {
-            if (in_array($cell, $headerKeywords)) {
-                $isHeader = true;
-                break;
-            }
-        }
-
-        $headerMap = null;
-        $startRowIndex = 0;
-
-        if ($isHeader) {
-            $headerMap = $normalizedFirstRow;
-            $startRowIndex = 1; 
-        }
-
-        // 2. Duyệt qua từng dòng dữ liệu thực tế
-        for ($i = $startRowIndex; $i < count($rows); $i++) {
+        $rawRows = [];
+        for ($i = 1; $i < count($rows); $i++) {
             $row = $rows[$i];
-            $lineNumber = $i + 1; 
-
-            if (count($row) === 1 && (str_contains($row[0], ',') || str_contains($row[0], ';'))) {
-                $delimiter = str_contains($row[0], ';') ? ';' : ',';
-                $row = str_getcsv($row[0], $delimiter);
-            }
-
-            if (empty($row) || (count($row) === 1 && trim((string)$row[0]) === '')) {
+            if (! $this->hasAnyNonEmptyCell($row)) {
                 continue;
             }
 
-            $source = [];
-            if ($headerMap) {
-                foreach ($headerMap as $cellIndex => $key) {
-                    $source[$key] = $row[$cellIndex] ?? '';
-                }
-            } else {
-                if (count($row) >= 4) {
-                    $source['name']  = $row[1] ?? '';
-                    $source['email'] = $row[2] ?? '';
-                    $source['role']  = $row[3] ?? '';
-                } else {
-                    $source['name']  = $row[0] ?? '';
-                    $source['email'] = $row[1] ?? '';
-                    $source['role']  = $row[2] ?? '';
-                }
-            }
-
-            $name    = trim((string)($source['name'] ?? $source['ten'] ?? $source['ho_ten'] ?? ''));
-            $email   = strtolower(trim((string)($source['email'] ?? '')));
-            $roleRaw = strtolower(trim((string)($source['role'] ?? $source['vai_tro'] ?? '')));
-
-            // --- VALIDATION DỮ LIỆU ---
-            if (empty($email)) {
-                throw ValidationException::withMessages([
-                    'import_file' => "Dòng số {$lineNumber}: Email không được để trống.",
-                ]);
-            }
-
-            if (empty($name)) {
-                throw ValidationException::withMessages([
-                    'import_file' => "Dòng số {$lineNumber}: Họ tên không được để trống.",
-                ]);
-            }
-
-            // --- KIỂM TRA TRÙNG LẶP EMAIL ---
-            if (isset($seenEmailsInFile[$email])) {
-                throw ValidationException::withMessages([
-                    'import_file' => "Dòng số {$lineNumber}: Email '{$email}' bị trùng lặp với dòng số {$seenEmailsInFile[$email]} trong file import.",
-                ]);
-            }
-            $seenEmailsInFile[$email] = $lineNumber;
-
-            if (User::where('email', $email)->exists()) {
-                throw ValidationException::withMessages([
-                    'import_file' => "Dòng số {$lineNumber}: Email '{$email}' đã tồn tại trong hệ thống.",
-                ]);
-            }
-
-            // --- CHUẨN HÓA VAI TRÒ (ROLE) ---
-            $role = match ($roleRaw) {
-                'admin', 'quan_tri_vien', 'quản trị viên' => 'admin',
-                'teacher', 'giang_vien', 'giảng viên', 'giáo viên' => 'teacher',
-                'ta', 'tro_ly', 'trợ lý', 'assistant', 'trợ lý lớp học' => 'ta',
-                default => 'student',
-            };
-
-            $generatedId = $nextId;
-            $nextId++; // Tự động cộng 1 đơn vị cho tài khoản kế tiếp trong danh sách
-
-            $processedAccounts[] = [
-                'id'    => $generatedId,
-                'name'  => $name,
-                'email' => $email,
-                'role'  => $role,
+            $rawRows[] = [
+                'name' => trim((string) ($row[$columnMap['name']] ?? '')),
+                'email' => trim((string) ($row[$columnMap['email']] ?? '')),
+                'role' => trim((string) ($row[$columnMap['role']] ?? '')),
             ];
         }
 
-        return $processedAccounts;
+        if (empty($rawRows)) {
+            throw ValidationException::withMessages([
+                'import_file' => 'File Excel chưa có dòng dữ liệu nào để nhập.',
+            ]);
+        }
+
+        return $this->validatePreviewRows($rawRows);
     }
 
-    private function mapHeaderRow(array $header, array $row): array
+    /**
+     * Kiểm tra hợp lệ từng dòng trong danh sách xem trước / xác nhận tạo.
+     *
+     * @param  array<int, array<string, mixed>>  $rawRows
+     * @return array<int, array{id: int, name: string, email: string, password: string, role: string, errors: array<int, string>}>
+     */
+    public function validatePreviewRows(array $rawRows): array
+    {
+        $nextId = ((int) User::max('id')) + 1;
+        $prepared = [];
+        $emailCounts = [];
+        $emailsToCheck = [];
+
+        foreach ($rawRows as $row) {
+            $name = trim((string) ($row['name'] ?? ''));
+            $email = strtolower(trim((string) ($row['email'] ?? '')));
+            $roleInput = trim((string) ($row['role'] ?? ''));
+            $assignedId = isset($row['id']) && is_numeric($row['id']) ? (int) $row['id'] : $nextId++;
+
+            if ($email !== '') {
+                $emailCounts[$email] = ($emailCounts[$email] ?? 0) + 1;
+                if (filter_var($email, FILTER_VALIDATE_EMAIL)) {
+                    $emailsToCheck[] = $email;
+                }
+            }
+
+            $prepared[] = [
+                'id' => $assignedId,
+                'name' => $name,
+                'email' => $email,
+                'role_input' => $roleInput,
+            ];
+        }
+
+        $existingEmails = [];
+        if (! empty($emailsToCheck)) {
+            $existingEmails = User::whereIn('email', array_values(array_unique($emailsToCheck)))
+                ->pluck('email')
+                ->map(fn ($e) => strtolower((string) $e))
+                ->all();
+        }
+
+        $result = [];
+        foreach ($prepared as $row) {
+            $errors = [];
+            $name = $row['name'];
+            $email = $row['email'];
+            $roleInput = $row['role_input'];
+            $normalizedRole = $this->normalizeRole($roleInput);
+
+            if ($name === '' || $email === '' || $roleInput === '') {
+                $errors[] = 'Thông tin bị thiếu';
+            }
+
+            if ($email !== '' && ! filter_var($email, FILTER_VALIDATE_EMAIL)) {
+                $errors[] = 'Email sai định dạng';
+            }
+
+            if ($roleInput !== '' && $normalizedRole === null) {
+                $errors[] = 'Vai trò không hợp lệ';
+            }
+
+            if ($email !== '' && in_array($email, $existingEmails, true)) {
+                $errors[] = 'Email đã tồn tại trong hệ thống';
+            }
+
+            if ($email !== '' && ($emailCounts[$email] ?? 0) > 1) {
+                $errors[] = 'Email bị trùng lặp trong danh sách';
+            }
+
+            $result[] = [
+                'id' => $row['id'],
+                'name' => $name,
+                'email' => $email,
+                'password' => $email,
+                'role' => $normalizedRole ?? $roleInput,
+                'errors' => array_values(array_unique($errors)),
+            ];
+        }
+
+        return $result;
+    }
+
+    /**
+     * Xác nhận tạo hàng loạt từ danh sách đã xem trước/chỉnh sửa.
+     *
+     * @param  array<int, array<string, mixed>>  $rawRows
+     * @return array{ok: bool, rows?: array<int, array<string, mixed>>, count?: int}
+     */
+    public function createBulkAccounts(array $rawRows): array
+    {
+        $validatedRows = $this->validatePreviewRows($rawRows);
+
+        if (empty($validatedRows)) {
+            return ['ok' => false, 'rows' => []];
+        }
+
+        foreach ($validatedRows as $row) {
+            if (! empty($row['errors'])) {
+                return ['ok' => false, 'rows' => $validatedRows];
+            }
+        }
+
+        DB::transaction(function () use ($validatedRows) {
+            foreach ($validatedRows as $row) {
+                $this->createSingleAccount($row);
+            }
+        });
+
+        return [
+            'ok' => true,
+            'count' => count($validatedRows),
+        ];
+    }
+
+    /**
+     * @return array<int, array<int, string>>
+     */
+    private function readXlsx(string $path): array
+    {
+        $zip = new ZipArchive();
+        if ($zip->open($path) !== true) {
+            throw ValidationException::withMessages([
+                'import_file' => 'Sai định dạng file .xlsx',
+            ]);
+        }
+
+        try {
+            if ($zip->locateName('xl/worksheets/sheet1.xml') === false) {
+                throw ValidationException::withMessages([
+                    'import_file' => 'Sai định dạng file .xlsx',
+                ]);
+            }
+
+            $sharedStrings = [];
+            if ($zip->locateName('xl/sharedStrings.xml') !== false) {
+                $stringsXml = @simplexml_load_string((string) $zip->getFromName('xl/sharedStrings.xml'));
+                if ($stringsXml !== false) {
+                    foreach ($stringsXml->si as $si) {
+                        $sharedStrings[] = $this->extractSharedString($si);
+                    }
+                }
+            }
+
+            $sheetXml = @simplexml_load_string((string) $zip->getFromName('xl/worksheets/sheet1.xml'));
+            if ($sheetXml === false || ! isset($sheetXml->sheetData)) {
+                throw ValidationException::withMessages([
+                    'import_file' => 'Sai định dạng file .xlsx',
+                ]);
+            }
+
+            $rows = [];
+            foreach ($sheetXml->sheetData->row as $row) {
+                $rowData = [];
+                $sequentialIndex = 0;
+
+                foreach ($row->c as $cell) {
+                    $ref = (string) ($cell['r'] ?? '');
+                    $colIndex = $ref !== '' ? $this->cellRefToColumnIndex($ref) : $sequentialIndex;
+                    $sequentialIndex = $colIndex + 1;
+
+                    while (count($rowData) < $colIndex) {
+                        $rowData[] = '';
+                    }
+
+                    $type = (string) ($cell['t'] ?? '');
+                    if ($type === 's') {
+                        $idx = (int) $cell->v;
+                        $value = $sharedStrings[$idx] ?? '';
+                    } elseif ($type === 'inlineStr') {
+                        $value = isset($cell->is) ? $this->extractSharedString($cell->is) : '';
+                    } else {
+                        $value = (string) ($cell->v ?? '');
+                    }
+
+                    $rowData[$colIndex] = trim($value);
+                }
+
+                $rows[] = $rowData;
+            }
+
+            return $rows;
+        } finally {
+            $zip->close();
+        }
+    }
+
+    private function extractSharedString(\SimpleXMLElement $node): string
+    {
+        if (isset($node->t)) {
+            return (string) $node->t;
+        }
+
+        $text = '';
+        if (isset($node->r)) {
+            foreach ($node->r as $run) {
+                $text .= (string) ($run->t ?? '');
+            }
+        }
+
+        return $text;
+    }
+
+    /**
+     * @param  array<int, string>  $headerRow
+     * @return array{name: int, email: int, role: int}
+     *
+     * @throws ValidationException
+     */
+    private function resolveHeaderColumns(array $headerRow): array
     {
         $map = [];
-        foreach ($header as $index => $key) {
-            $map[$this->canonicalKey($key)] = $row[$index] ?? '';
+        foreach ($headerRow as $index => $cell) {
+            $canonical = $this->canonicalKey($this->normalizeHeader($cell));
+            if (in_array($canonical, ['name', 'email', 'role'], true) && ! isset($map[$canonical])) {
+                $map[$canonical] = $index;
+            }
         }
-        return $map;
+
+        $requiredLabels = [
+            'email' => "Cột 'email' không hợp lệ.",
+            'name' => "Cột 'name' (Họ tên) không hợp lệ.",
+            'role' => "Cột 'role' (Vai trò) không hợp lệ.",
+        ];
+
+        foreach ($requiredLabels as $key => $message) {
+            if (! array_key_exists($key, $map)) {
+                throw ValidationException::withMessages([
+                    'import_file' => $message,
+                ]);
+            }
+        }
+
+        return [
+            'name' => $map['name'],
+            'email' => $map['email'],
+            'role' => $map['role'],
+        ];
     }
 
-    private function mapFixedRow(array $row): array
+    private function hasAnyNonEmptyCell(array $row): bool
     {
-        return [
-            'id'    => $row[0] ?? '',
-            'name'  => $row[1] ?? '',
-            'email' => $row[2] ?? '',
-            'role'  => $row[3] ?? '',
-        ];
+        foreach ($row as $cell) {
+            if (trim((string) $cell) !== '') {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private function normalizeHeader(string $value): string
@@ -237,11 +433,49 @@ class AccountImportService
     private function canonicalKey(string $key): string
     {
         return match ($key) {
-            'id', 'ma', 'ma_tai_khoan', 'user_code' => 'id',
-            'name', 'ten', 'ho_ten' => 'name',
-            'email' => 'email',
+            'name', 'ten', 'ho_ten', 'ho_va_ten' => 'name',
+            'email', 'mail', 'e_mail', 'username', 'email_username' => 'email',
             'role', 'vai_tro' => 'role',
             default => $key,
         };
+    }
+
+    private function normalizeRole(string $roleRaw): ?string
+    {
+        return match (Str::lower(trim($roleRaw))) {
+            'student', 'hoc_vien', 'hoc vien', 'học viên', 'hv' => 'student',
+            'teacher', 'giang_vien', 'giang vien', 'giảng viên', 'giao_vien', 'giao vien', 'giáo viên', 'gv' => 'teacher',
+            'ta', 'assistant', 'tro_ly', 'tro ly', 'trợ lý', 'tro_giang', 'tro giang', 'trợ giảng', 'tro ly lop hoc', 'trợ lý lớp học' => 'ta',
+            'admin', 'quan_tri_vien', 'quan tri vien', 'quản trị viên' => 'admin',
+            default => null,
+        };
+    }
+
+    private function cellRefToColumnIndex(string $ref): int
+    {
+        if (! preg_match('/^([A-Z]+)/i', $ref, $matches)) {
+            return 0;
+        }
+
+        $letters = strtoupper($matches[1]);
+        $index = 0;
+        for ($i = 0; $i < strlen($letters); $i++) {
+            $index = $index * 26 + (ord($letters[$i]) - ord('A') + 1);
+        }
+
+        return $index - 1;
+    }
+
+    private function columnIndexToLetter(int $index): string
+    {
+        $letter = '';
+        $num = $index + 1;
+        while ($num > 0) {
+            $mod = ($num - 1) % 26;
+            $letter = chr(65 + $mod) . $letter;
+            $num = intdiv($num - 1, 26);
+        }
+
+        return $letter;
     }
 }

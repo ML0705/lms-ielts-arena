@@ -1,65 +1,97 @@
 <x-guest-layout>
-    <!-- Session Status -->
+    @include('auth.partials.christmas-theme')
+
+    <div class="auth-header">
+        <h2 class="auth-title">Đăng nhập hệ thống</h2>
+        <p class="auth-subtitle">Nhập email và mật khẩu được cấp để truy cập hệ thống.</p>
+    </div>
+
     <x-auth-session-status class="mb-4" :status="session('status')" />
 
-    <form method="POST" action="{{ route('login') }}">
+    @if (session('warning'))
+        <div class="mb-4 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800" role="alert">
+            {{ session('warning') }}
+        </div>
+    @endif
+
+    @if (session('error'))
+        <div class="mb-4 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800" role="alert">
+            {{ session('error') }}
+        </div>
+    @endif
+
+    <form method="POST" action="{{ route('login') }}" class="space-y-4">
         @csrf
 
-        <!-- Email Address -->
-        <div>
-            <x-input-label for="email" :value="__('Email')" />
-            <x-text-input id="email" class="block mt-1 w-full" type="email" name="email" :value="old('email')" required autofocus autocomplete="username" />
-            <x-input-error :messages="$errors->get('email')" class="mt-2" />
-        </div>
+        <x-form-input
+            name="email"
+            label="Email"
+            type="email"
+            :required="true"
+            autofocus
+            autocomplete="username"
+            placeholder="email@example.com"
+        />
 
-        <!-- Password -->
-        <div class="mt-4">
-            <x-input-label for="password" :value="__('Password')" />
+        @include('auth.partials.password-input', [
+            'name' => 'password',
+            'label' => 'Mật khẩu',
+            'autocomplete' => 'current-password',
+        ])
 
-            <x-text-input id="password" class="block mt-1 w-full"
-                            type="password"
-                            name="password"
-                            required autocomplete="current-password" />
+        @if ($requiresCaptcha ?? (session('login_attempts', 0) >= 2))
+            <div class="space-y-2">
+                <label for="captcha" class="block text-sm font-semibold text-slate-700">
+                    Mã xác nhận (CAPTCHA) <span class="text-red-600">*</span>
+                </label>
 
-            <x-input-error :messages="$errors->get('password')" class="mt-2" />
-        </div>
-
-        @if (session('login_attempts', 0) >= 2)
-            <div class="mt-4">
-                <x-input-label for="captcha" :value="__('Mã xác nhận (Captcha)')" />
-                
-                <div class="flex items-center mt-1 gap-2">
-                    <img src="{{ url('/captcha-image') }}" id="captcha-img" class="rounded border" alt="Captcha">
-                    <button type="button" 
-                            onclick="document.getElementById('captcha-img').src = '{{ url('/captcha-image') }}?' + Math.random()" 
-                            class="text-sm text-gray-500 hover:underline">
-                        {{ __('Đổi mã khác') }}
-                    </button>
+                <div class="flex items-center gap-3">
+                    <img src="{{ route('captcha.image') }}" id="captcha-img" class="rounded-lg border border-slate-300 bg-white" alt="CAPTCHA">
+                    <x-button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onclick="document.getElementById('captcha-img').src = '{{ route('captcha.image') }}?' + Date.now()"
+                    >
+                        Đổi mã khác
+                    </x-button>
                 </div>
 
-                <x-text-input id="captcha" class="block mt-2 w-full" type="text" name="captcha" required placeholder="Nhập chữ hoa chữ thường chính xác" />
-                <x-input-error :messages="$errors->get('captcha')" class="mt-2" />
+                <x-form-input
+                    name="captcha"
+                    type="text"
+                    :required="true"
+                    autocomplete="off"
+                    placeholder="Nhập mã xác nhận hiển thị ở trên"
+                />
             </div>
         @endif
 
-        <!-- Remember Me -->
-        <div class="block mt-4">
+        <div class="flex items-center justify-between pt-1">
             <label for="remember_me" class="inline-flex items-center">
-                <input id="remember_me" type="checkbox" class="rounded border-gray-300 shadow-sm" name="remember" style="accent-color: #990000;">
-                <span class="ms-2 text-sm text-gray-600">{{ __('Ghi nhớ tôi') }}</span>
+                <input
+                    id="remember_me"
+                    type="checkbox"
+                    name="remember"
+                    value="1"
+                    @checked(old('remember'))
+                    class="rounded border-slate-300 shadow-sm text-[#990000] focus:ring-[#990000]"
+                    style="accent-color: #990000;"
+                >
+                <span class="ms-2 text-sm text-slate-600">Ghi nhớ đăng nhập</span>
             </label>
-        </div>
 
-        <div class="flex items-center justify-end mt-4">
             @if (Route::has('password.request'))
-                <a class="underline text-sm rounded-md focus:outline-none me-4" href="{{ route('password.request') }}" style="color: #990000;">
-                    {{ __('Quên mật khẩu?') }}
+                <a class="text-sm font-medium text-[#990000] hover:underline" href="{{ route('password.request') }}">
+                    Quên mật khẩu?
                 </a>
             @endif
+        </div>
 
-            <button type="submit" class="px-4 py-2 rounded-lg text-white font-semibold transition" style="background-color: #990000;">
-                {{ __('Đăng nhập') }}
-            </button>
+        <div class="flex justify-end pt-2">
+            <x-button type="submit" variant="primary" class="w-full">
+                Đăng nhập
+            </x-button>
         </div>
     </form>
 </x-guest-layout>
