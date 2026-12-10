@@ -145,7 +145,13 @@ body {
 
 /* Logo đặt trên nền đỏ: viền trắng cho mũ để không bị chìm */
 .xmas-logo--on-red .xmas-logo__hat {
-    filter: drop-shadow(0 0 1px #fff) drop-shadow(0 0 1px #fff) drop-shadow(0 2px 3px rgba(0,0,0,.25));
+    filter: drop-shadow(0 2px 3px rgba(0,0,0,.3));
+}
+.xmas-logo--on-red .xmas-logo__hat path:first-of-type {
+    fill: #E11D48;
+    stroke: #ffffff;
+    stroke-width: 3;
+    stroke-linejoin: round;
 }
 
 /* ---------- Tuyết rơi nhẹ (không cản click) ---------- */

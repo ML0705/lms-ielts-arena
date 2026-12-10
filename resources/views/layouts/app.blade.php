@@ -184,7 +184,7 @@
         {{-- Top Header --}}
         <header class="relative h-16 bg-white/95 backdrop-blur border-b border-slate-200 px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-4 sticky top-0 z-20">
             <div class="absolute left-0 right-0 -bottom-[18px] px-6 pointer-events-none hidden sm:block" aria-hidden="true">
-                @include('partials.xmas.lights', ['class' => 'opacity-80'])
+                @include('partials.xmas.lights', ['lightsClass' => 'opacity-80'])
             </div>
             <div class="flex items-center gap-3 min-w-0">
                 <button

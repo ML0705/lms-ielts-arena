@@ -87,7 +87,7 @@
                     <div class="lg:col-span-5 flex justify-center">
                         <div class="relative">
                             <div class="absolute inset-6 rounded-full bg-white/15 blur-2xl" aria-hidden="true"></div>
-                            @include('partials.xmas.santa', ['class' => 'relative xmas-float w-60 sm:w-72 lg:w-[22rem] drop-shadow-2xl'])
+                            @include('partials.xmas.santa', ['santaClass' => 'relative xmas-float w-60 sm:w-72 lg:w-[22rem] drop-shadow-2xl'])
                         </div>
                     </div>
                 </div>

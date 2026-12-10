@@ -1,5 +1,5 @@
-{{-- Ông già Noel đáng yêu vẫy tay, ôm sách IELTS. Tham số: $class --}}
-<svg class="{{ $class ?? '' }}" viewBox="0 0 320 340" role="img" aria-label="Ông già Noel vẫy tay chào học viên IELTS Arena">
+{{-- Ông già Noel đáng yêu vẫy tay, ôm sách IELTS. Tham số: $santaClass --}}
+<svg class="{{ $santaClass ?? '' }}" viewBox="0 0 320 340" role="img" aria-label="Ông già Noel vẫy tay chào học viên IELTS Arena">
     {{-- Bóng đổ --}}
     <ellipse cx="160" cy="326" rx="104" ry="10" fill="#0f172a" opacity=".12"/>
 

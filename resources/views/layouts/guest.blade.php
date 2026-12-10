@@ -25,7 +25,7 @@
                 </a>
 
                 <div class="relative z-10 flex-1 flex flex-col lg:justify-center items-center text-center gap-4 lg:gap-6 mt-4 lg:mt-0">
-                    @include('partials.xmas.santa', ['class' => 'xmas-float w-32 sm:w-40 lg:w-72 xl:w-80 drop-shadow-xl'])
+                    @include('partials.xmas.santa', ['santaClass' => 'xmas-float w-32 sm:w-40 lg:w-72 xl:w-80 drop-shadow-xl'])
                     <div class="max-w-md">
                         <p class="font-xmas text-3xl lg:text-5xl text-[#FDE68A] drop-shadow">Merry Christmas!</p>
                         <h1 class="mt-2 text-lg lg:text-2xl font-bold leading-snug">
