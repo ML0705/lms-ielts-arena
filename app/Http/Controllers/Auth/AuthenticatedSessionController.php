@@ -21,9 +21,7 @@ class AuthenticatedSessionController extends Controller
      */
     public function create(): View
     {
-        return view('auth.login', [
-            'requiresCaptcha' => $this->authService->requiresLoginCaptcha(),
-        ]);
+        return view('auth.login');
     }
 
     /**
@@ -31,7 +29,7 @@ class AuthenticatedSessionController extends Controller
      */
     public function store(LoginRequest $request): RedirectResponse
     {
-        if ($this->authService->requiresLoginCaptcha() && ! $this->authService->verifyCaptcha($request->input('captcha'))) {
+        if (! $this->authService->verifyCaptcha($request->input('captcha'))) {
             return back()
                 ->withErrors(['captcha' => AuthService::INVALID_CAPTCHA_MESSAGE])
                 ->withInput($request->only('email', 'remember'));

@@ -8,23 +8,16 @@ use Illuminate\Support\Facades\Password;
 use Illuminate\Validation\ValidationException;
 
 /**
- * [M1 - Người 1] Quy trình 2.1.1: nghiệp vụ đăng nhập, CAPTCHA và quên mật khẩu.
+ * [M1 - Người 1] Quy trình 2.1.1: nghiệp vụ đăng nhập (kèm CAPTCHA ngay từ đầu) và quên mật khẩu.
  */
 class AuthService
 {
-    public const SESSION_ATTEMPTS_KEY = 'login_attempts';
     public const SESSION_CAPTCHA_KEY = 'captcha_code';
-    public const CAPTCHA_THRESHOLD = 2;
 
     public const LOCKED_STAFF_MESSAGE = 'Tài khoản của bạn đã bị khóa. Vui lòng liên hệ quản trị viên.';
-    public const LOCKED_STUDENT_WARNING = 'Tài khoản của bạn đang bị khóa. Bạn chỉ xem được kết quả các lớp đã kết thúc. Một số chức năng học tập tạm thời không sử dụng được, vui lòng liên hệ quản trị viên.';
+    public const LOCKED_STUDENT_WARNING = 'Tài khoản của bạn đang bị khóa, một số chức năng học tập (như làm bài, gửi đơn xin nghỉ) tạm thời không sử dụng được; bạn chỉ xem được kết quả các lớp đã kết thúc. Vui lòng liên hệ quản trị viên.';
     public const INVALID_CREDENTIALS_MESSAGE = 'Email hoặc mật khẩu không chính xác. Vui lòng thử lại.';
     public const INVALID_CAPTCHA_MESSAGE = 'Mã xác thực bảo mật CAPTCHA không chính xác. Vui lòng thử lại.';
-
-    public function requiresLoginCaptcha(): bool
-    {
-        return (int) session(self::SESSION_ATTEMPTS_KEY, 0) >= self::CAPTCHA_THRESHOLD;
-    }
 
     /**
      * Kiểm tra mã CAPTCHA (không phân biệt hoa/thường) và xóa mã cũ khỏi session.
@@ -40,17 +33,23 @@ class AuthService
         return hash_equals(mb_strtoupper($expected), mb_strtoupper(trim($input)));
     }
 
-    public function incrementLoginAttempts(): int
+    /**
+     * HĐ5: Kiểm tra trạng thái & vai trò trước khi xác thực mật khẩu.
+     * Admin, Giáo viên, Trợ lý bị khóa thì từ chối ngay; Học viên bị khóa được đi tiếp.
+     *
+     * @throws ValidationException
+     */
+    public function ensureAccountNotLockedStaff(string $email): void
     {
-        $attempts = (int) session(self::SESSION_ATTEMPTS_KEY, 0) + 1;
-        session([self::SESSION_ATTEMPTS_KEY => $attempts]);
+        $user = User::with('roleRelation')
+            ->where('email', strtolower(trim($email)))
+            ->first();
 
-        return $attempts;
-    }
-
-    public function clearLoginAttempts(): void
-    {
-        session()->forget(self::SESSION_ATTEMPTS_KEY);
+        if ($user && ! $user->isActive() && ! $user->isStudent()) {
+            throw ValidationException::withMessages([
+                'email' => self::LOCKED_STAFF_MESSAGE,
+            ]);
+        }
     }
 
     /**
@@ -60,8 +59,6 @@ class AuthService
      */
     public function handleAuthenticatedUser(User $user): void
     {
-        $this->clearLoginAttempts();
-
         if ($user->isActive()) {
             return;
         }
