@@ -227,8 +227,43 @@ body {
     box-shadow: 0 18px 40px -18px rgba(200, 16, 46, .4);
 }
 
+/* ---------- Linh vật mèo trên header ---------- */
+.xmas-cat__eyes,
+.xmas-cat__paw,
+.xmas-cat__steam {
+    transform-box: fill-box;
+    transform-origin: center;
+}
+.xmas-cat__eyes { animation: xmas-cat-blink 4.5s infinite; }
+.xmas-cat__paw--left  { animation: xmas-cat-type .6s ease-in-out infinite; }
+.xmas-cat__paw--right { animation: xmas-cat-type .6s ease-in-out infinite .3s; }
+.xmas-cat__steam { opacity: 0; animation: xmas-cat-steam 3s ease-out infinite; }
+.xmas-cat__steam--late { animation-delay: 1.5s; }
+
+@keyframes xmas-cat-blink {
+    0%, 92%, 100% { transform: scaleY(1); }
+    95%           { transform: scaleY(.1); }
+}
+@keyframes xmas-cat-type {
+    0%, 100% { transform: translateY(0); }
+    50%      { transform: translateY(-2.5px); }
+}
+@keyframes xmas-cat-steam {
+    0%   { opacity: 0;   transform: translateY(4px); }
+    30%  { opacity: .8; }
+    100% { opacity: 0;   transform: translateY(-6px); }
+}
+
+/* Đang làm bài: mèo đứng yên để học viên tập trung */
+.xmas-cat--still .xmas-cat__eyes,
+.xmas-cat--still .xmas-cat__paw,
+.xmas-cat--still .xmas-cat__steam { animation: none; }
+.xmas-cat--still .xmas-cat__steam { opacity: .5; }
+
 /* Tôn trọng người dùng muốn giảm chuyển động */
 @media (prefers-reduced-motion: reduce) {
-    .xmas-snow, .xmas-twinkle, .xmas-float, .xmas-wave { animation: none !important; }
+    .xmas-snow, .xmas-twinkle, .xmas-float, .xmas-wave,
+    .xmas-cat__eyes, .xmas-cat__paw, .xmas-cat__steam { animation: none !important; }
+    .xmas-cat__steam { opacity: .5; }
     .xmas-snow { display: none; }
 }
