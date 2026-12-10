@@ -154,12 +154,17 @@ class LeaveRequestController extends Controller
     /**
      * Xem / tải file minh chứng của chính học viên trên đĩa local
      */
-    public function attachment(LeaveRequest $leaveRequest)
+    public function attachment(Request $request, LeaveRequest $leaveRequest)
     {
-        abort_unless($leaveRequest->user_id === Auth::id(), 403);
+        abort_unless((int) $leaveRequest->user_id === (int) Auth::id(), 403);
         abort_unless($leaveRequest->attachment && Storage::disk('local')->exists($leaveRequest->attachment), 404);
 
-        return response()->file(Storage::disk('local')->path($leaveRequest->attachment));
+        $ext = pathinfo($leaveRequest->attachment, PATHINFO_EXTENSION);
+        $filename = $ext !== '' ? "minh-chung-don-nghi.{$ext}" : 'minh-chung-don-nghi';
+
+        return $request->boolean('download')
+            ? Storage::disk('local')->download($leaveRequest->attachment, $filename)
+            : Storage::disk('local')->response($leaveRequest->attachment, $filename);
     }
 
     private function rules(): array

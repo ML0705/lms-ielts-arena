@@ -256,12 +256,14 @@ class ExtensionManagementTest extends TestCase
             ->assertForbidden();
 
         // Đang có yêu cầu Chờ duyệt -> truy cập lại trang xin gia hạn bị chặn và trang chi tiết bài tập không hiện nút Xin gia hạn
-        $this->actingAs($this->studentActive)
+        $detailPage = $this->actingAs($this->studentActive)
             ->get(route('student.classes.assignments.detail', [$this->classA, $this->distribution]))
             ->assertOk()
             ->assertDontSee('Xin gia hạn')
             ->assertSee('YÊU CẦU GIA HẠN CỦA BẠN')
-            ->assertSee('Chờ duyệt');
+            ->assertSee('Chờ duyệt')
+            ->assertSee('data-url="' . route('files.extension-evidence', $extension) . '"', false)
+            ->assertDontSee('@js(');
 
         $this->actingAs($this->studentActive)
             ->get(route('student.classes.extensions.create', [$this->classA, $this->distribution]))
@@ -391,7 +393,8 @@ class ExtensionManagementTest extends TestCase
             ->assertSee($this->distribution->close_time->format('d/m/Y H:i'))
             ->assertSee($extension->desired_deadline->format('d/m/Y H:i'))
             ->assertSee('Duyệt')
-            ->assertSee('Từ chối');
+            ->assertSee('Từ chối')
+            ->assertDontSee('@js(');
 
         $indexUrl = route('teacher.classes.extensions.index', $this->classA);
 

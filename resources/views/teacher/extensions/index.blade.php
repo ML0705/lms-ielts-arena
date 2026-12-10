@@ -39,7 +39,6 @@
     x-data="{
         approveOpen: @js($reopenType === 'approve' && $reopenPayload !== null),
         rejectOpen: @js($reopenType === 'reject' && $reopenPayload !== null),
-        evidenceOpen: false,
         active: @js($reopenPayload),
         approvedDeadline: @js(old('approved_deadline', $reopenPayload['desiredDeadlineValue'] ?? '')),
         rejectReason: @js(old('reject_reason', '')),
@@ -50,7 +49,6 @@
             this.approvedDeadline = item.desiredDeadlineValue;
             this.approveError = '';
             this.rejectOpen = false;
-            this.evidenceOpen = false;
             this.approveOpen = true;
         },
         openReject(item) {
@@ -58,17 +56,10 @@
             this.rejectReason = '';
             this.rejectError = '';
             this.approveOpen = false;
-            this.evidenceOpen = false;
             this.rejectOpen = true;
-        },
-        openEvidence(item) {
-            this.active = item;
-            this.approveOpen = false;
-            this.rejectOpen = false;
-            this.evidenceOpen = true;
         }
     }"
-    x-on:keydown.escape.window="approveOpen = false; rejectOpen = false; evidenceOpen = false"
+    x-on:keydown.escape.window="approveOpen = false; rejectOpen = false"
 >
     <div class="flex flex-wrap items-center justify-between gap-3">
         <h2 class="text-lg font-bold text-slate-800">YÊU CẦU GIA HẠN - {{ $class->class_name }}</h2>
@@ -116,7 +107,18 @@
                             type="button"
                             variant="outline"
                             size="xs"
-                            @click="openEvidence({{ \Illuminate\Support\Js::from($payload) }})"
+                            data-title="File minh chứng gia hạn"
+                            data-subtitle="{{ $ext->student->name }} • {{ $ext->distribution->assignment->title }}"
+                            data-url="{{ $payload['evidenceUrl'] }}"
+                            data-download-url="{{ $payload['evidenceDownloadUrl'] }}"
+                            data-is-pdf="{{ $payload['evidenceIsPdf'] ? '1' : '0' }}"
+                            @click="$dispatch('open-evidence-modal', {
+                                title: $el.dataset.title,
+                                subtitle: $el.dataset.subtitle,
+                                url: $el.dataset.url,
+                                downloadUrl: $el.dataset.downloadUrl,
+                                isPdf: $el.dataset.isPdf === '1'
+                            })"
                         >
                             Xem
                         </x-button>
@@ -293,70 +295,6 @@
         </div>
     </div>
 
-    {{-- Popup Xem trực tiếp file minh chứng --}}
-    <div
-        x-show="evidenceOpen"
-        x-transition.opacity
-        class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60"
-        style="display: none;"
-        role="dialog"
-        aria-modal="true"
-    >
-        <div
-            @click.outside="evidenceOpen = false"
-            class="w-full bg-white rounded-xl border border-slate-200 shadow-xl overflow-hidden text-left flex flex-col"
-            style="max-width: 56rem; max-height: 90vh;"
-        >
-            <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between gap-4 shrink-0">
-                <div class="min-w-0">
-                    <h3 class="text-base font-bold text-slate-800">File minh chứng gia hạn</h3>
-                    <p class="text-xs text-slate-500 truncate">
-                        <span x-text="active?.studentName"></span> • <span x-text="active?.assignmentTitle"></span>
-                    </p>
-                </div>
-                <button type="button" @click="evidenceOpen = false" class="text-slate-400 hover:text-slate-600" aria-label="Đóng">
-                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
-                    </svg>
-                </button>
-            </div>
-
-            <div class="p-4 bg-slate-100 flex items-center justify-center flex-1" style="min-height: 240px; overflow: auto;">
-                <template x-if="evidenceOpen && active?.evidenceUrl && active?.evidenceIsPdf">
-                    <iframe
-                        :src="active.evidenceUrl"
-                        class="rounded-lg border border-slate-200 bg-white"
-                        style="width: 100%; height: 65vh;"
-                    ></iframe>
-                </template>
-                <template x-if="evidenceOpen && active?.evidenceUrl && !active?.evidenceIsPdf">
-                    <img
-                        :src="active.evidenceUrl"
-                        alt="File minh chứng"
-                        class="rounded-lg border border-slate-200 bg-white"
-                        style="max-height: 65vh; max-width: 100%; width: auto; height: auto; object-fit: contain; display: block; margin: 0 auto;"
-                    >
-                </template>
-            </div>
-
-            <div class="px-6 py-4 bg-slate-50 border-t border-slate-100 flex flex-wrap items-center justify-end gap-2 shrink-0">
-                <a
-                    :href="active?.evidenceUrl || '#'"
-                    target="_blank"
-                    rel="noopener"
-                    class="inline-flex items-center justify-center px-3 py-1.5 text-xs font-semibold rounded-lg border border-slate-300 bg-white text-slate-700 hover:bg-slate-50"
-                >
-                    Mở tab mới
-                </a>
-                <a
-                    :href="active?.evidenceDownloadUrl || '#'"
-                    class="inline-flex items-center justify-center px-3 py-1.5 text-xs font-semibold rounded-lg border border-slate-300 bg-white text-slate-700 hover:bg-slate-50"
-                >
-                    Tải xuống
-                </a>
-                <x-button type="button" variant="primary" size="sm" @click="evidenceOpen = false">Đóng</x-button>
-            </div>
-        </div>
-    </div>
+    <x-evidence-modal title="File minh chứng gia hạn" />
 </div>
 @endsection

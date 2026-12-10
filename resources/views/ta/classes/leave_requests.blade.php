@@ -95,7 +95,27 @@
                     </td>
                     <td class="px-4 py-3 text-center">
                         @if($req->attachment)
-                            <x-button :href="route('ta.classes.leave_requests.attachment', [$class->id, $req->id])" target="_blank" variant="outline" size="xs">Xem tệp</x-button>
+                            @php
+                                $evidenceUrl = route('ta.classes.leave_requests.attachment', [$class->id, $req->id]);
+                                $evidenceIsPdf = strtolower(pathinfo($req->attachment, PATHINFO_EXTENSION)) === 'pdf';
+                            @endphp
+                            <x-button
+                                type="button"
+                                variant="outline"
+                                size="xs"
+                                data-title="File minh chứng đơn xin nghỉ"
+                                data-subtitle="{{ $req->student->name }} • Buổi {{ \Carbon\Carbon::parse($req->lessonSession->lesson_date)->format('d/m/Y') }}"
+                                data-url="{{ $evidenceUrl }}"
+                                data-download-url="{{ $evidenceUrl }}?download=1"
+                                data-is-pdf="{{ $evidenceIsPdf ? '1' : '0' }}"
+                                @click="$dispatch('open-evidence-modal', {
+                                    title: $el.dataset.title,
+                                    subtitle: $el.dataset.subtitle,
+                                    url: $el.dataset.url,
+                                    downloadUrl: $el.dataset.downloadUrl,
+                                    isPdf: $el.dataset.isPdf === '1'
+                                })"
+                            >Xem</x-button>
                         @else
                             <span class="text-xs text-slate-400">Không có</span>
                         @endif
@@ -157,7 +177,27 @@
                     </td>
                     <td class="px-4 py-3 text-center">
                         @if($req->attachment)
-                            <x-button :href="route('ta.classes.leave_requests.attachment', [$class->id, $req->id])" target="_blank" variant="outline" size="xs">Xem tệp</x-button>
+                            @php
+                                $evidenceUrl = route('ta.classes.leave_requests.attachment', [$class->id, $req->id]);
+                                $evidenceIsPdf = strtolower(pathinfo($req->attachment, PATHINFO_EXTENSION)) === 'pdf';
+                            @endphp
+                            <x-button
+                                type="button"
+                                variant="outline"
+                                size="xs"
+                                data-title="File minh chứng đơn xin nghỉ"
+                                data-subtitle="{{ $req->student->name }} • Buổi {{ \Carbon\Carbon::parse($req->lessonSession->lesson_date)->format('d/m/Y') }}"
+                                data-url="{{ $evidenceUrl }}"
+                                data-download-url="{{ $evidenceUrl }}?download=1"
+                                data-is-pdf="{{ $evidenceIsPdf ? '1' : '0' }}"
+                                @click="$dispatch('open-evidence-modal', {
+                                    title: $el.dataset.title,
+                                    subtitle: $el.dataset.subtitle,
+                                    url: $el.dataset.url,
+                                    downloadUrl: $el.dataset.downloadUrl,
+                                    isPdf: $el.dataset.isPdf === '1'
+                                })"
+                            >Xem</x-button>
                         @else
                             <span class="text-xs text-slate-400">Không có</span>
                         @endif
@@ -221,7 +261,27 @@
                     </td>
                     <td class="px-4 py-3 text-center">
                         @if($req->attachment)
-                            <x-button :href="route('ta.classes.leave_requests.attachment', [$class->id, $req->id])" target="_blank" variant="outline" size="xs">Xem tệp</x-button>
+                            @php
+                                $evidenceUrl = route('ta.classes.leave_requests.attachment', [$class->id, $req->id]);
+                                $evidenceIsPdf = strtolower(pathinfo($req->attachment, PATHINFO_EXTENSION)) === 'pdf';
+                            @endphp
+                            <x-button
+                                type="button"
+                                variant="outline"
+                                size="xs"
+                                data-title="File minh chứng đơn xin nghỉ"
+                                data-subtitle="{{ $req->student->name }} • Buổi {{ \Carbon\Carbon::parse($req->lessonSession->lesson_date)->format('d/m/Y') }}"
+                                data-url="{{ $evidenceUrl }}"
+                                data-download-url="{{ $evidenceUrl }}?download=1"
+                                data-is-pdf="{{ $evidenceIsPdf ? '1' : '0' }}"
+                                @click="$dispatch('open-evidence-modal', {
+                                    title: $el.dataset.title,
+                                    subtitle: $el.dataset.subtitle,
+                                    url: $el.dataset.url,
+                                    downloadUrl: $el.dataset.downloadUrl,
+                                    isPdf: $el.dataset.isPdf === '1'
+                                })"
+                            >Xem</x-button>
                         @else
                             <span class="text-xs text-slate-400">Không có</span>
                         @endif
@@ -301,4 +361,5 @@
 </div>
 
 <x-confirm-modal name="revert-leave" method="PATCH" variant="warning" cancel-text="Hủy" />
+<x-evidence-modal title="File minh chứng đơn xin nghỉ" />
 @endsection
