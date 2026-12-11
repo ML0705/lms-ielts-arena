@@ -71,4 +71,5 @@ Route::middleware(['auth', 'role:student'])->prefix('student')->name('student.')
 Route::middleware('auth')->group(function () {
     Route::get('files/materials/{material}', [FileController::class, 'material'])->name('files.material');
     Route::get('files/extensions/{extension}', [FileController::class, 'extensionEvidence'])->name('files.extension-evidence');
+    Route::get('files/passages/{passage}/audio', [FileController::class, 'passageAudio'])->name('files.passage-audio');
 });
