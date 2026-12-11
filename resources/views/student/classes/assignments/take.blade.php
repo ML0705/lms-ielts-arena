@@ -2,6 +2,58 @@
 
 @section('title', 'Đang làm bài tập / Đề thi')
 
+@push('styles')
+<style>
+    .arena-audio-range {
+        -webkit-appearance: none;
+        appearance: none;
+        height: 4px;
+        border-radius: 9999px;
+        outline: none;
+    }
+    .arena-audio-range::-webkit-slider-thumb {
+        -webkit-appearance: none;
+        appearance: none;
+        width: 12px;
+        height: 12px;
+        border-radius: 9999px;
+        background: #C8102E;
+        border: 2px solid #ffffff;
+        box-shadow: 0 0 0 1px rgba(200, 16, 46, 0.35);
+        cursor: pointer;
+    }
+    .arena-audio-range::-moz-range-thumb {
+        width: 12px;
+        height: 12px;
+        border-radius: 9999px;
+        background: #C8102E;
+        border: 2px solid #ffffff;
+        box-shadow: 0 0 0 1px rgba(200, 16, 46, 0.35);
+        cursor: pointer;
+    }
+    .arena-volume-range::-webkit-slider-thumb {
+        width: 13px;
+        height: 13px;
+        background: #ffffff;
+        border: 2px solid #f28b82;
+        box-shadow: none;
+    }
+    .arena-volume-range::-moz-range-thumb {
+        width: 13px;
+        height: 13px;
+        background: #ffffff;
+        border: 2px solid #f28b82;
+        box-shadow: none;
+    }
+    .arena-time-pill {
+        background-color: #C8102E;
+        color: #ffffff;
+        font-variant-numeric: tabular-nums;
+        padding: 2px 10px;
+    }
+</style>
+@endpush
+
 @section('content')
 <div x-data="{ confirmOpen: false }" class="space-y-6">
     {{-- Thanh tiêu đề đầu bài & Bộ đếm thời gian cố định --}}
@@ -46,12 +98,164 @@
                     >
                         <div class="space-y-5">
                             @if ($passage->media_type === 'audio' && $passage->media_url)
+                                <div
+                                    x-data="{
+                                        playing: false,
+                                        muted: false,
+                                        duration: 0,
+                                        currentTime: 0,
+                                        volume: 1,
+                                        loadError: false,
+                                        formatTime(sec) {
+                                            if (!Number.isFinite(sec) || sec < 0) return '00:00';
+                                            const m = Math.floor(sec / 60);
+                                            const s = Math.floor(sec % 60);
+                                            return String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0');
+                                        },
+                                        progressPct() {
+                                            return this.duration > 0 ? Math.min(100, (this.currentTime / this.duration) * 100) : 0;
+                                        },
+                                        togglePlay() {
+                                            const audio = this.$refs.audio;
+                                            if (!audio) return;
+                                            if (audio.paused) {
+                                                audio.play().then(() => { this.playing = true; }).catch(() => { this.loadError = true; });
+                                            } else {
+                                                audio.pause();
+                                                this.playing = false;
+                                            }
+                                        },
+                                        replay() {
+                                            const audio = this.$refs.audio;
+                                            if (!audio) return;
+                                            audio.currentTime = 0;
+                                            this.currentTime = 0;
+                                            audio.play().then(() => { this.playing = true; }).catch(() => { this.loadError = true; });
+                                        },
+                                        seek(val) {
+                                            const audio = this.$refs.audio;
+                                            if (!audio) return;
+                                            audio.currentTime = Number(val);
+                                            this.currentTime = audio.currentTime;
+                                        },
+                                        toggleMute() {
+                                            const audio = this.$refs.audio;
+                                            if (!audio) return;
+                                            audio.muted = !audio.muted;
+                                            this.muted = audio.muted;
+                                        },
+                                        setVolume(val) {
+                                            const audio = this.$refs.audio;
+                                            if (!audio) return;
+                                            this.volume = Number(val);
+                                            audio.volume = this.volume;
+                                            audio.muted = this.volume === 0;
+                                            this.muted = audio.muted;
+                                        }
+                                    }"
+                                    class="rounded-xl border border-slate-200 bg-slate-50 px-4 py-2"
+                                >
+                                    <audio
+                                        x-ref="audio"
+                                        preload="metadata"
+                                        src="{{ $passage->media_url }}"
+                                        x-on:loadedmetadata="duration = $refs.audio.duration || 0; loadError = false;"
+                                        x-on:timeupdate="currentTime = $refs.audio.currentTime || 0;"
+                                        x-on:ended="playing = false;"
+                                        x-on:error="loadError = true;"
+                                        class="hidden"
+                                    ></audio>
+
+                                    <div class="flex items-center gap-3">
+                                        <button
+                                            type="button"
+                                            @click="togglePlay()"
+                                            title="Phát / Tạm dừng"
+                                            class="w-9 h-9 shrink-0 rounded-full bg-slate-200 hover:bg-slate-300 text-slate-800 flex items-center justify-center transition-colors"
+                                        >
+                                            <svg x-show="!playing" class="w-4 h-4" style="margin-left: 2px;" fill="currentColor" viewBox="0 0 24 24">
+                                                <path d="M8 5v14l11-7z"/>
+                                            </svg>
+                                            <svg x-show="playing" style="display: none;" class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
+                                                <path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/>
+                                            </svg>
+                                        </button>
+
+                                        <button
+                                            type="button"
+                                            @click="replay()"
+                                            title="Phát lại từ đầu"
+                                            class="w-9 h-9 shrink-0 rounded-full bg-slate-200 hover:bg-slate-300 text-slate-700 flex items-center justify-center transition-colors"
+                                        >
+                                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" stroke-linejoin="round" d="M3 10h4V6M3 10a9 9 0 1 1 2.64 6.36"/>
+                                            </svg>
+                                        </button>
+
+                                        <span
+                                            x-text="formatTime(currentTime)"
+                                            class="arena-time-pill shrink-0 rounded-full bg-[#C8102E] text-xs font-bold text-white font-mono"
+                                        >00:00</span>
+
+                                        <input
+                                            type="range"
+                                            min="0"
+                                            step="0.1"
+                                            :max="duration > 0 ? duration : 100"
+                                            :value="currentTime"
+                                            @input="seek($event.target.value)"
+                                            :style="`background: linear-gradient(to right, #C8102E ${progressPct()}%, #E2E8F0 ${progressPct()}%);`"
+                                            aria-label="Tiến độ audio"
+                                            class="arena-audio-range flex-1 min-w-0 cursor-pointer"
+                                        >
+
+                                        <button
+                                            type="button"
+                                            @click="toggleMute()"
+                                            title="Bật / Tắt tiếng"
+                                            class="shrink-0 p-1 text-slate-800 hover:text-[#C8102E] transition-colors"
+                                        >
+                                            <svg x-show="!muted && volume > 0" class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
+                                                <path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3A4.5 4.5 0 0 0 14 7.97v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"/>
+                                            </svg>
+                                            <svg x-show="muted || volume === 0" style="display: none;" class="w-4 h-4 text-slate-400" fill="currentColor" viewBox="0 0 24 24">
+                                                <path d="M16.5 12A4.5 4.5 0 0 0 14 7.97v2.21l2.45 2.45c.03-.2.05-.41.05-.63zm2.5 0c0 .94-.2 1.82-.54 2.64l1.51 1.51C20.63 14.91 21 13.5 21 12c0-4.28-2.99-7.86-7-8.77v2.06c2.89.86 5 3.54 5 6.71zM4.27 3 3 4.27 7.73 9H3v6h4l5 5v-6.73l4.25 4.25c-.67.52-1.42.93-2.25 1.18v2.06c1.38-.31 2.63-.95 3.69-1.81L19.73 21 21 19.73l-9-9L4.27 3zM12 4 9.91 6.09 12 8.18V4z"/>
+                                            </svg>
+                                        </button>
+
+                                        <input
+                                            type="range"
+                                            min="0"
+                                            max="1"
+                                            step="0.05"
+                                            :value="muted ? 0 : volume"
+                                            @input="setVolume($event.target.value)"
+                                            :style="`background: linear-gradient(to right, #f28b82 ${(muted ? 0 : volume) * 100}%, #E2E8F0 ${(muted ? 0 : volume) * 100}%);`"
+                                            aria-label="Âm lượng"
+                                            class="arena-audio-range arena-volume-range w-20 shrink-0 cursor-pointer hidden sm:block"
+                                        >
+                                    </div>
+
+                                    <p x-show="loadError" style="display: none;" class="mt-2 text-xs text-red-600">
+                                        Không thể phát tệp âm thanh trực tiếp.
+                                        @if (! empty($passage->file_path) && filter_var($passage->file_path, FILTER_VALIDATE_URL))
+                                            <a href="{{ $passage->file_path }}" target="_blank" rel="noopener" class="font-semibold underline">Mở liên kết gốc</a>
+                                        @endif
+                                    </p>
+                                </div>
+                            @elseif ($passage->media_type === 'gdrive' && $passage->media_url)
                                 <div class="rounded-lg border border-sky-200 bg-sky-50 p-4 space-y-2">
-                                    <div class="text-xs font-bold uppercase text-sky-800">File âm thanh (Audio)</div>
-                                    <audio controls class="w-full">
-                                        <source src="{{ $passage->media_url }}">
-                                        Trình duyệt không hỗ trợ nghe Audio.
-                                    </audio>
+                                    <div class="flex flex-wrap items-center justify-between gap-2">
+                                        <span class="text-xs font-bold uppercase text-sky-800">File âm thanh (Google Drive)</span>
+                                        <a href="{{ $passage->file_path }}" target="_blank" rel="noopener" class="text-xs font-semibold text-[#C8102E] hover:underline">
+                                            Mở tab mới nếu không phát được
+                                        </a>
+                                    </div>
+                                    <iframe
+                                        src="{{ $passage->media_url }}"
+                                        class="w-full h-24 rounded-lg border border-sky-200 bg-white"
+                                        allow="autoplay"
+                                    ></iframe>
                                 </div>
                             @elseif ($passage->media_type === 'image' && $passage->media_url)
                                 <div class="rounded-lg border border-slate-200 bg-slate-50 p-3">

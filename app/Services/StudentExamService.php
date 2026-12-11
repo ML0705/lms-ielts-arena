@@ -526,7 +526,11 @@ class StudentExamService
         }
 
         return $passages->map(function ($passage) {
-            $media = $this->resolvePassageMedia($passage->file_path ?? null, (int) ($passage->skill_id ?? 0));
+            $media = $this->resolvePassageMedia(
+                $passage->file_path ?? null,
+                (int) ($passage->skill_id ?? 0),
+                isset($passage->id) && (int) $passage->id > 0 ? (int) $passage->id : null
+            );
             $passage->media_type = $media['type'];
             $passage->media_url = $media['url'];
 
@@ -535,7 +539,7 @@ class StudentExamService
     }
 
     /** @return array{type: ?string, url: ?string} */
-    private function resolvePassageMedia(?string $filePath, int $skillId): array
+    private function resolvePassageMedia(?string $filePath, int $skillId, ?int $passageId = null): array
     {
         $path = trim((string) $filePath);
         if ($path === '') {
@@ -543,6 +547,20 @@ class StudentExamService
         }
 
         $isUrl = (bool) filter_var($path, FILTER_VALIDATE_URL);
+        if ($isUrl && preg_match('~^https?://drive\.google\.com/(?:file/d/|open\?id=|uc\?(?:[^#]*&)?id=)([a-zA-Z0-9_-]+)~i', $path, $matches)) {
+            if ($passageId) {
+                return [
+                    'type' => 'audio',
+                    'url'  => route('files.passage-audio', $passageId),
+                ];
+            }
+
+            return [
+                'type' => 'gdrive',
+                'url'  => "https://drive.google.com/file/d/{$matches[1]}/preview",
+            ];
+        }
+
         $url = $isUrl ? $path : asset('storage/' . ltrim($path, '/'));
         $ext = strtolower((string) pathinfo((string) parse_url($path, PHP_URL_PATH), PATHINFO_EXTENSION));
 
