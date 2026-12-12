@@ -122,8 +122,6 @@ Route::middleware(['auth', 'role:ta'])->prefix('ta')->name('ta.')->group(functio
     Route::get('/classes/{class}/leave-requests', [LeaveRequestController::class, 'index'])->name('classes.leave_requests');
     Route::put('/leave-requests/{id}', [LeaveRequestController::class, 'update'])->name('leave_requests.update');
 
-    Route::get('/classes/{class}/summary', [TAClassController::class, 'summary'])->name('classes.summary');
-    Route::post('/classes/{class}/summary/approve', [TAClassController::class, 'approveSummary'])->name('classes.summary.approve');
 });
 
 Route::middleware(['auth', 'role:student'])->prefix('student')->name('student.')->group(function () {
@@ -142,8 +140,6 @@ Route::middleware(['auth', 'role:student'])->prefix('student')->name('student.')
     Route::get('/classes/{class}/assignments/{distribution}', [StudentClassController::class, 'assignmentDetail'])->name('classes.assignments.detail');
 
     Route::get('/classes/{class}/assignments/{distribution}/take', [StudentClassController::class, 'takeAssignment'])->name('classes.assignments.take');
-    Route::post('/classes/{class}/assignments/{distribution}/submit', [StudentClassController::class, 'submitAssignment'])->name('classes.assignments.submit');
-    Route::get('/classes/{class}/assignments/{distribution}/submissions/{submission}', [StudentClassController::class, 'viewSubmission'])->name('classes.assignments.submissions.show');
 
 
     Route::get('/classes/{class}/materials', [StudentClassController::class, 'materials'])->name('classes.materials');

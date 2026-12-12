@@ -39,6 +39,14 @@ class AssignmentStatusService
         return $missing;
     }
 
+    /** Học viên đã có bài nộp (bất kỳ lượt nào) cho lượt giao bài này chưa */
+    public function hasSubmitted(int $distributionId, int $userId): bool
+    {
+        return Submission::where('assignment_distribution_id', $distributionId)
+            ->where('user_id', $userId)
+            ->exists();
+    }
+
     /** true = thiếu, false = đủ, null = chưa xét (chưa đến hạn, đang chờ gia hạn, trong bảo lưu) */
     public function isMissing(CourseClass $class, AssignmentDistribution $distribution, int $userId): ?bool
     {

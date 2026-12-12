@@ -4,13 +4,13 @@ namespace App\Http\Controllers\Teacher;
 
 use App\Http\Controllers\Controller;
 use App\Models\CourseClass;
+use App\Services\AssignmentStatusService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\DB;
 
 class ClassroomController extends Controller
 {
-    public function students($classId)
+    public function students($classId, AssignmentStatusService $assignmentStatus)
     {
         $teacher = Auth::user();
 
@@ -31,7 +31,7 @@ class ClassroomController extends Controller
         $now = \Carbon\Carbon::now();
 
         // 3. Xử lý thuật toán ma trận trạng thái nộp bài dựa trên bảng phân phối
-        $students->getCollection()->transform(function ($student) use ($courseClass, $today, $now) {
+        $students->getCollection()->transform(function ($student) use ($courseClass, $today, $now, $assignmentStatus) {
             $totalMissing = 0;
             $sessionStatuses = [];
 
@@ -59,10 +59,7 @@ class ClassroomController extends Controller
                             if ($dist->close_time && $dist->close_time->isPast()) {
                                 // QUY TẮC 3: Bài tập đã quá hạn nộp
                                 // Kiểm tra xem học viên đã nộp submission cho bài tập này hay chưa
-                                $hasSubmission = DB::table('submissions')
-                                    ->where('assignment_distribution_id', $dist->id)
-                                    ->where('user_id', $student->id)
-                                    ->exists();
+                                $hasSubmission = $assignmentStatus->hasSubmitted($dist->id, $student->id);
 
                                 // Nếu chưa nộp -> tính là Thiếu
                                 if (!$hasSubmission) {
