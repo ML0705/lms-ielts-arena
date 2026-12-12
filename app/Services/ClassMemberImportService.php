@@ -82,13 +82,15 @@ class ClassMemberImportService
                 continue;
             }
 
-            $code = trim((string) ($row[$columnMap['code']] ?? ''));
+            $code = isset($columnMap['code']) ? trim((string) ($row[$columnMap['code']] ?? '')) : '';
             $email = isset($columnMap['email']) ? trim((string) ($row[$columnMap['email']] ?? '')) : '';
+            $name = isset($columnMap['name']) ? trim((string) ($row[$columnMap['name']] ?? '')) : '';
 
             $rawRows[] = [
                 'lookup' => $code !== '' ? $code : $email,
                 'code' => $code,
                 'email' => $email,
+                'name' => $name,
             ];
         }
 
@@ -127,6 +129,7 @@ class ClassMemberImportService
         foreach ($rawRows as $row) {
             $lookup = trim((string) ($row['lookup'] ?? $row['code'] ?? $row['id'] ?? ''));
             $fallbackEmail = trim((string) ($row['email'] ?? ''));
+            $fallbackName = trim((string) ($row['name'] ?? ''));
 
             if ($lookup === '' && $fallbackEmail !== '') {
                 $lookup = $fallbackEmail;
@@ -144,6 +147,7 @@ class ClassMemberImportService
                 'lookup' => $lookup,
                 'user' => $user,
                 'fallback_email' => $fallbackEmail,
+                'fallback_name' => $fallbackName,
             ];
         }
 
@@ -183,7 +187,7 @@ class ClassMemberImportService
             $result[] = [
                 'lookup' => $lookup,
                 'id' => $user?->id,
-                'name' => $user?->name ?? '—',
+                'name' => $user?->name ?? ($item['fallback_name'] !== '' ? $item['fallback_name'] : '—'),
                 'email' => $user?->email ?? ($item['fallback_email'] !== '' ? $item['fallback_email'] : '—'),
                 'role_text' => $user?->role_text ?? '—',
                 'account_status' => $user
@@ -344,7 +348,7 @@ class ClassMemberImportService
 
     /**
      * @param  array<int, string>  $headerRow
-     * @return array{code: int, email?: int}
+     * @return array{code?: int, email?: int, name?: int, role?: int}
      *
      * @throws ValidationException
      */
@@ -353,14 +357,18 @@ class ClassMemberImportService
         $map = [];
         foreach ($headerRow as $index => $cell) {
             $canonical = $this->canonicalKey($this->normalizeHeader($cell));
-            if (in_array($canonical, ['code', 'email'], true) && ! isset($map[$canonical])) {
+            if (in_array($canonical, ['code', 'email', 'name', 'role'], true) && ! isset($map[$canonical])) {
                 $map[$canonical] = $index;
             }
         }
 
-        if (! array_key_exists('code', $map)) {
+        $hasCode = array_key_exists('code', $map);
+        $hasProfileColumns = array_key_exists('email', $map)
+            && (array_key_exists('name', $map) || array_key_exists('role', $map));
+
+        if (! $hasCode && ! $hasProfileColumns) {
             throw ValidationException::withMessages([
-                'import_file' => 'Không có cột mã (ma / id) trong file Excel.',
+                'import_file' => 'Không có cột mã (ma / id) hoặc bộ cột (name, email, role) trong file Excel.',
             ]);
         }
 
@@ -390,6 +398,8 @@ class ClassMemberImportService
         return match ($key) {
             'ma', 'id', 'ma_tai_khoan', 'ma_thanh_vien', 'user_id', 'code' => 'code',
             'email', 'mail', 'e_mail', 'email_username' => 'email',
+            'name', 'ten', 'ho_ten', 'ho_va_ten' => 'name',
+            'role', 'vai_tro' => 'role',
             default => $key,
         };
     }

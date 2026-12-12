@@ -99,6 +99,27 @@ class AccountController extends Controller
         return redirect()->route('admin.accounts.index')->with('success', 'Tạo tài khoản thành công');
     }
 
+    // GET /admin/accounts/{account} - Chi tiết tài khoản và lớp học tham gia
+    public function show(User $account)
+    {
+        $account->load([
+            'roleRelation',
+            'courseClasses' => fn ($query) => $query
+                ->with('course')
+                ->orderByDesc('course_classes.start_date')
+                ->orderByDesc('course_classes.id'),
+        ]);
+
+        $actionState = $this->lockService->actionStates([$account], (int) auth()->id())[$account->id] ?? [
+            'canShowLock' => false,
+            'canShowUnlock' => false,
+            'canDelete' => false,
+            'lockBlockedMessage' => null,
+        ];
+
+        return view('admin.accounts.show', compact('account', 'actionState'));
+    }
+
     // GET /admin/accounts/{account}/edit - Giao diện sửa thông tin tài khoản
     public function edit(User $account)
     {
