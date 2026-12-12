@@ -47,8 +47,16 @@
             @endphp
             <tr class="hover:bg-slate-50">
                 <td class="px-4 py-3 text-center">{{ ($accounts->currentPage() - 1) * $accounts->perPage() + $loop->iteration }}</td>
-                <td class="px-4 py-3 text-center font-bold text-slate-800">{{ $account->id }}</td>
-                <td class="px-4 py-3 font-medium text-slate-800">{{ $account->name }}</td>
+                <td class="px-4 py-3 text-center font-bold text-slate-800">
+                    <a href="{{ route('admin.accounts.show', $account->id) }}" class="hover:text-[#C8102E] hover:underline">
+                        {{ $account->id }}
+                    </a>
+                </td>
+                <td class="px-4 py-3 font-medium text-slate-800">
+                    <a href="{{ route('admin.accounts.show', $account->id) }}" class="hover:text-[#C8102E] hover:underline">
+                        {{ $account->name }}
+                    </a>
+                </td>
                 <td class="px-4 py-3 text-center">
                     @if($account->role === 'admin')
                         <x-badge variant="danger">Admin</x-badge>
@@ -70,13 +78,20 @@
                 </td>
                 <td class="px-4 py-3 text-center">
                     <div class="flex items-center justify-center gap-2">
+                        <x-button
+                            :href="route('admin.accounts.show', $account->id)"
+                            variant="outline"
+                            size="xs"
+                        >Chi tiết</x-button>
+
                         @if($actions['canShowLock'])
                             @if($actions['lockBlockedMessage'])
-                                <form method="POST" action="{{ route('admin.accounts.toggleStatus', $account->id) }}" class="inline">
-                                    @csrf
-                                    @method('PATCH')
-                                    <x-button type="submit" variant="outline-warning" size="xs">Khóa</x-button>
-                                </form>
+                                <span
+                                    class="inline-block cursor-not-allowed"
+                                    title="{{ $actions['lockBlockedMessage'] }}"
+                                >
+                                    <x-button type="button" variant="outline-warning" size="xs" disabled>Khóa</x-button>
+                                </span>
                             @else
                                 <x-button
                                     variant="outline-warning"

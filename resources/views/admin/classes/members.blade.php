@@ -315,7 +315,7 @@
                         <div>
                             <h3 class="text-sm font-bold text-slate-800">File Excel mẫu (.xlsx)</h3>
                             <p class="text-xs text-slate-500">
-                                File gồm cột bắt buộc <code>ma</code> (Mã tài khoản), có thể kèm cột <code>email</code>. Dung lượng tối đa 10MB.
+                                Hỗ trợ file mẫu gồm cột <code>ma</code>, <code>email</code> hoặc file có các cột <code>name</code>, <code>email</code>, <code>role</code> (tìm tài khoản theo email). Dung lượng tối đa 10MB.
                             </p>
                         </div>
                         <x-button :href="route('admin.classes.members.sample')" variant="outline-primary" size="sm">

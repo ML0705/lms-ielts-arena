@@ -87,6 +87,13 @@ class AccountManagementTest extends TestCase
             $table->foreignId('course_class_id')->constrained('course_classes')->onDelete('cascade');
             $table->foreignId('user_id')->constrained('users')->onDelete('cascade');
             $table->string('status', 30)->nullable();
+            $table->date('reserved_at')->nullable();
+            $table->date('resumed_at')->nullable();
+            $table->decimal('re_l', 3, 1)->nullable();
+            $table->decimal('re_r', 3, 1)->nullable();
+            $table->decimal('re_w', 3, 1)->nullable();
+            $table->decimal('re_s', 3, 1)->nullable();
+            $table->decimal('re_overall', 3, 1)->nullable();
             $table->timestamps();
         });
 
@@ -129,7 +136,7 @@ class AccountManagementTest extends TestCase
         $response->assertSee($lockedStudent->name);
         $response->assertSee('Mở khóa');
         $response->assertSee(route('admin.accounts.destroy', $teacher->id));
-        $response->assertDontSee(route('admin.accounts.destroy', $this->admin->id));
+        $response->assertDontSee("action: '" . route('admin.accounts.destroy', $this->admin->id) . "'", false);
         $response->assertDontSee(route('admin.accounts.toggleStatus', $this->admin->id));
 
         // Search by name
@@ -605,5 +612,62 @@ class AccountManagementTest extends TestCase
         $createRes->assertSee('Tạo hàng loạt');
         $createRes->assertSee('Xác nhận tạo');
         $createRes->assertSee('Tải file Excel mẫu (.xlsx)');
+    }
+
+    public function test_admin_can_view_account_detail_with_classes_and_index_disables_blocked_lock_button(): void
+    {
+        $courseId = DB::table('courses')->insertGetId([
+            'name' => 'IELTS Intensive',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $runningClassId = DB::table('course_classes')->insertGetId([
+            'class_name' => 'Lớp Intensive 01',
+            'start_date' => now()->subDays(5)->toDateString(),
+            'end_date' => now()->addDays(25)->toDateString(),
+            'status' => config('lms.class_status_running'),
+            'course_id' => $courseId,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $student = User::create([
+            'name' => 'Nguyễn Minh Anh',
+            'email' => 'minhanh@test.local',
+            'phone' => '0987654321',
+            'gender' => 'Nữ',
+            'dob' => '2004-05-15',
+            'password' => Hash::make('minhanh@test.local'),
+            'role_id' => 4,
+            'status' => User::STATUS_ACTIVE,
+        ]);
+
+        DB::table('class_user')->insert([
+            'course_class_id' => $runningClassId,
+            'user_id' => $student->id,
+            'status' => ClassMemberStatus::DangHoc->value,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        // Index links to show and renders disabled lock button (no active PATCH form for blocked user)
+        $indexRes = $this->actingAs($this->admin)->get(route('admin.accounts.index'));
+        $indexRes->assertOk();
+        $indexRes->assertSee(route('admin.accounts.show', $student->id));
+        $indexRes->assertSee('cursor-not-allowed');
+        $indexRes->assertDontSee('action="' . route('admin.accounts.toggleStatus', $student->id) . '"', false);
+
+        // Detail page shows profile info, enrolled classes, and lock block notice
+        $showRes = $this->actingAs($this->admin)->get(route('admin.accounts.show', $student->id));
+        $showRes->assertOk();
+        $showRes->assertSee('Nguyễn Minh Anh');
+        $showRes->assertSee('minhanh@test.local');
+        $showRes->assertSee('0987654321');
+        $showRes->assertSee('15/05/2004');
+        $showRes->assertSee('Lớp Intensive 01');
+        $showRes->assertSee('IELTS Intensive');
+        $showRes->assertSee(ClassMemberStatus::DangHoc->value);
+        $showRes->assertSee('Không thể khóa tài khoản này');
     }
 }

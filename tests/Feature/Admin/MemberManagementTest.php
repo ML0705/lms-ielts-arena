@@ -643,6 +643,53 @@ class MemberManagementTest extends TestCase
         $this->assertTrue($futureClass->users()->where('users.id', $studyingStudent->id)->exists());
     }
 
+    public function test_bulk_preview_and_store_supports_name_email_role_columns(): void
+    {
+        $student = $this->createUser(4, 'HV Theo Email', 'hv.email.only@test.local');
+        $teacher = $this->createUser(2, 'GV Theo Email', 'gv.email.only@test.local');
+
+        $xlsxPath = app(AccountImportService::class)->buildXlsxFile([
+            ['name', 'email', 'role'],
+            ['HV Theo Email', $student->email, 'student'],
+            ['GV Theo Email', $teacher->email, 'teacher'],
+            ['Chưa Có Tài Khoản', 'missing.user@test.local', 'student'],
+        ]);
+        $uploaded = new UploadedFile($xlsxPath, 'members_name_email_role.xlsx', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', null, true);
+
+        $previewRes = $this->actingAs($this->admin)
+            ->post(route('admin.classes.members.preview', $this->class), ['import_file' => $uploaded]);
+
+        $previewRes->assertRedirect(route('admin.classes.members', $this->class->id));
+        $previewRows = session('previewMembers');
+        $this->assertCount(3, $previewRows);
+        $this->assertTrue($previewRows[0]['is_valid']);
+        $this->assertSame($student->id, $previewRows[0]['id']);
+        $this->assertTrue($previewRows[1]['is_valid']);
+        $this->assertSame($teacher->id, $previewRows[1]['id']);
+        $this->assertFalse($previewRows[2]['is_valid']);
+        $this->assertSame('Chưa Có Tài Khoản', $previewRows[2]['name']);
+        $this->assertContains('Không tìm thấy tài khoản', $previewRows[2]['errors']);
+
+        // Store only the two valid rows
+        $okBulk = $this->actingAs($this->admin)
+            ->post(route('admin.classes.members.store_bulk', $this->class), [
+                'verified_data' => json_encode([$previewRows[0], $previewRows[1]]),
+            ]);
+        $okBulk->assertRedirect(route('admin.classes.members', $this->class->id));
+        $okBulk->assertSessionHas('success', 'Thêm thành viên lớp học thành công');
+
+        $this->assertDatabaseHas('class_user', [
+            'course_class_id' => $this->class->id,
+            'user_id' => $student->id,
+            'status' => ClassMemberStatus::DangHoc->value,
+        ]);
+        $this->assertDatabaseHas('class_user', [
+            'course_class_id' => $this->class->id,
+            'user_id' => $teacher->id,
+            'status' => null,
+        ]);
+    }
+
     public function test_non_admin_cannot_access_member_management(): void
     {
         $teacher = $this->createUser(2, 'Teacher', 't.unauth@test.local');
