@@ -26,7 +26,10 @@ class LeaveRequestService
 
     private const REJECT_MARKER = 'Lý do: ';
 
-    public function __construct(private NotificationService $notifications) {}
+    public function __construct(
+        private NotificationService $notifications,
+        private AttendanceService $attendance,
+    ) {}
 
     /**
      * Danh sách tất cả lớp học viên tham gia kèm trạng thái, thông báo chặn (nếu có) và các buổi học.
@@ -197,6 +200,10 @@ class LeaveRequestService
             ]
         );
 
+        if ($isApproved && $leaveRequest->lessonSession?->courseClass && $leaveRequest->student) {
+            $this->attendance->reconcileStudentWarnings($leaveRequest->lessonSession->courseClass, $leaveRequest->student);
+        }
+
         return $tab;
     }
 
@@ -255,6 +262,10 @@ class LeaveRequestService
                 ->where('user_id', $leaveRequest->user_id)
                 ->delete();
         });
+
+        if ($leaveRequest->lessonSession?->courseClass && $leaveRequest->student) {
+            $this->attendance->reconcileStudentWarnings($leaveRequest->lessonSession->courseClass, $leaveRequest->student);
+        }
 
         $className = $leaveRequest->lessonSession?->courseClass?->class_name ?? '';
         $date = $leaveRequest->lessonSession?->lesson_date
