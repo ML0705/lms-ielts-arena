@@ -7,6 +7,7 @@ use App\Models\Attendance;
 use App\Models\CourseClass;
 use App\Models\LeaveRequest;
 use App\Models\LessonSession;
+use App\Models\Notification;
 use App\Models\User;
 use Carbon\Carbon;
 use DomainException;
@@ -293,6 +294,50 @@ class AttendanceService
         return $counts;
     }
 
+    /**
+     * Đồng bộ lại trạng thái cảnh báo khi số buổi vắng thay đổi ngoài màn hình điểm danh (ví dụ duyệt/hoàn tác đơn xin nghỉ).
+     * Không xóa thông báo lịch sử của học viên, chỉ đánh dấu đã xử lý để lần vi phạm thật tiếp theo vẫn gửi lại được cả thông báo và email.
+     */
+    public function reconcileStudentWarnings(CourseClass $class, User $student): void
+    {
+        $class->loadMissing([
+            'lessonSessions' => fn ($q) => $q->orderBy('lesson_date', 'asc')->orderBy('id', 'asc'),
+        ]);
+
+        $attendanceMatrix = $this->buildAttendanceMatrix($class->lessonSessions);
+        $absentCounts = $this->calculateAbsentCounts($class, collect([$student]), $class->lessonSessions, $attendanceMatrix);
+        $level1 = (int) config('lms.attendance_warning_level1', 3);
+        $level2 = (int) config('lms.attendance_warning_level2', 5);
+
+        $this->resolveClearedWarnings($class, $student, $absentCounts[$student->id] ?? 0, $level1, $level2);
+    }
+
+    private function resolveClearedWarnings(
+        CourseClass $class,
+        User $student,
+        int $totalAbsent,
+        int $level1,
+        int $level2
+    ): void {
+        $levelsToResolve = [];
+        if ($totalAbsent < $level1) {
+            $levelsToResolve = [1, 2];
+        } elseif ($totalAbsent < $level2) {
+            $levelsToResolve = [2];
+        }
+
+        foreach ($levelsToResolve as $level) {
+            $activeType = "attendance_warning_level_{$level}";
+            $title = "Cảnh báo vắng học mức {$level} - {$class->class_name}";
+
+            Notification::query()
+                ->where('type', $activeType)
+                ->where('title', $title)
+                ->whereHas('recipients', fn ($q) => $q->where('user_id', $student->id))
+                ->update(['type' => "{$activeType}_resolved"]);
+        }
+    }
+
     private function dispatchAttendanceWarning(
         CourseClass $class,
         User $student,
@@ -301,6 +346,8 @@ class AttendanceService
         int $level2,
         int $senderId
     ): void {
+        $this->resolveClearedWarnings($class, $student, $totalAbsent, $level1, $level2);
+
         if ($totalAbsent < $level1) {
             return;
         }
