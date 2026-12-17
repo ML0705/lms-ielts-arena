@@ -14,13 +14,14 @@ class CourseRequest extends FormRequest
 
     public function rules(): array
     {
-        $scoreRule = ['nullable', 'numeric', 'min:0', 'max:9', 'multiple_of:0.5'];
+        // Bắt buộc nhập mục tiêu đủ cả 4 kỹ năng
+        $scoreRule = ['required', 'numeric', 'min:0', 'max:9', 'multiple_of:0.5'];
 
         return [
             'name' => ['required', 'string', 'max:255'],
             'description' => ['required', 'string'],
             'duration' => ['required', 'regex:/^\d+$/', 'integer', 'min:1', 'max:100'],
-            'target_listening' => [...$scoreRule, 'required_without_all:target_reading,target_writing,target_speaking'],
+            'target_listening' => $scoreRule,
             'target_reading' => $scoreRule,
             'target_writing' => $scoreRule,
             'target_speaking' => $scoreRule,
@@ -40,7 +41,6 @@ class CourseRequest extends FormRequest
             'duration.integer' => $durationInvalid,
             'duration.min' => $durationInvalid,
             'duration.max' => $durationInvalid,
-            'target_listening.required_without_all' => 'Chưa nhập mục tiêu đầu ra (chọn ít nhất một kỹ năng).',
         ];
 
         foreach ([
@@ -49,6 +49,7 @@ class CourseRequest extends FormRequest
             'target_writing' => 'Writing',
             'target_speaking' => 'Speaking',
         ] as $field => $label) {
+            $messages["{$field}.required"] = "Chưa nhập mục tiêu {$label}.";
             $messages["{$field}.numeric"] = "Mục tiêu {$label} phải là số từ 0 đến 9.";
             $messages["{$field}.min"] = "Mục tiêu {$label} không được nhỏ hơn 0.";
             $messages["{$field}.max"] = "Mục tiêu {$label} không được vượt quá 9.";

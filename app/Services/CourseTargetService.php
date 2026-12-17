@@ -6,8 +6,8 @@ use App\Models\Course;
 
 /**
  * [M1 - Người 1] Quy trình 2.1.3: mục tiêu đầu ra của khóa học.
- * Admin chỉ nhập mục tiêu từng kỹ năng (ít nhất 1 kỹ năng). Mục tiêu Overall do hệ thống tự tính
- * từ các kỹ năng có mục tiêu (bỏ qua kỹ năng để trống, làm tròn IELTS). Gọi syncOverall() mỗi khi lưu khóa học.
+ * Admin nhập mục tiêu đủ cả 4 kỹ năng (bắt buộc). Mục tiêu Overall do hệ thống tự tính
+ * từ 4 kỹ năng (làm tròn IELTS). Gọi syncOverall() mỗi khi lưu khóa học.
  */
 class CourseTargetService
 {

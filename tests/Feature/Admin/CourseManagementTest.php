@@ -183,15 +183,15 @@ class CourseManagementTest extends TestCase
 
     public function test_admin_can_create_course_and_system_calculates_overall_using_ielts_rounding(): void
     {
-        // 6.5 and 6.0 => average 6.25 => rounds UP at .25 to 6.5
+        // 6.5, 6.0, 6.5, 6.0 => average 6.25 => rounds UP at .25 to 6.5
         $res = $this->actingAs($this->admin)->post(route('admin.courses.store'), [
             'name' => 'IELTS Intensive 6.5',
             'description' => 'Khóa luyện thi cấp tốc 4 kỹ năng.',
             'duration' => '48',
             'target_listening' => '6.5',
             'target_reading' => '6.0',
-            'target_writing' => '',
-            'target_speaking' => '',
+            'target_writing' => '6.5',
+            'target_speaking' => '6.0',
             'output_overall' => '9.0', // Must be ignored
         ]);
 
@@ -203,8 +203,8 @@ class CourseManagementTest extends TestCase
         $this->assertSame('48', $course->duration);
         $this->assertSame(6.5, (float) $course->target_listening);
         $this->assertSame(6.0, (float) $course->target_reading);
-        $this->assertNull($course->target_writing);
-        $this->assertNull($course->target_speaking);
+        $this->assertSame(6.5, (float) $course->target_writing);
+        $this->assertSame(6.0, (float) $course->target_speaking);
         $this->assertSame(6.5, (float) $course->output_overall);
         $this->assertFalse($course->is_hidden);
 
@@ -217,19 +217,21 @@ class CourseManagementTest extends TestCase
         $createRes->assertSee('Đồng ý');
         $createRes->assertSee('Hủy');
 
-        // .75 rounds UP to next integer: (6.5 + 7.0) / 2 = 6.75 -> 7.0
+        // .75 rounds UP to next integer: (6.5 + 7.0 + 6.5 + 7.0) / 4 = 6.75 -> 7.0
         $this->actingAs($this->admin)->post(route('admin.courses.store'), [
             'name' => 'IELTS 7.0',
             'description' => 'Mục tiêu 7.0',
             'duration' => '60',
             'target_listening' => '6.5',
             'target_reading' => '7.0',
+            'target_writing' => '6.5',
+            'target_speaking' => '7.0',
         ]);
         $course7 = Course::where('name', 'IELTS 7.0')->first();
         $this->assertSame(7.0, (float) $course7->output_overall);
     }
 
-    public function test_create_course_validates_required_fields_duration_range_and_at_least_one_skill(): void
+    public function test_create_course_validates_required_fields_duration_range_and_all_four_skills(): void
     {
         // Missing all required fields
         $emptyRes = $this->actingAs($this->admin)
@@ -244,11 +246,26 @@ class CourseManagementTest extends TestCase
                 'target_speaking' => '',
             ]);
 
-        $emptyRes->assertSessionHasErrors(['name', 'description', 'duration', 'target_listening']);
+        $emptyRes->assertSessionHasErrors(['name', 'description', 'duration', 'target_listening', 'target_reading', 'target_writing', 'target_speaking']);
         $this->assertStringContainsString('Chưa nhập tên khóa học', session('errors')->first('name'));
         $this->assertStringContainsString('Chưa nhập mô tả khóa học', session('errors')->first('description'));
         $this->assertStringContainsString('Chưa nhập thời lượng khóa học', session('errors')->first('duration'));
-        $this->assertStringContainsString('Chưa nhập mục tiêu đầu ra', session('errors')->first('target_listening'));
+        $this->assertStringContainsString('Chưa nhập mục tiêu Listening', session('errors')->first('target_listening'));
+
+        // Bắt buộc đủ 4 kỹ năng: thiếu Writing, Speaking thì báo lỗi 2 kỹ năng này
+        $missingSkills = $this->actingAs($this->admin)
+            ->from(route('admin.courses.create'))
+            ->post(route('admin.courses.store'), [
+                'name' => 'Thiếu kỹ năng',
+                'description' => 'Mô tả',
+                'duration' => '30',
+                'target_listening' => '6.0',
+                'target_reading' => '6.0',
+            ]);
+        $missingSkills->assertSessionHasErrors(['target_writing', 'target_speaking']);
+        $missingSkills->assertSessionDoesntHaveErrors(['target_listening', 'target_reading']);
+        $this->assertStringContainsString('Chưa nhập mục tiêu Writing', session('errors')->first('target_writing'));
+        $this->assertNull(Course::where('name', 'Thiếu kỹ năng')->first());
 
         // Invalid durations: 0, 101, 12.5, abc, -5
         foreach (['0', '101', '12.5', 'abc', '-5'] as $badDuration) {
@@ -302,6 +319,9 @@ class CourseManagementTest extends TestCase
             'description' => 'New Desc',
             'duration' => '50',
             'target_listening' => '7.0',
+            'target_reading' => '7.0',
+            'target_writing' => '7.0',
+            'target_speaking' => '7.0',
         ]);
         $updateBlocked->assertSessionHas('error');
         $this->assertSame('Running Course', $runningCourse->fresh()->name);

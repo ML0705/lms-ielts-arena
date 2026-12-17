@@ -47,7 +47,7 @@
             const nonEmpty = Object.values(this.skills)
                 .map(v => String(v).trim())
                 .filter(v => v !== '');
-            if (nonEmpty.length === 0) return false;
+            if (nonEmpty.length !== 4) return false;
             return nonEmpty.every(v => {
                 const n = Number(v);
                 return Number.isFinite(n) && n >= 0 && n <= 9 && Math.abs(n * 2 - Math.round(n * 2)) < 1e-9;
@@ -134,7 +134,7 @@
                         Mục tiêu đầu ra theo kỹ năng <span class="text-red-600">*</span>
                     </h3>
                     <p class="text-xs text-slate-500">
-                        Nhập ít nhất 1 kỹ năng (từ 0 đến 9, bước 0.5). Kỹ năng bỏ trống sẽ được bỏ qua khi tính Overall.
+                        Bắt buộc nhập đủ cả 4 kỹ năng (từ 0 đến 9, bước 0.5). Overall tự tính từ 4 kỹ năng.
                     </p>
                 </div>
                 <div class="rounded-lg border border-red-200 bg-white px-4 py-2 text-right">
@@ -158,6 +158,7 @@
                         :label="$info['label']"
                         placeholder="0.0 - 9.0"
                         :value="$course?->{$info['field']}"
+                        :required="true"
                         x-model="skills.{{ $key }}"
                     />
                 @endforeach
