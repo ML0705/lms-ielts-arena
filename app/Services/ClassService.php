@@ -12,7 +12,10 @@ use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 
 /**
- * [M1 - Người 1] Quy trình 2.1.4: quản lý lớp học (tạo, sửa, xóa, sinh mã lớp và tính ngày kết thúc).
+ * [M1 - Người 1] Quy trình 2.1.4: quản lý lớp học (tạo, sửa, xóa, ẩn, sinh mã lớp và tính ngày kết thúc).
+ *  - Tên lớp tự sinh: "Tên khóa học - KX" (X là số thứ tự lớp trong khóa).
+ *  - Lịch học: chọn các thứ trong tuần (số buổi/tuần = số thứ đã chọn) và giờ bắt đầu, mỗi buổi đúng 2 tiếng.
+ *  - Lớp chưa có thành viên nào (kể cả giảng viên, trợ lý): Sửa, Xóa, Ẩn. Lớp đã kết thúc: chỉ Ẩn.
  */
 class ClassService
 {
@@ -26,13 +29,15 @@ class ClassService
      *     actionStates: array<int, array{canEdit: bool, canDelete: bool}>
      * }
      */
-    public function listClasses(?int $courseId = null, string $search = '', int $perPage = 10): array
+    public function listClasses(?int $courseId = null, string $search = '', int $perPage = 10, string $tab = 'open'): array
     {
         $hasClassCode = Schema::hasColumn('course_classes', 'class_code');
+        $hasHidden = Schema::hasColumn('course_classes', 'is_hidden');
 
         $classes = CourseClass::with(['course', 'teacher'])
-            ->withCount('students')
+            ->withCount(['students', 'users as members_count'])
             ->when($courseId, fn ($q) => $q->where('course_id', $courseId))
+            ->when($hasHidden, fn ($q) => $q->where('is_hidden', $tab === 'hidden'))
             ->when($search !== '', function ($q) use ($search, $hasClassCode) {
                 $q->where(function ($sub) use ($search, $hasClassCode) {
                     $sub->where('class_name', 'like', "%{$search}%");
@@ -45,8 +50,15 @@ class ClassService
             ->paginate($perPage)
             ->withQueryString();
 
+        $countQuery = fn (bool $hidden) => CourseClass::query()
+            ->when($courseId, fn ($q) => $q->where('course_id', $courseId))
+            ->when($hasHidden, fn ($q) => $q->where('is_hidden', $hidden))
+            ->count();
+
         return [
             'classes' => $classes,
+            'openCount' => $countQuery(false),
+            'hiddenCount' => $hasHidden ? $countQuery(true) : 0,
             'courses' => Course::orderBy('name')->get(),
             'selectedCourse' => $courseId ? Course::find($courseId) : null,
             'actionStates' => $this->actionStates($classes->items()),
@@ -80,6 +92,7 @@ class ClassService
                 'duration_hours' => (int) $course->duration,
                 'total_sessions' => $this->totalSessionsForCourse($course),
                 'next_class_code' => $this->generateClassCode($course),
+                'next_class_name' => $this->generateClassName($course),
             ];
         }
 
@@ -104,6 +117,69 @@ class ClassService
     }
 
     /**
+     * Sinh tên lớp học: "Tên khóa học - KX", X là số thứ tự lớp trong khóa (VD: IELTS Chuyên Sâu 6.5+ - K20).
+     */
+    public function generateClassName(Course $course): string
+    {
+        $seq = $course->courseClasses()->count() + 1;
+
+        do {
+            $name = trim($course->name).' - K'.$seq;
+            $seq++;
+        } while (CourseClass::where('course_id', $course->id)->where('class_name', $name)->exists());
+
+        return $name;
+    }
+
+    /**
+     * Chuẩn hóa danh sách thứ học: số nguyên 1..7 (1 = Thứ 2 ... 7 = Chủ nhật), không trùng, tăng dần.
+     *
+     * @return array<int, int>
+     */
+    public function normalizeStudyDays(mixed $days): array
+    {
+        $days = is_array($days) ? $days : explode(',', (string) $days);
+        $days = array_unique(array_filter(
+            array_map('intval', $days),
+            fn ($d) => isset(CourseClass::DAY_LABELS[$d])
+        ));
+        sort($days);
+
+        return array_values($days);
+    }
+
+    /** Giờ kết thúc = giờ bắt đầu + 2 tiếng (mỗi buổi học đúng 2 tiếng) */
+    public function calculateEndTime(string $startTime): string
+    {
+        return Carbon::createFromFormat('H:i', substr($startTime, 0, 5))->addHours(2)->format('H:i');
+    }
+
+    /**
+     * Ngày của từng buổi học: lần lượt các thứ đã chọn, tính từ ngày mở lớp.
+     *
+     * @param  array<int, int>  $studyDays
+     * @return array<int, Carbon>
+     */
+    public function scheduleDates(Carbon|string $startDate, array $studyDays, int $totalSessions): array
+    {
+        $studyDays = $this->normalizeStudyDays($studyDays);
+        if ($studyDays === [] || $totalSessions <= 0) {
+            return [];
+        }
+
+        $dates = [];
+        $date = Carbon::parse($startDate)->startOfDay();
+        while (count($dates) < $totalSessions) {
+            if (in_array($date->dayOfWeekIso, $studyDays, true)) {
+                $dates[] = $date->copy();
+            }
+            $date->addDay();
+        }
+
+        return $dates;
+    }
+
+    /**
      * Quy đổi thời lượng khóa học (giờ) sang tổng số buổi học (2 giờ/buổi, làm tròn lên).
      */
     public function totalSessionsForCourse(Course $course): int
@@ -115,12 +191,22 @@ class ClassService
 
     /**
      * Tự động tính ngày kết thúc lớp:
-     * Số ngày kéo dài = ceil(Tổng số buổi / Số buổi trong tuần) * 7
-     * Ngày kết thúc = Ngày bắt đầu + Số ngày kéo dài
+     *  - Có chọn thứ học (mảng): ngày kết thúc = ngày của buổi học cuối cùng theo lịch.
+     *  - Chỉ có số buổi/tuần (lớp cũ): Ngày bắt đầu + ceil(Tổng số buổi / Số buổi trong tuần) * 7 ngày.
+     *
+     * @param  int|array<int, int>  $schedule  số buổi/tuần hoặc danh sách thứ học
      */
-    public function calculateEndDate(Course $course, Carbon|string $startDate, int $sessionsPerWeek): ?Carbon
+    public function calculateEndDate(Course $course, Carbon|string $startDate, int|array $schedule): ?Carbon
     {
         $totalSessions = $this->totalSessionsForCourse($course);
+
+        if (is_array($schedule)) {
+            $dates = $this->scheduleDates($startDate, $schedule, $totalSessions);
+
+            return $dates === [] ? null : end($dates)->copy();
+        }
+
+        $sessionsPerWeek = $schedule;
         if ($totalSessions <= 0 || $sessionsPerWeek <= 0) {
             return null;
         }
@@ -141,6 +227,42 @@ class ClassService
         return $this->modificationBlockingReason($class) === null;
     }
 
+    /** Ẩn được khi: lớp chưa có thành viên nào (đủ điều kiện sửa/xóa) hoặc lớp đã kết thúc */
+    public function canHide(CourseClass $class): bool
+    {
+        if ($class->is_hidden) {
+            return false;
+        }
+
+        return $class->status === config('lms.class_status_ended') || $this->canEdit($class);
+    }
+
+    public function canUnhide(CourseClass $class): bool
+    {
+        return (bool) $class->is_hidden;
+    }
+
+    public function hide(CourseClass $class): void
+    {
+        if ($class->is_hidden) {
+            throw new DomainException('Lớp học này đã ở trạng thái ẩn.');
+        }
+        if (! $this->canHide($class)) {
+            throw new DomainException('Chỉ được ẩn lớp học chưa có thành viên nào hoặc lớp học đã kết thúc.');
+        }
+
+        $class->update(['is_hidden' => true]);
+    }
+
+    public function unhide(CourseClass $class): void
+    {
+        if (! $this->canUnhide($class)) {
+            throw new DomainException('Lớp học này đang hiển thị.');
+        }
+
+        $class->update(['is_hidden' => false]);
+    }
+
     /**
      * Trả về lý do chặn sửa/xóa lớp học (null nếu đủ điều kiện).
      */
@@ -150,12 +272,9 @@ class ClassService
             return 'Không thể thao tác vì lớp học đã kết thúc.';
         }
 
-        if (! $class->start_date || ! $class->start_date->copy()->startOfDay()->gt(today())) {
-            return 'Chỉ được sửa hoặc xóa lớp học khi chưa đến thời gian mở lớp.';
-        }
-
-        if ($class->students()->exists()) {
-            return 'Không thể thao tác vì lớp học đã có học viên tham gia.';
+        // Thành viên gồm cả giảng viên, trợ lý lớp học và học viên
+        if ($class->users()->exists()) {
+            return 'Không thể thao tác vì lớp học đã có thành viên tham gia.';
         }
 
         $sessionIds = $class->lessonSessions()->pluck('id');
@@ -188,7 +307,7 @@ class ClassService
 
     /**
      * @param  iterable<int, CourseClass>  $classes
-     * @return array<int, array{canEdit: bool, canDelete: bool}>
+     * @return array<int, array{canEdit: bool, canDelete: bool, canHide: bool, canUnhide: bool}>
      */
     public function actionStates(iterable $classes): array
     {
@@ -198,6 +317,8 @@ class ClassService
             $states[$class->id] = [
                 'canEdit' => $canModify,
                 'canDelete' => $canModify,
+                'canHide' => ! $class->is_hidden && ($canModify || $class->status === config('lms.class_status_ended')),
+                'canUnhide' => $this->canUnhide($class),
             ];
         }
 
@@ -211,25 +332,11 @@ class ClassService
             throw new DomainException('Khóa học này đang bị ẩn, không thể tạo lớp học mới.');
         }
 
-        $sessionsPerWeek = (int) $data['sessions_per_week'];
-        $totalSessions = $this->totalSessionsForCourse($course);
-        $calculatedEndDate = $this->calculateEndDate($course, $data['start_date'], $sessionsPerWeek);
+        [$studyDays, $totalSessions, $endDate] = $this->resolveSchedule($course, $data);
 
-        if ($totalSessions <= 0 || $calculatedEndDate === null) {
-            throw new DomainException('Khóa học này chưa có thời lượng hợp lệ để tính số buổi học.');
-        }
-
-        $endDate = isset($data['end_date']) && $data['end_date'] !== ''
-            ? Carbon::parse($data['end_date'])->startOfDay()
-            : $calculatedEndDate->copy();
-
-        if ($endDate->lt($calculatedEndDate)) {
-            throw new DomainException('Ngày kết thúc lớp học phải lớn hơn hoặc bằng ngày kết thúc hệ thống tự tính (' . $calculatedEndDate->format('d/m/Y') . ').');
-        }
-
-        return DB::transaction(function () use ($course, $data, $sessionsPerWeek, $totalSessions, $endDate) {
+        return DB::transaction(function () use ($course, $data, $studyDays, $totalSessions, $endDate) {
             $attributes = [
-                'class_name' => trim((string) $data['class_name']),
+                'class_name' => $this->generateClassName($course),
                 'start_date' => Carbon::parse($data['start_date'])->format('Y-m-d'),
                 'end_date' => $endDate->format('Y-m-d'),
                 'room' => isset($data['room']) && trim((string) $data['room']) !== '' ? trim((string) $data['room']) : null,
@@ -240,9 +347,7 @@ class ClassService
             if (Schema::hasColumn('course_classes', 'class_code')) {
                 $attributes['class_code'] = $this->generateClassCode($course);
             }
-            if (Schema::hasColumn('course_classes', 'sessions_per_week')) {
-                $attributes['sessions_per_week'] = $sessionsPerWeek;
-            }
+            $attributes += $this->scheduleAttributes($studyDays, $data);
             if (Schema::hasColumn('course_classes', 'description')) {
                 $attributes['description'] = isset($data['description']) && trim((string) $data['description']) !== ''
                     ? trim((string) $data['description'])
@@ -250,7 +355,7 @@ class ClassService
             }
 
             $class = CourseClass::create($attributes);
-            $this->syncLessonSessions($class, $totalSessions, $sessionsPerWeek);
+            $this->syncLessonSessions($class, $totalSessions, $studyDays);
 
             return $class;
         });
@@ -263,33 +368,17 @@ class ClassService
         }
 
         $course = $class->course()->firstOrFail();
-        $sessionsPerWeek = (int) $data['sessions_per_week'];
-        $totalSessions = $this->totalSessionsForCourse($course);
-        $calculatedEndDate = $this->calculateEndDate($course, $data['start_date'], $sessionsPerWeek);
+        [$studyDays, $totalSessions, $endDate] = $this->resolveSchedule($course, $data);
 
-        if ($totalSessions <= 0 || $calculatedEndDate === null) {
-            throw new DomainException('Khóa học này chưa có thời lượng hợp lệ để tính số buổi học.');
-        }
-
-        $endDate = isset($data['end_date']) && $data['end_date'] !== ''
-            ? Carbon::parse($data['end_date'])->startOfDay()
-            : $calculatedEndDate->copy();
-
-        if ($endDate->lt($calculatedEndDate)) {
-            throw new DomainException('Ngày kết thúc lớp học phải lớn hơn hoặc bằng ngày kết thúc hệ thống tự tính (' . $calculatedEndDate->format('d/m/Y') . ').');
-        }
-
-        return DB::transaction(function () use ($class, $data, $sessionsPerWeek, $totalSessions, $endDate) {
+        return DB::transaction(function () use ($class, $data, $studyDays, $totalSessions, $endDate) {
+            // Tên lớp giữ nguyên (đã tự sinh theo khóa học lúc tạo, khóa học không đổi được)
             $attributes = [
-                'class_name' => trim((string) $data['class_name']),
                 'start_date' => Carbon::parse($data['start_date'])->format('Y-m-d'),
                 'end_date' => $endDate->format('Y-m-d'),
                 'room' => isset($data['room']) && trim((string) $data['room']) !== '' ? trim((string) $data['room']) : null,
             ];
 
-            if (Schema::hasColumn('course_classes', 'sessions_per_week')) {
-                $attributes['sessions_per_week'] = $sessionsPerWeek;
-            }
+            $attributes += $this->scheduleAttributes($studyDays, $data);
             if (Schema::hasColumn('course_classes', 'description')) {
                 $attributes['description'] = isset($data['description']) && trim((string) $data['description']) !== ''
                     ? trim((string) $data['description'])
@@ -299,7 +388,7 @@ class ClassService
             $class->update($attributes);
 
             $class->lessonSessions()->delete();
-            $this->syncLessonSessions($class, $totalSessions, $sessionsPerWeek);
+            $this->syncLessonSessions($class, $totalSessions, $studyDays);
 
             return $class->fresh();
         });
@@ -317,10 +406,68 @@ class ClassService
         });
     }
 
-    private function syncLessonSessions(CourseClass $class, int $totalSessions, int $sessionsPerWeek): void
+    /**
+     * Kiểm tra lịch học và tính ngày kết thúc. Trả về [thứ học, tổng số buổi, ngày kết thúc].
+     *
+     * @return array{0: array<int, int>, 1: int, 2: Carbon}
+     */
+    private function resolveSchedule(Course $course, array $data): array
     {
+        $studyDays = $this->normalizeStudyDays($data['study_days'] ?? []);
+        if ($studyDays === []) {
+            throw new DomainException('Vui lòng chọn ít nhất một thứ học trong tuần.');
+        }
+
+        $totalSessions = $this->totalSessionsForCourse($course);
+        $calculatedEndDate = $this->calculateEndDate($course, $data['start_date'], $studyDays);
+
+        if ($totalSessions <= 0 || $calculatedEndDate === null) {
+            throw new DomainException('Khóa học này chưa có thời lượng hợp lệ để tính số buổi học.');
+        }
+
+        $endDate = isset($data['end_date']) && $data['end_date'] !== ''
+            ? Carbon::parse($data['end_date'])->startOfDay()
+            : $calculatedEndDate->copy();
+
+        if ($endDate->lt($calculatedEndDate)) {
+            throw new DomainException('Ngày kết thúc lớp học phải lớn hơn hoặc bằng ngày kết thúc hệ thống tự tính (' . $calculatedEndDate->format('d/m/Y') . ').');
+        }
+
+        return [$studyDays, $totalSessions, $endDate];
+    }
+
+    /** Cột lịch học: số buổi/tuần = số thứ đã chọn; giờ kết thúc = giờ bắt đầu + 2 tiếng */
+    private function scheduleAttributes(array $studyDays, array $data): array
+    {
+        $attributes = [];
+        if (Schema::hasColumn('course_classes', 'sessions_per_week')) {
+            $attributes['sessions_per_week'] = count($studyDays);
+        }
+        if (Schema::hasColumn('course_classes', 'study_days')) {
+            $attributes['study_days'] = implode(',', $studyDays);
+        }
+        if (Schema::hasColumn('course_classes', 'start_time') && ! empty($data['start_time'])) {
+            $start = substr((string) $data['start_time'], 0, 5);
+            $attributes['start_time'] = $start;
+            $attributes['end_time'] = $this->calculateEndTime($start);
+        }
+
+        return $attributes;
+    }
+
+    /** @param  int|array<int, int>  $schedule  danh sách thứ học (hoặc số buổi/tuần với dữ liệu cũ) */
+    private function syncLessonSessions(CourseClass $class, int $totalSessions, int|array $schedule): void
+    {
+        if (is_array($schedule)) {
+            foreach ($this->scheduleDates($class->start_date, $schedule, $totalSessions) as $date) {
+                $class->lessonSessions()->create(['lesson_date' => $date->format('Y-m-d')]);
+            }
+
+            return;
+        }
+
         $startDate = $class->start_date->copy()->startOfDay();
-        $frequency = max(1, $sessionsPerWeek);
+        $frequency = max(1, $schedule);
 
         for ($i = 0; $i < $totalSessions; $i++) {
             $week = intdiv($i, $frequency);

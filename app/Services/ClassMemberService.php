@@ -265,6 +265,10 @@ class ClassMemberService
             return 'Lớp học đã kết thúc, không thể thêm thành viên.';
         }
 
+        if ($class->is_hidden) {
+            return 'Lớp học đang bị ẩn, vui lòng bỏ ẩn lớp trước khi thêm thành viên.';
+        }
+
         if ($class->users()->where('users.id', $user->id)->exists()) {
             return "Tài khoản {$user->name} đã có trong lớp học.";
         }

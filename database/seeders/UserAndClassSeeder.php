@@ -18,7 +18,9 @@ use Illuminate\Support\Facades\Storage;
  * Toàn bộ ngày tháng tính TƯƠNG ĐỐI theo ngày chạy seed, nên lúc nào chạy lại
  * thì lớp "đang diễn ra" vẫn đang diễn ra, lớp "đã kết thúc" vẫn nằm trong quá khứ.
  *
- *  - 5 khóa học (1 khóa ẩn), 5 lớp: 2 lớp ĐÃ KẾT THÚC, 3 lớp ĐANG DIỄN RA (1 lớp sắp khai giảng)
+ *  - 5 khóa học (1 khóa ẩn), 7 lớp: 2 lớp ĐÃ KẾT THÚC, 3 lớp ĐANG DIỄN RA (1 lớp sắp khai giảng),
+ *    1 lớp mới chưa có thành viên (có nút Sửa, Xóa, Ẩn) và 1 lớp đã ẩn
+ *  - Mỗi lớp có thứ học + khung giờ 2 tiếng; tên lớp theo quy tắc "Tên khóa học - KX"
  *  - 3 giảng viên, 3 trợ lý; giảng viên / trợ lý phụ trách nhiều lớp
  *  - Mỗi lớp có nhiều buổi học (12 – 24 buổi), buổi đã qua đã được điểm danh
  *  - 5 email thật của học viên dùng để demo các nghiệp vụ gửi mail
@@ -165,39 +167,51 @@ class UserAndClassSeeder extends Seeder
             $course(5, 'IELTS Speaking Chuyên Đề', 'Khóa bổ trợ phát âm và phản xạ Speaking Part 1 – 3 (chưa mở lớp).', 6.0, 20),
         ]);
 
-        // Lịch lớp: [id, mã lớp, tên lớp, khóa, ngày bắt đầu (so với hôm nay), buổi/tuần, phòng, trạng thái]
+        // Lịch lớp: [id, mã lớp, khóa, ngày mở lớp (so với hôm nay), thứ học (1 = Thứ 2 ... 7 = Chủ nhật),
+        //            giờ bắt đầu (mỗi buổi 2 tiếng), phòng, trạng thái, ẩn]
+        // Tên lớp tự sinh theo quy tắc "Tên khóa học - KX" (X là số thứ tự lớp trong khóa)
         $classes = [
-            [1, 'INT01', 'IELTS Nền Tảng 5.0 - K18', 1, -120, 2, 'Phòng 101', 'Đã kết thúc'],
-            [2, 'ITC01', 'IELTS Trung Cấp 6.0 - K10', 2, -100, 3, 'Phòng Lab 201', 'Đã kết thúc'],
-            [3, 'ICS01', 'IELTS Chuyên Sâu 6.5+ - K20', 3, -35, 3, 'Phòng Lab 202', 'Đang diễn ra'],
-            [4, 'ITC02', 'IELTS Trung Cấp 6.0 - K11', 2, -14, 2, 'Phòng 105', 'Đang diễn ra'],
-            [5, 'INT02', 'IELTS Nền Tảng 5.0 - K19', 1, 7, 2, 'Phòng 101', 'Đang diễn ra'], // sắp khai giảng
+            [1, 'INT01', 1, -120, [2, 4], '18:00', 'Phòng 101', 'Đã kết thúc', false],
+            [2, 'ITC01', 2, -100, [1, 3, 5], '19:30', 'Phòng Lab 201', 'Đã kết thúc', false],
+            [3, 'ICS01', 3, -35, [1, 3, 5], '20:00', 'Phòng Lab 202', 'Đang diễn ra', false],
+            [4, 'ITC02', 2, -14, [2, 6], '18:00', 'Phòng 105', 'Đang diễn ra', false],
+            [5, 'INT02', 1, 7, [3, 7], '09:00', 'Phòng 101', 'Đang diễn ra', false],   // sắp khai giảng
+            [6, 'ICS02', 3, 21, [2, 4, 6], '20:00', 'Phòng Lab 202', 'Đang diễn ra', false], // chưa có thành viên: Sửa, Xóa, Ẩn
+            [7, 'INT03', 1, 30, [7], '08:00', 'Phòng 103', 'Đang diễn ra', true],      // lớp đã ẩn (chưa có thành viên)
         ];
-        $hours = [1 => 24, 2 => 32, 3 => 48];
+        $courseNames = DB::table('courses')->pluck('name', 'id');
+        $hours = DB::table('courses')->pluck('duration', 'id');
+        $seqInCourse = [];
 
-        foreach ($classes as [$id, $code, $name, $courseId, $startOffset, $perWeek, $room, $status]) {
+        foreach ($classes as [$id, $code, $courseId, $startOffset, $days, $startTime, $room, $status, $hidden]) {
             $start = $this->today->copy()->addDays($startOffset);
-            $totalSessions = (int) ceil($hours[$courseId] / 2);
-            $end = $start->copy()->addDays((int) ceil($totalSessions / $perWeek) * 7);
+            $totalSessions = (int) ceil(((int) $hours[$courseId]) / 2);
+            $seqInCourse[$courseId] = ($seqInCourse[$courseId] ?? 0) + 1;
+            $name = $courseNames[$courseId].' - K'.$seqInCourse[$courseId];
+
+            // Sinh buổi học theo đúng quy tắc của ClassService: lần lượt các thứ đã chọn kể từ ngày mở lớp
+            $dates = [];
+            for ($date = $start->copy(); count($dates) < $totalSessions; $date->addDay()) {
+                if (in_array($date->dayOfWeekIso, $days, true)) {
+                    $dates[] = $date->copy();
+                }
+            }
+            foreach ($dates as $date) {
+                $this->sessions[$id][] = ['id' => null, 'date' => $date];
+            }
+
+            $dayText = implode(', ', array_map(fn ($day) => \App\Models\CourseClass::DAY_LABELS[$day], $days));
+            $endTime = Carbon::createFromFormat('H:i', $startTime)->addHours(2)->format('H:i');
 
             DB::table('course_classes')->insert([
                 'id' => $id, 'class_code' => $code, 'class_name' => $name,
-                'start_date' => $start->toDateString(), 'end_date' => $end->toDateString(),
-                'sessions_per_week' => $perWeek, 'room' => $room,
-                'description' => "Lớp {$name} – {$perWeek} buổi/tuần, {$totalSessions} buổi.",
-                'status' => $status, 'course_id' => $courseId,
+                'start_date' => $start->toDateString(), 'end_date' => end($dates)->toDateString(),
+                'sessions_per_week' => count($days), 'study_days' => implode(',', $days),
+                'start_time' => $startTime, 'end_time' => $endTime, 'room' => $room,
+                'description' => "Lịch học {$dayText}, {$startTime} - {$endTime}. Tổng {$totalSessions} buổi.",
+                'status' => $status, 'is_hidden' => $hidden, 'course_id' => $courseId,
                 'created_at' => now(), 'updated_at' => now(),
             ]);
-
-            // Sinh buổi học theo đúng quy tắc của ClassService (chia đều trong tuần)
-            for ($i = 0; $i < $totalSessions; $i++) {
-                $week = intdiv($i, $perWeek);
-                $slot = $i % $perWeek;
-                $this->sessions[$id][] = [
-                    'id' => null,
-                    'date' => $start->copy()->addDays($week * 7 + intdiv($slot * 7, $perWeek)),
-                ];
-            }
         }
 
         $d = fn (int $offset) => $this->today->copy()->addDays($offset)->toDateString();
@@ -824,11 +838,11 @@ class UserAndClassSeeder extends Seeder
             }
         };
 
-        $notify('Chào mừng đến với lớp IELTS Chuyên Sâu 6.5+ - K20!',
-            'Hệ thống đã thêm bạn vào lớp IELTS Chuyên Sâu 6.5+ - K20. Hãy kiểm tra lịch học nhé.',
+        $notify('Chào mừng đến với lớp IELTS Chuyên Sâu 6.5+ - K1!',
+            'Hệ thống đã thêm bạn vào lớp IELTS Chuyên Sâu 6.5+ - K1. Hãy kiểm tra lịch học nhé.',
             1, [4 => true, 5 => true, 6 => true, 7 => false, 8 => false, 20 => true], null, ['class_id' => 3], 36);
 
-        $notify('Cảnh báo vắng học mức 1 - IELTS Chuyên Sâu 6.5+ - K20',
+        $notify('Cảnh báo vắng học mức 1 - IELTS Chuyên Sâu 6.5+ - K1',
             'Bạn đã vắng 3 buổi học. Nếu vắng từ 5 buổi trở lên bạn sẽ không được đảm bảo chất lượng đầu ra.',
             3, [20 => false], 'attendance_warning_level_1', ['class_id' => 3], 4);
 
@@ -837,11 +851,11 @@ class UserAndClassSeeder extends Seeder
             2, [4 => false, 5 => true, 6 => false, 7 => true, 8 => false, 20 => true], null, ['class_id' => 3], 2);
 
         $notify('Lịch học bổ sung tuần này',
-            'Lớp IELTS Trung Cấp 6.0 - K11 có thêm buổi chữa đề vào cuối tuần, các bạn chú ý tham gia.',
+            'Lớp IELTS Trung Cấp 6.0 - K2 có thêm buổi chữa đề vào cuối tuần, các bạn chú ý tham gia.',
             11, [8 => false, 21 => false, 22 => true, 23 => false], null, ['class_id' => 4], 1);
 
         $notify('Kết quả tổng kết khóa học',
-            'Lớp IELTS Nền Tảng 5.0 - K18: Đạt. Được đảm bảo chất lượng đầu ra.',
+            'Lớp IELTS Nền Tảng 5.0 - K1: Đạt. Được đảm bảo chất lượng đầu ra.',
             3, [4 => true, 6 => true], 'summary', ['class_id' => 1], 70);
     }
 

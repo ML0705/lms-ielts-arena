@@ -7,6 +7,9 @@ use DomainException;
 
 /**
  * [M1 - Người 1] Quy trình 2.1.3: quản lý khóa học (tạo, sửa, xóa, ẩn, bỏ ẩn).
+ *  - Khóa học chưa có lớp nào: Sửa, Xóa, Ẩn.
+ *  - Khóa học chỉ còn lớp đã kết thúc: chỉ Ẩn.
+ *  - Khóa học còn lớp chưa kết thúc: không Sửa, Xóa, Ẩn.
  */
 class CourseService
 {
@@ -63,7 +66,7 @@ class CourseService
 
     public function canEdit(Course $course): bool
     {
-        return $this->hasOnlyEndedOrNoClasses($course);
+        return $this->hasNoClasses($course);
     }
 
     public function canDelete(Course $course): bool
@@ -115,7 +118,7 @@ class CourseService
     public function update(Course $course, array $data): Course
     {
         if (! $this->canEdit($course)) {
-            throw new DomainException('Chỉ được sửa khóa học khi chưa có lớp hoặc chỉ có lớp đã kết thúc.');
+            throw new DomainException('Chỉ được sửa khóa học khi khóa học chưa có lớp nào.');
         }
 
         $course->update($this->extractAttributes($data));

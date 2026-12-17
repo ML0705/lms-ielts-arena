@@ -63,7 +63,7 @@ class CourseController extends Controller
         if (! $this->courseService->canEdit($course)) {
             return redirect()
                 ->route('admin.courses.index', ['tab' => $course->is_hidden ? 'hidden' : 'open'])
-                ->with('error', 'Chỉ được sửa khóa học khi chưa có lớp hoặc chỉ có lớp đã kết thúc.');
+                ->with('error', 'Chỉ được sửa khóa học khi khóa học chưa có lớp nào.');
         }
 
         return view('admin.courses.edit', compact('course'));

@@ -6,7 +6,10 @@
     $initialCourseId = (string) old('course_id', $class?->course_id ?? $selectedCourseId ?? '');
     $initialStartDate = (string) old('start_date', $class?->start_date?->format('Y-m-d') ?? '');
     $initialEndDate = (string) old('end_date', $class?->end_date?->format('Y-m-d') ?? '');
-    $initialSessionsPerWeek = (string) old('sessions_per_week', $class?->sessions_per_week ?? '');
+    $initialStudyDays = array_map('strval', (array) old('study_days', $class?->studyDayList() ?? []));
+    $initialStartTime = (string) old('start_time', $class?->start_time ? substr((string) $class->start_time, 0, 5) : '');
+    $originalStartDate = $class?->start_date?->format('Y-m-d') ?? '';
+    $dayLabels = \App\Models\CourseClass::DAY_LABELS;
     $wasEndDateExtended = old('end_date') !== null
         || ($isEdit && $class?->end_date !== null && isset($calculatedEndDate) && $class->end_date->format('Y-m-d') !== $calculatedEndDate);
 @endphp
@@ -18,8 +21,11 @@
         courses: @js($courseMetadata),
         courseId: @js($initialCourseId),
         fixedClassCode: @js($isEdit ? ($class->class_code ?? '#' . $class->id) : ''),
-        className: @js((string) old('class_name', $class?->class_name ?? '')),
-        sessionsPerWeek: @js($initialSessionsPerWeek),
+        fixedClassName: @js($isEdit ? $class->class_name : ''),
+        studyDays: @js($initialStudyDays),
+        startTime: @js($initialStartTime),
+        originalStartDate: @js($originalStartDate),
+        dayLabels: @js($dayLabels),
         startDate: @js($initialStartDate),
         endDate: @js($initialEndDate),
         endDateEdited: @js($wasEndDateExtended),
@@ -32,22 +38,52 @@
             if (this.isEdit) return this.fixedClassCode;
             return this.selectedCourse ? this.selectedCourse.next_class_code : 'Chọn khóa học để tự sinh';
         },
+        get generatedName() {
+            if (this.isEdit) return this.fixedClassName;
+            return this.selectedCourse ? this.selectedCourse.next_class_name : 'Chọn khóa học để tự sinh';
+        },
+        get sortedDays() {
+            return this.studyDays.map(Number).filter(d => d >= 1 && d <= 7).sort((a, b) => a - b);
+        },
+        get sessionsPerWeek() {
+            return this.sortedDays.length;
+        },
+        get scheduleSummary() {
+            if (this.sortedDays.length === 0) return 'Chưa chọn thứ học';
+            return this.sortedDays.map(d => this.dayLabels[d]).join(', ') + ' (' + this.sortedDays.length + ' buổi/tuần)';
+        },
+        isValidStartTime(value) {
+            return /^([01]\d|2[0-3]):[0-5]\d$/.test(value) && value <= '22:00';
+        },
+        get endTime() {
+            if (!this.isValidStartTime(this.startTime)) return '';
+            const [h, m] = this.startTime.split(':').map(Number);
+            return String(h + 2).padStart(2, '0') + ':' + String(m).padStart(2, '0');
+        },
         get courseDurationInfo() {
             if (!this.selectedCourse) return 'Chưa chọn khóa học';
             return this.selectedCourse.duration_hours + ' giờ (' + this.selectedCourse.total_sessions + ' buổi học)';
         },
         get calculatedEndDate() {
+            // Ngày kết thúc dự kiến = ngày của buổi học cuối cùng theo các thứ đã chọn
             if (!this.selectedCourse || !this.startDate) return '';
             const totalSessions = Number(this.selectedCourse.total_sessions);
-            const freq = Number(this.sessionsPerWeek);
-            if (!Number.isFinite(totalSessions) || totalSessions <= 0) return '';
-            if (!Number.isInteger(freq) || freq < 1 || freq > 7) return '';
+            const days = this.sortedDays;
+            if (!Number.isFinite(totalSessions) || totalSessions <= 0 || days.length === 0) return '';
             const parts = this.startDate.split('-').map(Number);
             if (parts.length !== 3 || parts.some(isNaN)) return '';
-            const weeks = Math.ceil(totalSessions / freq);
-            const days = weeks * 7;
-            const utc = Date.UTC(parts[0], parts[1] - 1, parts[2]) + days * 86400000;
-            const dt = new Date(utc);
+            let utc = Date.UTC(parts[0], parts[1] - 1, parts[2]);
+            let count = 0;
+            let last = null;
+            for (let i = 0; i < 3660 && count < totalSessions; i++, utc += 86400000) {
+                const iso = new Date(utc).getUTCDay() || 7;
+                if (days.includes(iso)) {
+                    count++;
+                    last = utc;
+                }
+            }
+            if (last === null) return '';
+            const dt = new Date(last);
             const y = dt.getUTCFullYear();
             const m = String(dt.getUTCMonth() + 1).padStart(2, '0');
             const d = String(dt.getUTCDate()).padStart(2, '0');
@@ -74,12 +110,10 @@
         },
         isFormValid() {
             if (!this.isEdit && !this.courseId) return false;
-            if (this.className.trim() === '') return false;
-            const freqStr = String(this.sessionsPerWeek).trim();
-            if (!/^\d+$/.test(freqStr)) return false;
-            const freq = Number(freqStr);
-            if (!Number.isInteger(freq) || freq < 1 || freq > 7) return false;
-            if (!this.startDate || this.startDate < this.today) return false;
+            if (this.sessionsPerWeek < 1) return false;
+            if (!this.isValidStartTime(this.startTime)) return false;
+            if (!this.startDate) return false;
+            if (this.startDate < this.today && !(this.isEdit && this.startDate === this.originalStartDate)) return false;
             const calc = this.calculatedEndDate;
             if (!calc || !this.endDate || this.endDate < calc) return false;
             return true;
@@ -161,29 +195,91 @@
             @endif
         </div>
 
-        <x-form-input
-            name="class_name"
-            label="Tên lớp học"
-            placeholder="Ví dụ: Lớp IELTS Foundation 01"
-            :value="$class?->class_name"
-            :required="true"
-            x-model="className"
-        />
+        <div>
+            <label for="class_name_display" class="block text-sm font-semibold text-slate-700 mb-1.5">
+                Tên lớp học (tự sinh)
+            </label>
+            <input
+                id="class_name_display"
+                type="text"
+                :value="generatedName"
+                disabled
+                class="w-full rounded-lg border border-slate-300 bg-slate-100 px-3 py-2 text-sm font-bold text-slate-700 cursor-not-allowed shadow-sm"
+            >
+            <p class="mt-1 text-xs text-slate-500">
+                Tên lớp = Tên khóa học - KX (X là số thứ tự lớp trong khóa, ví dụ: IELTS Chuyên Sâu 6.5+ - K20).
+            </p>
+        </div>
 
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <x-form-input
-                name="sessions_per_week"
-                type="number"
-                min="1"
-                max="7"
-                label="Số buổi học trong tuần"
-                placeholder="1 - 7"
-                :value="$class?->sessions_per_week"
-                :required="true"
-                x-model="sessionsPerWeek"
-                @input="syncEndDate()"
-                help="Nhập số nguyên từ 1 đến 7 buổi/tuần."
-            />
+        {{-- Lịch học: các thứ trong tuần + khung giờ (mỗi buổi đúng 2 tiếng) --}}
+        <div class="rounded-xl border border-slate-200 bg-slate-50/70 p-4 space-y-4">
+            <div>
+                <p class="block text-sm font-semibold text-slate-700 mb-1.5">
+                    Thứ học trong tuần <span class="text-red-600">*</span>
+                </p>
+                <div class="flex flex-wrap gap-2">
+                    @foreach ($dayLabels as $dayValue => $dayLabel)
+                        <label class="inline-flex items-center gap-2 rounded-lg border px-3 py-1.5 text-sm cursor-pointer select-none transition-colors"
+                               :class="studyDays.includes('{{ $dayValue }}') ? 'border-[#C8102E] bg-red-50 text-[#C8102E] font-semibold' : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-50'">
+                            <input
+                                type="checkbox"
+                                name="study_days[]"
+                                value="{{ $dayValue }}"
+                                x-model="studyDays"
+                                @change="syncEndDate()"
+                                class="rounded border-slate-300 text-[#C8102E] focus:ring-[#C8102E]"
+                            >
+                            {{ $dayLabel }}
+                        </label>
+                    @endforeach
+                </div>
+                <p class="mt-1 text-xs text-slate-500">
+                    Số buổi học trong tuần = số thứ đã chọn:
+                    <span class="font-semibold text-[#C8102E]" x-text="scheduleSummary"></span>
+                </p>
+                @error('study_days')
+                    <p class="mt-1 text-xs font-medium text-red-600">{{ $message }}</p>
+                @enderror
+                @error('study_days.*')
+                    <p class="mt-1 text-xs font-medium text-red-600">{{ $message }}</p>
+                @enderror
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                    <label for="start_time" class="block text-sm font-semibold text-slate-700 mb-1.5">
+                        Giờ bắt đầu <span class="text-red-600">*</span>
+                    </label>
+                    <input
+                        id="start_time"
+                        type="time"
+                        name="start_time"
+                        max="22:00"
+                        x-model="startTime"
+                        value="{{ $initialStartTime }}"
+                        class="w-full rounded-lg border px-3 py-2 text-sm shadow-sm focus:ring-[#C8102E] {{ $errors->has('start_time') ? 'border-red-500' : 'border-slate-300 focus:border-[#C8102E]' }}"
+                    >
+                    @error('start_time')
+                        <p class="mt-1 text-xs font-medium text-red-600">{{ $message }}</p>
+                    @enderror
+                </div>
+                <div>
+                    <label for="end_time_display" class="block text-sm font-semibold text-slate-700 mb-1.5">
+                        Giờ kết thúc (tự tính)
+                    </label>
+                    <input
+                        id="end_time_display"
+                        type="text"
+                        :value="endTime || '—'"
+                        disabled
+                        class="w-full rounded-lg border border-slate-300 bg-slate-100 px-3 py-2 text-sm font-bold text-slate-700 cursor-not-allowed shadow-sm"
+                    >
+                    <p class="mt-1 text-xs text-slate-500">Mỗi buổi học đúng 2 tiếng (ví dụ: 20:00 - 22:00).</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
 
             <x-form-input
                 name="start_date"

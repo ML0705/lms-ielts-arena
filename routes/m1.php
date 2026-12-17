@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Admin\ClassController;
 use App\Http\Controllers\Admin\CourseController;
 use App\Http\Controllers\Admin\MemberController;
 use App\Http\Controllers\Auth\CaptchaController;
@@ -10,6 +11,8 @@ use Illuminate\Support\Facades\Route;
 Route::middleware(['auth', 'role:admin'])->group(function () {
     Route::patch('admin/courses/{course}/hide', [CourseController::class, 'hide'])->name('admin.courses.hide');
     Route::patch('admin/courses/{course}/unhide', [CourseController::class, 'unhide'])->name('admin.courses.unhide');
+    Route::patch('admin/classes/{class}/hide', [ClassController::class, 'hide'])->name('admin.classes.hide');
+    Route::patch('admin/classes/{class}/unhide', [ClassController::class, 'unhide'])->name('admin.classes.unhide');
 
     // Quy trình 2.1.5: Quản lý thành viên lớp học
     Route::get('admin/classes/members/sample', [MemberController::class, 'downloadSample'])->name('admin.classes.members.sample');

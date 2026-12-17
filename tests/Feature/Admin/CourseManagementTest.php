@@ -155,12 +155,12 @@ class CourseManagementTest extends TestCase
         $openRes->assertSee('Overall 7.0');
         $openRes->assertDontSee($hiddenCourse->name);
 
-        // Edit & Hide links appear for no-class and ended-only courses, not running course
+        // Chưa có lớp: Sửa, Xóa, Ẩn. Chỉ còn lớp đã kết thúc: chỉ Ẩn. Còn lớp đang chạy: không có nút nào
         $openRes->assertSee(route('admin.courses.edit', $noClassCourse->id));
         $openRes->assertSee(route('admin.courses.hide', $noClassCourse->id));
         $openRes->assertSee("action: '" . route('admin.courses.destroy', $noClassCourse->id) . "'", false);
 
-        $openRes->assertSee(route('admin.courses.edit', $endedOnlyCourse->id));
+        $openRes->assertDontSee(route('admin.courses.edit', $endedOnlyCourse->id));
         $openRes->assertSee(route('admin.courses.hide', $endedOnlyCourse->id));
         $openRes->assertDontSee("action: '" . route('admin.courses.destroy', $endedOnlyCourse->id) . "'", false);
 
@@ -326,7 +326,7 @@ class CourseManagementTest extends TestCase
         $updateBlocked->assertSessionHas('error');
         $this->assertSame('Running Course', $runningCourse->fresh()->name);
 
-        // Course with only ended classes CAN be edited and updated
+        // Khóa học chỉ còn lớp đã kết thúc: KHÔNG được sửa (chỉ được ẩn)
         $endedCourse = Course::create([
             'name' => 'Ended Course',
             'description' => 'Old Desc',
@@ -340,13 +340,38 @@ class CourseManagementTest extends TestCase
             'status' => config('lms.class_status_ended'),
         ]);
 
-        $editOk = $this->actingAs($this->admin)->get(route('admin.courses.edit', $endedCourse));
+        $editEndedBlocked = $this->actingAs($this->admin)->get(route('admin.courses.edit', $endedCourse));
+        $editEndedBlocked->assertRedirect(route('admin.courses.index', ['tab' => 'open']));
+        $editEndedBlocked->assertSessionHas('error', 'Chỉ được sửa khóa học khi khóa học chưa có lớp nào.');
+
+        $updateEndedBlocked = $this->actingAs($this->admin)->put(route('admin.courses.update', $endedCourse), [
+            'name' => 'Should Not Update',
+            'description' => 'New Desc',
+            'duration' => '72',
+            'target_listening' => '7.0',
+            'target_reading' => '7.5',
+            'target_writing' => '6.5',
+            'target_speaking' => '7.0',
+        ]);
+        $updateEndedBlocked->assertSessionHas('error');
+        $this->assertSame('Ended Course', $endedCourse->fresh()->name);
+
+        // Khóa học chưa có lớp nào: được sửa
+        $freeCourse = Course::create([
+            'name' => 'Free Course',
+            'description' => 'Old Desc',
+            'duration' => '40',
+            'target_listening' => 5.5,
+            'output_overall' => 5.5,
+        ]);
+
+        $editOk = $this->actingAs($this->admin)->get(route('admin.courses.edit', $freeCourse));
         $editOk->assertOk();
         $editOk->assertSee('Lưu cập nhật');
         $editOk->assertSee('Xác nhận sửa khóa học');
         $editOk->assertSee('Mục tiêu Overall (tự tính)');
 
-        $updateOk = $this->actingAs($this->admin)->put(route('admin.courses.update', $endedCourse), [
+        $updateOk = $this->actingAs($this->admin)->put(route('admin.courses.update', $freeCourse), [
             'name' => 'Updated Course Name',
             'description' => 'Updated Desc',
             'duration' => '72',
@@ -358,7 +383,7 @@ class CourseManagementTest extends TestCase
         $updateOk->assertRedirect(route('admin.courses.index', ['tab' => 'open']));
         $updateOk->assertSessionHas('success', 'Sửa khóa học thành công');
 
-        $fresh = $endedCourse->fresh();
+        $fresh = $freeCourse->fresh();
         $this->assertSame('Updated Course Name', $fresh->name);
         $this->assertSame('72', $fresh->duration);
         $this->assertSame(7.0, (float) $fresh->output_overall);

@@ -24,11 +24,15 @@ class ClassController extends Controller
     {
         $search = trim((string) $request->input('search', ''));
         $courseId = $request->filled('course_id') ? $request->integer('course_id') : null;
+        $tab = $request->input('tab') === 'hidden' ? 'hidden' : 'open';
 
-        $data = $this->classService->listClasses($courseId, $search);
+        $data = $this->classService->listClasses($courseId, $search, 10, $tab);
 
         return view('admin.classes.index', [
             'classes' => $data['classes'],
+            'tab' => $tab,
+            'openCount' => $data['openCount'],
+            'hiddenCount' => $data['hiddenCount'],
             'courses' => $data['courses'],
             'selectedCourse' => $data['selectedCourse'],
             'actionStates' => $data['actionStates'],
@@ -87,8 +91,9 @@ class ClassController extends Controller
 
         $course = $class->course;
         $courses = collect($course ? [$course] : []);
-        $calculatedEndDate = ($course && $class->start_date && $class->sessions_per_week)
-            ? $this->classService->calculateEndDate($course, $class->start_date, (int) $class->sessions_per_week)?->format('Y-m-d')
+        $schedule = $class->studyDayList() ?: (int) $class->sessions_per_week;
+        $calculatedEndDate = ($course && $class->start_date && $schedule)
+            ? $this->classService->calculateEndDate($course, $class->start_date, $schedule)?->format('Y-m-d')
             : $class->end_date?->format('Y-m-d');
 
         return view('admin.classes.edit', [
@@ -113,6 +118,38 @@ class ClassController extends Controller
         return redirect()
             ->route('admin.classes.index', ['course_id' => $class->course_id])
             ->with('success', 'Cập nhật lớp học thành công');
+    }
+
+    // PATCH /admin/classes/{class}/hide - Ẩn lớp học (lớp chưa có thành viên hoặc lớp đã kết thúc)
+    public function hide(CourseClass $class)
+    {
+        try {
+            $this->classService->hide($class);
+        } catch (DomainException $e) {
+            return redirect()
+                ->route('admin.classes.index', ['course_id' => $class->course_id])
+                ->with('error', $e->getMessage());
+        }
+
+        return redirect()
+            ->route('admin.classes.index', ['course_id' => $class->course_id, 'tab' => 'hidden'])
+            ->with('success', 'Ẩn lớp học thành công');
+    }
+
+    // PATCH /admin/classes/{class}/unhide - Bỏ ẩn lớp học
+    public function unhide(CourseClass $class)
+    {
+        try {
+            $this->classService->unhide($class);
+        } catch (DomainException $e) {
+            return redirect()
+                ->route('admin.classes.index', ['course_id' => $class->course_id, 'tab' => 'hidden'])
+                ->with('error', $e->getMessage());
+        }
+
+        return redirect()
+            ->route('admin.classes.index', ['course_id' => $class->course_id])
+            ->with('success', 'Bỏ ẩn lớp học thành công');
     }
 
     // DELETE /admin/classes/{class} - Xóa lớp học

@@ -21,10 +21,25 @@ class CourseClass extends Model
         'start_date',
         'end_date',
         'sessions_per_week',
+        'study_days',
+        'start_time',
+        'end_time',
         'room',
         'description',
         'status',
+        'is_hidden',
         'course_id',
+    ];
+
+    /** Nhãn các thứ trong tuần theo chuẩn ISO (1 = Thứ 2 ... 7 = Chủ nhật) */
+    public const DAY_LABELS = [
+        1 => 'Thứ 2',
+        2 => 'Thứ 3',
+        3 => 'Thứ 4',
+        4 => 'Thứ 5',
+        5 => 'Thứ 6',
+        6 => 'Thứ 7',
+        7 => 'Chủ nhật',
     ];
 
     protected function casts(): array
@@ -33,7 +48,38 @@ class CourseClass extends Model
             'start_date' => 'date',
             'end_date'   => 'date',
             'sessions_per_week' => 'integer',
+            'is_hidden' => 'boolean',
         ];
+    }
+
+    /** Danh sách thứ học dạng mảng số [1, 3, 5] */
+    public function studyDayList(): array
+    {
+        if (! $this->study_days) {
+            return [];
+        }
+
+        $days = array_map('intval', explode(',', (string) $this->study_days));
+
+        return array_values(array_filter($days, fn ($d) => isset(self::DAY_LABELS[$d])));
+    }
+
+    /** VD: "Thứ 2, Thứ 4, Thứ 6" */
+    public function studyDaysLabel(): ?string
+    {
+        $days = $this->studyDayList();
+
+        return $days ? implode(', ', array_map(fn ($d) => self::DAY_LABELS[$d], $days)) : null;
+    }
+
+    /** VD: "20:00 - 22:00" */
+    public function timeSlotLabel(): ?string
+    {
+        if (! $this->start_time || ! $this->end_time) {
+            return null;
+        }
+
+        return substr((string) $this->start_time, 0, 5).' - '.substr((string) $this->end_time, 0, 5);
     }
 
     // 1 Lớp thuộc về 1 Khóa học
