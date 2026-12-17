@@ -12,7 +12,7 @@ use Illuminate\Support\Facades\DB;
 /**
  * [M2 - Người 2] Quy trình 2.1.17: Trợ lý lớp học nhập điểm giữa khóa / cuối khóa.
  * Thi giữa kỳ, cuối khóa làm NGOÀI hệ thống (giáo viên "Tải đề" để in) nên chỉ có một đường ghi điểm là Trợ lý nhập.
- * Kỹ năng để trống được bỏ qua; Overall tính từ các kỹ năng có điểm; lần lưu sau ghi đè lần trước.
+ * Bắt buộc nhập đủ điểm cả 4 kỹ năng; Overall tính từ 4 kỹ năng; lần lưu sau ghi đè lần trước.
  */
 class LearningResultService
 {
@@ -28,7 +28,7 @@ class LearningResultService
         ];
     }
 
-    /** @param array $skills ['listening' =>, 'reading' =>, 'writing' =>, 'speaking' =>] (được NULL) */
+    /** @param array $skills ['listening' =>, 'reading' =>, 'writing' =>, 'speaking' =>] (bắt buộc đủ 4 kỹ năng) */
     public function recordScores(CourseClass $class, User $student, string $type, array $skills): LearningResult
     {
         if ($class->status === config('lms.class_status_ended')) {
@@ -45,10 +45,10 @@ class LearningResultService
             fn ($s) => isset($skills[$s]) && $skills[$s] !== '' ? (float) $skills[$s] : null,
             self::SKILLS
         );
-        $overall = IeltsScoreService::calculateOverall($values);
-        if ($overall === null) {
-            throw new DomainException('Nhập ít nhất một kỹ năng.');
+        if (in_array(null, $values, true)) {
+            throw new DomainException('Vui lòng nhập đủ điểm cả 4 kỹ năng.');
         }
+        $overall = IeltsScoreService::calculateOverall($values);
 
         $result = LearningResult::firstOrNew(['user_id' => $student->id, 'course_class_id' => $class->id]);
         if ($result->approval_status === 'Đã duyệt') {

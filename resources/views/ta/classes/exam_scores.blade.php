@@ -60,6 +60,7 @@
                             max="9"
                             step="0.5"
                             value="{{ $cellValue }}"
+                            required
                             @disabled($locked)
                             class="w-20 rounded-md border px-2 py-1 text-sm text-center focus:ring-[#C8102E] disabled:bg-slate-100 disabled:text-slate-400 {{ $hasCellError ? 'border-red-500 text-red-900 focus:border-red-500' : 'border-slate-300 focus:border-[#C8102E]' }}"
                         >
@@ -96,6 +97,6 @@
         @endforelse
     </x-table>
 
-    <p class="text-xs text-slate-500">Điểm từ 0 đến 9, bước 0.5. Có thể để trống kỹ năng không thi. Lần lưu sau ghi đè lần trước.</p>
+    <p class="text-xs text-slate-500">Điểm từ 0 đến 9, bước 0.5. Bắt buộc nhập đủ cả 4 kỹ năng. Lần lưu sau ghi đè lần trước.</p>
 </div>
 @endsection
