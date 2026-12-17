@@ -52,6 +52,12 @@
             if (this.sortedDays.length === 0) return 'Chưa chọn thứ học';
             return this.sortedDays.map(d => this.dayLabels[d]).join(', ') + ' (' + this.sortedDays.length + ' buổi/tuần)';
         },
+        formatStartTime(event) {
+            // Người dùng gõ số, tự chèn dấu ':' theo định dạng 24 giờ HH:MM
+            const digits = event.target.value.replace(/\D/g, '').slice(0, 4);
+            this.startTime = digits.length > 2 ? digits.slice(0, 2) + ':' + digits.slice(2) : digits;
+            event.target.value = this.startTime;
+        },
         isValidStartTime(value) {
             return /^([01]\d|2[0-3]):[0-5]\d$/.test(value) && value <= '22:00';
         },
@@ -217,9 +223,9 @@
                 <p class="block text-sm font-semibold text-slate-700 mb-1.5">
                     Thứ học trong tuần <span class="text-red-600">*</span>
                 </p>
-                <div class="flex flex-wrap gap-2">
+                <div class="flex flex-wrap sm:flex-nowrap gap-2">
                     @foreach ($dayLabels as $dayValue => $dayLabel)
-                        <label class="inline-flex items-center gap-2 rounded-lg border px-3 py-1.5 text-sm cursor-pointer select-none transition-colors"
+                        <label class="flex flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border px-2 py-1.5 text-sm cursor-pointer select-none transition-colors"
                                :class="studyDays.includes('{{ $dayValue }}') ? 'border-[#C8102E] bg-red-50 text-[#C8102E] font-semibold' : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-50'">
                             <input
                                 type="checkbox"
@@ -252,13 +258,20 @@
                     </label>
                     <input
                         id="start_time"
-                        type="time"
+                        type="text"
                         name="start_time"
-                        max="22:00"
+                        inputmode="numeric"
+                        maxlength="5"
+                        placeholder="--:--"
+                        autocomplete="off"
                         x-model="startTime"
+                        @input="formatStartTime($event)"
                         value="{{ $initialStartTime }}"
-                        class="w-full rounded-lg border px-3 py-2 text-sm shadow-sm focus:ring-[#C8102E] {{ $errors->has('start_time') ? 'border-red-500' : 'border-slate-300 focus:border-[#C8102E]' }}"
+                        class="w-full rounded-lg border px-3 py-2 text-sm shadow-sm tracking-wider focus:ring-[#C8102E] {{ $errors->has('start_time') ? 'border-red-500' : 'border-slate-300 focus:border-[#C8102E]' }}"
                     >
+                    <p class="mt-1 text-xs"
+                       :class="startTime.length === 5 && !isValidStartTime(startTime) ? 'text-red-600 font-medium' : 'text-slate-500'"
+                       x-text="startTime.length === 5 && !isValidStartTime(startTime) ? 'Giờ không hợp lệ: nhập dạng 24 giờ từ 00:00 đến 22:00.' : 'Nhập dạng 24 giờ (VD: 20:00), muộn nhất 22:00.'">Nhập dạng 24 giờ (VD: 20:00), muộn nhất 22:00.</p>
                     @error('start_time')
                         <p class="mt-1 text-xs font-medium text-red-600">{{ $message }}</p>
                     @enderror
