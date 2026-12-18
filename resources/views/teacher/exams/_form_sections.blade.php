@@ -79,9 +79,6 @@
                 <x-button type="button" variant="outline-primary" size="sm" onclick="examEditorAddPassage()">
                     + Thêm đoạn văn
                 </x-button>
-                <x-button type="button" variant="outline" size="sm" onclick="examEditorAddQuestion('')">
-                    + Thêm câu hỏi
-                </x-button>
             </div>
         </div>
 
