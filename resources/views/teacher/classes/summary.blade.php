@@ -69,6 +69,6 @@
         </div>
     @endif
 
-    @include('ta.classes._summary_table', ['rows' => $rows])
+    @include('ta.classes._summary_table', ['rows' => $rows, 'showSkills' => true])
 </div>
 @endsection

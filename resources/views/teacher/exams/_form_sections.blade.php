@@ -155,7 +155,7 @@
                             </div>
                             <div class="md:col-span-3">
                                 <label class="block text-xs font-semibold text-slate-700 mb-1">Kỹ năng <span class="text-red-600">*</span></label>
-                                <select name="passages[{{ $pIdx }}][skill_id]" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                                <select name="passages[{{ $pIdx }}][skill_id]" class="passage-skill-select w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
                                     <option value="">-- Chọn kỹ năng --</option>
                                     @foreach ($skillsList as $skill)
                                         <option value="{{ $skill->id }}" @selected((int) ($passage['skill_id'] ?? 0) === (int) $skill->id)>
@@ -166,14 +166,15 @@
                             </div>
                             <div class="md:col-span-3">
                                 <label class="block text-xs font-semibold text-slate-700 mb-1">Phần thi <span class="text-red-600">*</span></label>
-                                <input
-                                    type="text"
+                                <select
                                     name="passages[{{ $pIdx }}][section]"
-                                    value="{{ $passage['section'] ?? '' }}"
-                                    list="section-suggestions"
-                                    class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
-                                    placeholder="Passage 1 / Part 1 / Task 1 / Chung"
+                                    data-current="{{ $passage['section'] ?? '' }}"
+                                    class="passage-section-select w-full rounded-lg border border-slate-300 px-3 py-2 text-sm disabled:bg-slate-100 disabled:text-slate-400"
                                 >
+                                    @if (($passage['section'] ?? '') !== '')
+                                        <option value="{{ $passage['section'] }}" selected>{{ $passage['section'] }}</option>
+                                    @endif
+                                </select>
                             </div>
                             <div class="md:col-span-4">
                                 <label class="block text-xs font-semibold text-slate-700 mb-1">Tiêu đề</label>
@@ -252,18 +253,6 @@
         </div>
     </div>
 
-    <datalist id="section-suggestions">
-        <option value="Part 1"></option>
-        <option value="Part 2"></option>
-        <option value="Part 3"></option>
-        <option value="Part 4"></option>
-        <option value="Passage 1"></option>
-        <option value="Passage 2"></option>
-        <option value="Passage 3"></option>
-        <option value="Task 1"></option>
-        <option value="Task 2"></option>
-        <option value="Chung"></option>
-    </datalist>
 </div>
 
 @push('scripts')
@@ -317,14 +306,14 @@
                         </div>
                         <div class="md:col-span-3">
                             <label class="block text-xs font-semibold text-slate-700 mb-1">Kỹ năng *</label>
-                            <select name="passages[${idx}][skill_id]" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                            <select name="passages[${idx}][skill_id]" class="passage-skill-select w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
                                 <option value="">-- Chọn kỹ năng --</option>
                                 ${skillOptions}
                             </select>
                         </div>
                         <div class="md:col-span-3">
                             <label class="block text-xs font-semibold text-slate-700 mb-1">Phần thi *</label>
-                            <input type="text" name="passages[${idx}][section]" value="Chung" list="section-suggestions" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                            <select name="passages[${idx}][section]" data-current="Chung" class="passage-section-select w-full rounded-lg border border-slate-300 px-3 py-2 text-sm disabled:bg-slate-100 disabled:text-slate-400"></select>
                         </div>
                         <div class="md:col-span-4">
                             <label class="block text-xs font-semibold text-slate-700 mb-1">Tiêu đề</label>
@@ -347,6 +336,7 @@
             </div>
         `;
         container.insertAdjacentHTML('beforeend', html);
+        examEditorRefreshSection(document.getElementById(`passage-group-${idx}`));
     }
 
     function examEditorAddQuestionToPassage(pIdx) {
@@ -451,5 +441,53 @@
         `;
         container.insertAdjacentHTML('beforeend', html);
     }
+
+    // Phần thi theo kỹ năng: Listening Part 1–4, Reading Passage 1–3, Writing Task 1–2, Speaking Part 1–3, kèm "Chung"
+    const examSectionBySkill = @js(\App\Services\QuestionImportService::SECTION_BY_SKILL);
+    const examSkillNames = @js($skillsList->pluck('name', 'id'));
+
+    function examEditorRefreshSection(group) {
+        if (!group) return;
+        const skillSelect = group.querySelector('.passage-skill-select');
+        const sectionSelect = group.querySelector('.passage-section-select');
+        if (!skillSelect || !sectionSelect) return;
+
+        const skillName = examSkillNames[skillSelect.value] || '';
+        const options = examSectionBySkill[skillName] || [];
+        const current = (sectionSelect.dataset.current || '').trim();
+
+        sectionSelect.innerHTML = '';
+        if (options.length === 0) {
+            sectionSelect.insertAdjacentHTML('beforeend', '<option value="">-- Chọn kỹ năng trước --</option>');
+            sectionSelect.disabled = true;
+            return;
+        }
+
+        sectionSelect.disabled = false;
+        sectionSelect.insertAdjacentHTML('beforeend', '<option value="">-- Chọn phần thi --</option>');
+        const matched = options.find(o => o.toLowerCase() === current.toLowerCase());
+        options.forEach(o => {
+            const opt = document.createElement('option');
+            opt.value = o;
+            opt.textContent = o;
+            if (o === matched) opt.selected = true;
+            sectionSelect.appendChild(opt);
+        });
+        sectionSelect.dataset.current = matched || '';
+    }
+
+    document.addEventListener('change', (event) => {
+        const target = event.target;
+        if (target.classList?.contains('passage-section-select')) {
+            target.dataset.current = target.value;
+        }
+        if (target.classList?.contains('passage-skill-select')) {
+            // Đổi kỹ năng thì danh sách phần thi đổi theo kỹ năng mới
+            const group = target.closest('.passage-item');
+            examEditorRefreshSection(group);
+        }
+    });
+
+    document.querySelectorAll('.passage-item').forEach(examEditorRefreshSection);
 </script>
 @endpush
