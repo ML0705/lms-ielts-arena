@@ -229,6 +229,13 @@ class TeacherGradingService
             }
         }
 
+        // Điểm trước khi lưu, dùng cho thông báo sửa điểm (chấm lại)
+        $previousGrades = [
+            'Writing' => $submission->writing_grade !== null ? (float) $submission->writing_grade : null,
+            'Speaking' => $submission->speaking_grade !== null ? (float) $submission->speaking_grade : null,
+            'Overall' => $submission->total_grade !== null ? (float) $submission->total_grade : null,
+        ];
+
         DB::transaction(function () use ($submission, $teacher, $writingRows, $speakingRows, $validated) {
             $oldOverall = $submission->total_grade !== null ? (float) $submission->total_grade : null;
             $now = now();
@@ -322,9 +329,38 @@ class TeacherGradingService
                 ? " Nhận xét: {$submission->teacher_comment}"
                 : '';
 
+            if ($isRegrading) {
+                // Thông báo sửa điểm: nêu rõ học viên đã được sửa điểm, điểm cũ -> điểm mới và lý do
+                $fmt = fn ($v) => $v !== null ? number_format((float) $v, 1) : '—';
+                $newGrades = [
+                    'Writing' => $submission->writing_grade,
+                    'Speaking' => $submission->speaking_grade,
+                    'Overall' => $submission->total_grade,
+                ];
+                $changes = [];
+                foreach ($newGrades as $label => $newValue) {
+                    $oldValue = $previousGrades[$label];
+                    if ($newValue === null && $oldValue === null) {
+                        continue;
+                    }
+                    if ($label !== 'Overall' && $oldValue !== null && $newValue !== null && (float) $oldValue === (float) $newValue) {
+                        continue;
+                    }
+                    $changes[] = "{$label}: {$fmt($oldValue)} → {$fmt($newValue)}";
+                }
+                $reasonText = filled($validated['reason'] ?? null) ? " Lý do: {$validated['reason']}." : '';
+
+                $notifyTitle = 'Bạn đã được sửa điểm: ' . $title;
+                $notifyContent = "Bạn đã được giáo viên sửa điểm bài {$title} (Lượt #{$submission->attempt_number}). "
+                    . implode('; ', $changes) . '.' . $reasonText . $commentPart;
+            } else {
+                $notifyTitle = 'Kết quả chấm bài: ' . $title;
+                $notifyContent = "Bài {$title} đã được giáo viên chấm điểm. Overall: {$overallText}.{$commentPart}";
+            }
+
             $this->notifications->send(
-                'Kết quả chấm bài: ' . $title,
-                "Bài {$title} đã được giáo viên chấm điểm. Overall: {$overallText}.{$commentPart}",
+                $notifyTitle,
+                $notifyContent,
                 $submission->user,
                 $teacher->id,
                 'grade_updated',
