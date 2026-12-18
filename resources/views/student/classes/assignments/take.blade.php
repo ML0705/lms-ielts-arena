@@ -360,8 +360,8 @@
                                                     <audio id="audio-playback-{{ $question->id }}" controls class="w-full"></audio>
                                                 </div>
 
-                                                <div>
-                                                    <label class="block text-xs text-slate-500 mb-1">Hoặc chọn File âm thanh từ thiết bị của bạn:</label>
+                                                {{-- Chỉ cho ghi âm trực tiếp: ô file được ẩn, chỉ dùng để gửi bản ghi âm lên máy chủ --}}
+                                                <div class="hidden" aria-hidden="true">
                                                     <input type="file" name="answers_speaking[{{ $question->id }}]" id="speaking-file-{{ $question->id }}"
                                                         data-qid="{{ $question->id }}"
                                                         class="question-file w-full rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm" accept="audio/*">
