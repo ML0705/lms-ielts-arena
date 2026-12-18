@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Enums\ClassMemberStatus;
 use App\Models\AnswerFillBlank;
 use App\Models\AnswerFillBlankDetail;
 use App\Models\AnswerMultipleChoice;
@@ -29,6 +30,7 @@ class TeacherGradingService
     public function __construct(
         private NotificationService $notifications,
         private AssignmentStatusService $assignmentStatus,
+        private DeadlineService $deadlines,
     ) {}
 
     public function listSubmissions(CourseClass $class, AssignmentDistribution $distribution, ?string $statusFilter = null): array
@@ -53,6 +55,35 @@ class TeacherGradingService
             'graded' => $allSubmissions->filter(fn (Submission $s) => in_array($s->status, ['graded', 'Đã chấm'], true))->values(),
             default => $allSubmissions,
         };
+
+        // Học viên chưa nộp: học viên của lớp (trừ Hủy) chưa có bài nộp nào cho lượt giao bài này
+        $submittedUserIds = $allSubmissions->pluck('user_id')->map(fn ($id) => (int) $id)->unique()->all();
+        $notSubmitted = $class->students()
+            ->wherePivot('status', '!=', ClassMemberStatus::Huy->value)
+            ->orderBy('users.name')
+            ->get()
+            ->reject(fn (User $u) => in_array((int) $u->id, $submittedUserIds, true))
+            ->map(function (User $u) use ($class, $distribution) {
+                $deadline = $this->deadlines->forStudent($distribution, (int) $u->id);
+                $memberStatus = (string) $u->pivot->status;
+                if ($memberStatus === ClassMemberStatus::BaoLuu->value || $this->deadlines->inReservation($class, (int) $u->id, now())) {
+                    $state = 'Đang bảo lưu';
+                } elseif ($this->deadlines->hasPending($distribution, (int) $u->id)) {
+                    $state = 'Chờ duyệt gia hạn';
+                } elseif (now()->gt($deadline)) {
+                    $state = 'Quá hạn';
+                } else {
+                    $state = 'Chưa nộp';
+                }
+
+                return (object) [
+                    'user' => $u,
+                    'member_status' => $memberStatus,
+                    'deadline' => $deadline,
+                    'state' => $state,
+                ];
+            })
+            ->values();
 
         $feedbackMeta = [];
         if ($allSubmissions->isNotEmpty()) {
@@ -80,6 +111,8 @@ class TeacherGradingService
             'totalSubmissions' => $allSubmissions->count(),
             'pendingCount' => $pendingCount,
             'gradedCount' => $gradedCount,
+            'notSubmitted' => $notSubmitted,
+            'notSubmittedCount' => $notSubmitted->count(),
             'statusFilter' => $statusFilter ?? 'all',
             'feedbackMeta' => $feedbackMeta,
             'isClassEnded' => $class->status === config('lms.class_status_ended'),

@@ -40,6 +40,9 @@
             <x-button :href="route('teacher.submissions.index', [$class->id, $distribution->id, 'status' => 'graded'])" :variant="$statusFilter === 'graded' ? 'primary' : 'outline'" size="sm">
                 Đã chấm ({{ $gradedCount }})
             </x-button>
+            <x-button :href="route('teacher.submissions.index', [$class->id, $distribution->id, 'status' => 'not_submitted'])" :variant="$statusFilter === 'not_submitted' ? 'primary' : 'outline'" size="sm">
+                Chưa nộp ({{ $notSubmittedCount }})
+            </x-button>
         </div>
 
         <x-button :href="route('teacher.assignments.index', $class->id)" variant="outline" size="sm">
@@ -47,6 +50,33 @@
         </x-button>
     </div>
 
+    @if ($statusFilter === 'not_submitted')
+    <x-table :headers="[
+        ['label' => 'STT', 'class' => 'text-center w-16'],
+        ['label' => 'Mã học viên', 'class' => 'text-center'],
+        ['label' => 'Tên học viên', 'class' => 'text-left'],
+        ['label' => 'Email', 'class' => 'text-left'],
+        ['label' => 'Trạng thái', 'class' => 'text-center'],
+    ]">
+        @forelse ($notSubmitted as $index => $item)
+            <tr class="hover:bg-slate-50">
+                <td class="px-4 py-3 text-center font-medium text-slate-500">{{ $index + 1 }}</td>
+                <td class="px-4 py-3 text-center">{{ $item->user->id }}</td>
+                <td class="px-4 py-3 font-bold text-slate-800">{{ $item->user->name }}</td>
+                <td class="px-4 py-3 text-slate-600">{{ $item->user->email }}</td>
+                <td class="px-4 py-3 text-center">
+                    <x-badge :variant="match ($item->state) { 'Quá hạn' => 'danger', 'Chưa nộp' => 'gray', default => 'warning' }">{{ $item->state }}</x-badge>
+                </td>
+            </tr>
+        @empty
+            <tr>
+                <td colspan="5" class="px-4 py-10 text-center text-slate-500">
+                    Tất cả học viên trong lớp đã nộp bài.
+                </td>
+            </tr>
+        @endforelse
+    </x-table>
+    @else
     <x-table :headers="[
         ['label' => 'STT', 'class' => 'text-center w-16'],
         ['label' => 'Mã học viên', 'class' => 'text-center'],
@@ -114,5 +144,6 @@
             </tr>
         @endforelse
     </x-table>
+    @endif
 </div>
 @endsection
