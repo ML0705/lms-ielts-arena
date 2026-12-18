@@ -89,6 +89,10 @@
                             </th>
                         @endforeach
                         <th rowspan="2" class="px-3 py-3 text-center text-xs font-semibold uppercase border border-red-900/30 whitespace-nowrap min-w-[110px]">Tổng buổi nghỉ</th>
+                        <th rowspan="2" class="px-3 py-3 text-center text-xs font-semibold uppercase border border-red-900/30 whitespace-nowrap min-w-[140px]">
+                            <div>Tổng số đơn xin nghỉ</div>
+                            <div class="text-[10px] font-normal normal-case opacity-90">(đã duyệt / từ chối)</div>
+                        </th>
                         <th rowspan="2" class="px-3 py-3 text-center text-xs font-semibold uppercase border border-red-900/30 whitespace-nowrap min-w-[120px]">Cảnh báo</th>
                     </tr>
                     <tr>
@@ -127,7 +131,19 @@
                                 $currentStatus = $oldStatus ?? ($attendanceMatrix[$student->id][$session->id] ?? null);
                                 $isPresent = in_array($currentStatus, ['present', 'Đủ'], true);
                                 $isAbsent = in_array($currentStatus, ['absent', 'Vắng'], true);
+                                $isReservedCell = isset($reservedCells[$student->id][$session->id]);
                             @endphp
+                            @if($isReservedCell)
+                            <td
+                                colspan="2"
+                                x-show="selectedSession === 'all' || selectedSession === '{{ $session->id }}'"
+                                class="px-2 py-2.5 text-center border-r border-slate-100 bg-amber-50/70"
+                                title="Buổi học trong thời gian bảo lưu, không cần điểm danh"
+                            >
+                                <span class="inline-block rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-semibold text-amber-800 whitespace-nowrap">Bảo lưu</span>
+                            </td>
+                            @continue
+                            @endif
                             <td
                                 x-show="selectedSession === 'all' || selectedSession === '{{ $session->id }}'"
                                 class="px-2 py-2.5 text-center border-r border-slate-100 {{ !$session->is_editable ? 'bg-slate-100' : '' }}"
@@ -157,6 +173,15 @@
                         @endforeach
 
                         <td class="px-3 py-2.5 text-center font-bold text-slate-800 border-r border-slate-100">{{ $totalAbsent }}</td>
+                        @php $leaveCount = $leaveRequestCounts[$student->id] ?? ['approved' => 0, 'rejected' => 0, 'total' => 0]; @endphp
+                        <td class="px-3 py-2.5 text-center border-r border-slate-100">
+                            <div class="font-bold text-slate-800">{{ $leaveCount['total'] }}</div>
+                            @if($leaveCount['total'] > 0)
+                                <div class="text-[11px] text-slate-500 whitespace-nowrap">
+                                    <span class="text-emerald-700">{{ $leaveCount['approved'] }} duyệt</span> · <span class="text-red-600">{{ $leaveCount['rejected'] }} từ chối</span>
+                                </div>
+                            @endif
+                        </td>
                         <td class="px-3 py-2.5 text-center">
                             @if($totalAbsent >= $warningLevel2)
                                 <x-badge variant="danger">Mức 2 (Mất quyền bảo đảm)</x-badge>
@@ -169,7 +194,7 @@
                     </tr>
                 @empty
                     <tr>
-                        <td colspan="{{ 5 + (count($lessonSessions) * 2) }}" class="px-4 py-8 text-center text-slate-500">
+                        <td colspan="{{ 6 + (count($lessonSessions) * 2) }}" class="px-4 py-8 text-center text-slate-500">
                             Không có học viên Đang học / Tiếp tục học trong lớp học này.
                         </td>
                     </tr>
@@ -178,8 +203,8 @@
 
             @if(!$isClassEnded && $hasEditableSession && $students->isNotEmpty() && $lessonSessions->isNotEmpty())
                 <div class="flex flex-wrap items-center justify-between gap-3 pt-2">
-                    <p class="text-xs text-slate-500">
-                        Học viên Bảo lưu / Hủy không hiển thị trong danh sách điểm danh. Cảnh báo mức 1 từ {{ $warningLevel1 }} buổi, mức 2 từ {{ $warningLevel2 }} buổi nghỉ.
+                    <p class="flex-1 min-w-[240px] text-xs text-slate-500">
+                        Học viên Bảo lưu / Hủy không hiển thị trong danh sách điểm danh. Buổi học trong thời gian bảo lưu được bỏ qua, không cần tích Đủ/Vắng. Cảnh báo mức 1 từ {{ $warningLevel1 }} buổi, mức 2 từ {{ $warningLevel2 }} buổi nghỉ.
                     </p>
                     <x-button type="submit" variant="primary">Xác nhận kết thúc</x-button>
                 </div>
@@ -224,6 +249,8 @@ window.attendanceMatrix = function (config) {
 
             for (const sessionId of targetIds) {
                 for (const studentId of this.studentIds) {
+                    // Ô thuộc thời gian bảo lưu không có nút chọn -> bỏ qua
+                    if (!form.querySelector(`input[name="attendance[${sessionId}][${studentId}]"]`)) continue;
                     const checked = form.querySelector(`input[name="attendance[${sessionId}][${studentId}]"]:checked`);
                     if (!checked) {
                         event.preventDefault();

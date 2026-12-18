@@ -20,6 +20,8 @@ use Illuminate\Support\Facades\DB;
  * - Đồng bộ sẵn kết quả đơn xin nghỉ đã duyệt (Đủ) / từ chối (Vắng).
  * - Bắt buộc tích chọn đầy đủ tất cả học viên trước khi Xác nhận kết thúc.
  * - Bỏ qua buổi học nằm trong thời gian bảo lưu khi tính tổng buổi nghỉ.
+ * - Buổi học trong thời gian bảo lưu của học viên: ẩn ô Đủ/Vắng, không bắt buộc điểm danh khi xác nhận.
+ * - Thống kê tổng số đơn xin nghỉ đã xử lý (Đã duyệt / Từ chối) của từng học viên trong lớp.
  * - Ngưỡng cảnh báo lấy từ config('lms.attendance_warning_level1' / 'level2').
  */
 class AttendanceService
@@ -61,6 +63,8 @@ class AttendanceService
 
         $attendanceMatrix = $this->buildAttendanceMatrix($lessonSessions);
         $absentCounts = $this->calculateAbsentCounts($class, $students, $lessonSessions, $attendanceMatrix);
+        $reservedCells = $this->buildReservedCells($class, $students, $lessonSessions);
+        $leaveRequestCounts = $this->countProcessedLeaveRequests($students, $lessonSessions);
 
         return [
             'class' => $class,
@@ -68,6 +72,8 @@ class AttendanceService
             'lessonSessions' => $lessonSessions,
             'attendanceMatrix' => $attendanceMatrix,
             'absentCounts' => $absentCounts,
+            'reservedCells' => $reservedCells,
+            'leaveRequestCounts' => $leaveRequestCounts,
             'today' => $today,
             'isClassEnded' => $isClassEnded,
             'hasEditableSession' => $lessonSessions->contains('is_editable', true),
@@ -110,6 +116,8 @@ class AttendanceService
 
         $targetSessions = $this->resolveTargetSessions($editableSessions, $attendanceInput, $selectedSessionId);
         $studentIds = $students->pluck('id')->all();
+        // Buổi học nằm trong thời gian bảo lưu của học viên: không bắt buộc và không lưu điểm danh
+        $reservedCells = $this->buildReservedCells($class, $students, $lessonSessions);
 
         foreach ($targetSessions as $session) {
             $statusesForSession = $attendanceInput[$session->id] ?? [];
@@ -118,6 +126,9 @@ class AttendanceService
             }
 
             foreach ($studentIds as $studentId) {
+                if (isset($reservedCells[$studentId][$session->id])) {
+                    continue;
+                }
                 $status = $statusesForSession[$studentId] ?? null;
                 if (! in_array($status, ['present', 'absent'], true)) {
                     throw new DomainException('Chưa điểm danh đủ danh sách.');
@@ -125,9 +136,12 @@ class AttendanceService
             }
         }
 
-        DB::transaction(function () use ($targetSessions, $studentIds, $attendanceInput) {
+        DB::transaction(function () use ($targetSessions, $studentIds, $attendanceInput, $reservedCells) {
             foreach ($targetSessions as $session) {
                 foreach ($studentIds as $studentId) {
+                    if (isset($reservedCells[$studentId][$session->id])) {
+                        continue;
+                    }
                     Attendance::updateOrCreate(
                         [
                             'lesson_session_id' => $session->id,
@@ -259,6 +273,74 @@ class AttendanceService
         }
 
         return $matrix;
+    }
+
+    /**
+     * Đánh dấu các buổi học nằm trong thời gian bảo lưu của từng học viên.
+     * Khoảng bảo lưu: từ ngày bảo lưu (reserved_at) đến trước ngày tiếp tục học (resumed_at), giống DeadlineService::inReservation.
+     *
+     * @return array<int, array<int, true>> [user_id][session_id] => true
+     */
+    private function buildReservedCells(CourseClass $class, Collection $students, Collection $lessonSessions): array
+    {
+        $cells = [];
+        if ($students->isEmpty() || $lessonSessions->isEmpty()) {
+            return $cells;
+        }
+
+        $windows = DB::table('class_user')
+            ->where('course_class_id', $class->id)
+            ->whereIn('user_id', $students->pluck('id')->all())
+            ->whereNotNull('reserved_at')
+            ->get(['user_id', 'reserved_at', 'resumed_at']);
+
+        foreach ($windows as $window) {
+            $from = Carbon::parse($window->reserved_at)->startOfDay();
+            $to = $window->resumed_at ? Carbon::parse($window->resumed_at)->startOfDay() : Carbon::now();
+
+            foreach ($lessonSessions as $session) {
+                if (! $session->lesson_date) {
+                    continue;
+                }
+                $date = Carbon::parse($session->lesson_date)->startOfDay();
+                if ($date->gte($from) && $date->lt($to)) {
+                    $cells[(int) $window->user_id][(int) $session->id] = true;
+                }
+            }
+        }
+
+        return $cells;
+    }
+
+    /**
+     * Đếm số đơn xin nghỉ đã được xử lý (Đã duyệt / Từ chối) của từng học viên trong các buổi học của lớp.
+     *
+     * @return array<int, array{approved: int, rejected: int, total: int}>
+     */
+    private function countProcessedLeaveRequests(Collection $students, Collection $lessonSessions): array
+    {
+        $counts = [];
+        foreach ($students as $student) {
+            $counts[$student->id] = ['approved' => 0, 'rejected' => 0, 'total' => 0];
+        }
+
+        $sessionIds = $lessonSessions->pluck('id')->all();
+        if (empty($counts) || empty($sessionIds)) {
+            return $counts;
+        }
+
+        $rows = LeaveRequest::whereIn('lesson_session_id', $sessionIds)
+            ->whereIn('user_id', array_keys($counts))
+            ->whereIn('status', ['Đã duyệt', 'approved', 'Từ chối', 'rejected'])
+            ->get(['user_id', 'status']);
+
+        foreach ($rows as $row) {
+            $key = in_array($row->status, ['Đã duyệt', 'approved'], true) ? 'approved' : 'rejected';
+            $counts[$row->user_id][$key]++;
+            $counts[$row->user_id]['total']++;
+        }
+
+        return $counts;
     }
 
     /**
