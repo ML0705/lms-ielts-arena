@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Student;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Student\ExtensionRequest;
 use App\Models\AssignmentDistribution;
+use App\Models\AssignmentExtension;
 use App\Models\CourseClass;
 use App\Services\DeadlineService;
 use App\Services\ExtensionService;
@@ -49,6 +50,23 @@ class ExtensionController extends Controller
 
         return redirect($this->assignmentDetailUrl($class, $distribution))
             ->with('success', 'Gửi yêu cầu gia hạn thành công');
+    }
+
+    /** Học viên tự xóa yêu cầu gia hạn đang Chờ duyệt (không muốn gia hạn nữa) */
+    public function destroy(CourseClass $class, AssignmentDistribution $distribution, AssignmentExtension $extension)
+    {
+        $distribution->loadMissing('lessonSession');
+        abort_unless((int) $distribution->lessonSession?->course_class_id === (int) $class->id, 404);
+        abort_unless((int) $extension->assignment_distribution_id === (int) $distribution->id, 404);
+
+        try {
+            $this->extensions->cancel($extension, Auth::user());
+        } catch (DomainException $e) {
+            return back()->with('error', $e->getMessage());
+        }
+
+        return redirect($this->assignmentDetailUrl($class, $distribution))
+            ->with('success', 'Đã xóa yêu cầu gia hạn.');
     }
 
     private function assignmentDetailUrl(CourseClass $class, AssignmentDistribution $distribution): string

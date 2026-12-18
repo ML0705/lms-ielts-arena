@@ -6,12 +6,14 @@ use App\Enums\ClassMemberStatus;
 use App\Models\AssignmentDistribution;
 use App\Models\AssignmentExtension;
 use App\Models\CourseClass;
+use App\Models\Notification;
 use App\Models\User;
 use Carbon\CarbonInterface;
 use DomainException;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 
 /**
  * [M3 - Người 3] Quy trình 2.1.18: xin và duyệt gia hạn nộp bài cho RIÊNG một học viên.
@@ -116,6 +118,47 @@ class ExtensionService
         }
 
         return $extension;
+    }
+
+    /** Học viên xóa yêu cầu gia hạn của chính mình khi còn Chờ duyệt; báo cho giáo viên biết */
+    public function cancel(AssignmentExtension $extension, User $student): void
+    {
+        abort_unless((int) $extension->user_id === (int) $student->id, 403);
+        if ($extension->status !== AssignmentExtension::PENDING) {
+            throw new DomainException('Chỉ xóa được yêu cầu gia hạn đang chờ duyệt.');
+        }
+
+        $extension->loadMissing('distribution.lessonSession.courseClass', 'distribution.assignment', 'distribution.teacher');
+        $distribution = $extension->distribution;
+
+        DB::transaction(function () use ($extension) {
+            // Thông báo "xin gia hạn" đã gửi cho giáo viên không còn yêu cầu để mở -> bỏ link
+            Notification::where('type', 'extension')
+                ->where('meta', 'like', '%"extension_id":' . (int) $extension->id . '%')
+                ->get()
+                ->filter(fn (Notification $n) => (int) ($n->meta['extension_id'] ?? 0) === (int) $extension->id)
+                ->each(function (Notification $n) {
+                    $n->meta = array_merge(is_array($n->meta) ? $n->meta : [], ['no_link' => true]);
+                    $n->save();
+                });
+            $extension->delete();
+        });
+
+        if ($extension->evidence_path) {
+            Storage::disk('local')->delete($extension->evidence_path);
+        }
+
+        if ($distribution?->teacher) {
+            $class = $distribution->lessonSession?->courseClass;
+            $this->notifications->send(
+                'Học viên đã hủy yêu cầu gia hạn',
+                "{$student->name}" . ($class ? " (lớp {$class->class_name})" : '') . " đã hủy yêu cầu gia hạn bài \"{$distribution->assignment?->title}\".",
+                $distribution->teacher,
+                $student->id,
+                'extension',
+                meta: ['no_link' => true]
+            );
+        }
     }
 
     public function approve(AssignmentExtension $extension, User $teacher, string $newDeadline): void

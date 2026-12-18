@@ -127,6 +127,7 @@
                 ['label' => 'Minh chứng', 'class' => 'text-center'],
                 ['label' => 'Trạng thái', 'class' => 'text-center'],
                 ['label' => 'Kết quả', 'class' => 'text-left'],
+                ['label' => 'Thao tác', 'class' => 'text-center'],
             ]">
                 @foreach($extensions as $ext)
                     @php
@@ -174,12 +175,36 @@
                                 <span class="text-slate-500">Đang chờ giáo viên xử lý</span>
                             @endif
                         </td>
+                        <td class="px-3 py-3 text-center">
+                            @if($ext->status === \App\Models\AssignmentExtension::PENDING)
+                                <x-button
+                                    type="button"
+                                    variant="danger"
+                                    size="xs"
+                                    data-action="{{ route('student.classes.extensions.destroy', [$class->id, $distribution->id, $ext->id]) }}"
+                                    @click="$dispatch('open-confirm-modal', { name: 'delete-extension', action: $el.dataset.action })"
+                                >
+                                    Xóa
+                                </x-button>
+                            @else
+                                —
+                            @endif
+                        </td>
                     </tr>
                 @endforeach
             </x-table>
         </x-card>
 
         <x-evidence-modal title="File minh chứng gia hạn" />
+        <x-confirm-modal
+            name="delete-extension"
+            method="DELETE"
+            variant="danger"
+            title="Xóa yêu cầu gia hạn"
+            message="Bạn có chắc muốn xóa yêu cầu gia hạn này? Giáo viên sẽ không xét yêu cầu này nữa và hạn nộp giữ nguyên như cũ."
+            confirm-text="Xóa yêu cầu"
+            cancel-text="Không"
+        />
     @endif
 </div>
 @endsection

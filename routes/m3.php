@@ -60,6 +60,7 @@ Route::middleware(['auth', 'role:student'])->prefix('student/classes/{class}')->
     Route::middleware('class.access')->group(function () {
         Route::get('assignments/{distribution}/extension', [StudentExtensionController::class, 'create'])->name('extensions.create');
         Route::post('assignments/{distribution}/extension', [StudentExtensionController::class, 'store'])->name('extensions.store');
+        Route::delete('assignments/{distribution}/extension/{extension}', [StudentExtensionController::class, 'destroy'])->name('extensions.destroy');
     });
 });
 

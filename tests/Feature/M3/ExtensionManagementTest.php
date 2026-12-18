@@ -185,6 +185,48 @@ class ExtensionManagementTest extends TestCase
         $this->assertFalse($service->canRequest($expiredDist, $this->studentOther));
     }
 
+    public function test_student_can_delete_own_pending_extension_request_only(): void
+    {
+        Storage::fake('local');
+        $this->actingAs($this->studentActive)
+            ->post(route('student.classes.extensions.store', [$this->classA, $this->distribution]), [
+                'desired_deadline' => now()->addDays(3)->format('Y-m-d\TH:i'),
+                'reason' => 'Em không kịp làm bài.',
+                'evidence' => UploadedFile::fake()->create('minh-chung.pdf', 100, 'application/pdf'),
+            ])->assertRedirect();
+        $extension = AssignmentExtension::firstOrFail();
+        $destroyUrl = route('student.classes.extensions.destroy', [$this->classA, $this->distribution, $extension]);
+
+        // Trang chi tiết có nút Xóa cho yêu cầu Chờ duyệt
+        $this->actingAs($this->studentActive)
+            ->get(route('student.classes.assignments.detail', [$this->classA, $this->distribution]))
+            ->assertOk()
+            ->assertSee($destroyUrl);
+
+        // Học viên khác không xóa được
+        $this->actingAs($this->studentOther)->delete($destroyUrl)->assertForbidden();
+        $this->assertDatabaseHas('assignment_extensions', ['id' => $extension->id]);
+
+        // Chủ yêu cầu xóa được, file minh chứng bị xóa, giáo viên nhận thông báo
+        $this->actingAs($this->studentActive)->delete($destroyUrl)
+            ->assertRedirect(route('student.classes.assignments.detail', [$this->classA, $this->distribution]))
+            ->assertSessionHas('success', 'Đã xóa yêu cầu gia hạn.');
+        $this->assertDatabaseMissing('assignment_extensions', ['id' => $extension->id]);
+        Storage::disk('local')->assertMissing($extension->evidence_path);
+        $this->assertTrue(Notification::where('title', 'Học viên đã hủy yêu cầu gia hạn')->exists());
+
+        // Yêu cầu đã xử lý (Đã duyệt) thì không xóa được
+        $approved = AssignmentExtension::create([
+            'reason' => 'Lý do khác', 'requested_at' => now(), 'desired_deadline' => now()->addDays(2),
+            'approved_deadline' => now()->addDays(2), 'status' => AssignmentExtension::APPROVED,
+            'assignment_distribution_id' => $this->distribution->id, 'user_id' => $this->studentActive->id,
+        ]);
+        $this->actingAs($this->studentActive)
+            ->delete(route('student.classes.extensions.destroy', [$this->classA, $this->distribution, $approved]))
+            ->assertSessionHas('error', 'Chỉ xóa được yêu cầu gia hạn đang chờ duyệt.');
+        $this->assertDatabaseHas('assignment_extensions', ['id' => $approved->id]);
+    }
+
     public function test_student_can_submit_extension_request_and_download_evidence_with_authorization(): void
     {
         $this->actingAs($this->studentActive)
