@@ -103,16 +103,13 @@ class ReservationService
             'resumed_at' => $passed ? today() : null,
         ]);
 
+        $fmt = fn ($v) => $v === null ? '—' : number_format((float) $v, 1);
+        $scoreText = "Listening {$fmt($skills[0])}, Reading {$fmt($skills[1])}, Writing {$fmt($skills[2])}, Speaking {$fmt($skills[3])}, Overall {$fmt($overall)}";
         $content = $passed
-            ? "Lớp {$class->class_name}: Điểm test lại Overall {$overall}. Kết quả: Tiếp tục học (bạn đã có thể vào lại lớp)."
-            : "Lớp {$class->class_name}: Điểm test lại Overall {$overall}. Kết quả: Hủy khỏi lớp, vui lòng liên hệ trung tâm để chuyển sang lớp học khác phù hợp.";
-        $this->notify(
-            $student,
-            'Kết quả test lại',
-            $content,
-            Auth::id(),
-            $passed ? ['class_id' => $class->id, 'target' => 'student_class'] : ['no_link' => true]
-        );
+            ? "Lớp {$class->class_name}: Điểm test lại: {$scoreText}. Kết quả: Tiếp tục học (bạn đã có thể vào lại lớp)."
+            : "Lớp {$class->class_name}: Điểm test lại: {$scoreText}. Kết quả: Hủy khỏi lớp, vui lòng liên hệ trung tâm để chuyển sang lớp học khác phù hợp.";
+        // Thông báo kết quả test lại chỉ để đọc, không kèm nút "Xem chi tiết"
+        $this->notify($student, 'Kết quả test lại', $content, Auth::id(), ['class_id' => $class->id, 'no_link' => true]);
 
         return $result;
     }

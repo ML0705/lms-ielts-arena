@@ -149,22 +149,30 @@
             <div class="md:col-span-8">
                 <x-card title="CHI TIẾT KẾT QUẢ HỌC TẬP" class="h-full">
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                        @include('student.classes.partials.summary-tile', [
-                            'label' => 'Điểm giữa khóa (Overall)',
-                            'value' => $row->midterm !== null ? number_format($row->midterm, 1) : '—',
-                            'tone' => $row->midterm !== null ? 'base' : 'muted',
-                            'icon' => 'chart',
-                            'deco' => 'ball',
-                            'decoColor' => $row->midterm !== null ? '#D4AF37' : '#E2D8C8',
-                        ])
-                        @include('student.classes.partials.summary-tile', [
-                            'label' => 'Điểm cuối khóa (Overall)',
-                            'value' => $hasFinal ? number_format($row->final, 1) : '—',
-                            'tone' => ! $hasFinal ? 'muted' : ($passed ? 'pass' : 'base'),
-                            'icon' => 'trophy',
-                            'deco' => 'ball',
-                            'decoColor' => ! $hasFinal ? '#E2D8C8' : ($passed ? '#C8102E' : '#B8A99A'),
-                        ])
+                        <button type="button" class="block w-full text-left rounded-2xl cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#C8102E]"
+                                x-data x-on:click="$dispatch('open-modal', 'skill-scores-midterm')" title="Bấm để xem điểm từng kỹ năng">
+                            @include('student.classes.partials.summary-tile', [
+                                'label' => 'Điểm giữa khóa (Overall)',
+                                'value' => $row->midterm !== null ? number_format($row->midterm, 1) : '—',
+                                'tone' => $row->midterm !== null ? 'base' : 'muted',
+                                'icon' => 'chart',
+                                'deco' => 'ball',
+                                'decoColor' => $row->midterm !== null ? '#D4AF37' : '#E2D8C8',
+                                'note' => 'Bấm để xem điểm từng kỹ năng ›',
+                            ])
+                        </button>
+                        <button type="button" class="block w-full text-left rounded-2xl cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#C8102E]"
+                                x-data x-on:click="$dispatch('open-modal', 'skill-scores-final')" title="Bấm để xem điểm từng kỹ năng">
+                            @include('student.classes.partials.summary-tile', [
+                                'label' => 'Điểm cuối khóa (Overall)',
+                                'value' => $hasFinal ? number_format($row->final, 1) : '—',
+                                'tone' => ! $hasFinal ? 'muted' : ($passed ? 'pass' : 'base'),
+                                'icon' => 'trophy',
+                                'deco' => 'ball',
+                                'decoColor' => ! $hasFinal ? '#E2D8C8' : ($passed ? '#C8102E' : '#B8A99A'),
+                                'note' => 'Bấm để xem điểm từng kỹ năng ›',
+                            ])
+                        </button>
                         @include('student.classes.partials.summary-tile', [
                             'label' => 'Tổng số buổi nghỉ',
                             'value' => $row->total_absent . ' buổi',
@@ -209,6 +217,48 @@
                 </x-card>
             </div>
         </div>
+
+        {{-- Chi tiết điểm từng kỹ năng khi bấm vào ô Điểm giữa khóa / cuối khóa --}}
+        @foreach ([
+            ['name' => 'skill-scores-midterm', 'title' => 'Điểm giữa khóa theo kỹ năng', 'prefix' => 'gk', 'overall' => $row->midterm],
+            ['name' => 'skill-scores-final', 'title' => 'Điểm cuối khóa theo kỹ năng', 'prefix' => 'ck', 'overall' => $row->final],
+        ] as $modal)
+            <x-modal :name="$modal['name']" maxWidth="md">
+                <div class="p-6">
+                    <div class="flex items-start justify-between gap-4">
+                        <h3 class="text-base font-bold text-slate-800">{{ $modal['title'] }}</h3>
+                        <button type="button" class="text-slate-400 hover:text-slate-600 text-xl leading-none" x-on:click="$dispatch('close-modal', '{{ $modal['name'] }}')" aria-label="Đóng">&times;</button>
+                    </div>
+                    <table class="mt-4 w-full text-sm">
+                        <thead>
+                            <tr class="text-left text-xs uppercase text-slate-500 border-b border-slate-200">
+                                <th class="py-2 font-semibold">Kỹ năng</th>
+                                <th class="py-2 font-semibold text-center">Điểm</th>
+                                <th class="py-2 font-semibold text-center">Mục tiêu</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-100">
+                            @foreach (['listening' => 'Listening', 'reading' => 'Reading', 'writing' => 'Writing', 'speaking' => 'Speaking'] as $skillKey => $skillLabel)
+                                @php $score = $row->{$modal['prefix'] . '_' . $skillKey}; $skillTarget = $courseTargets['skills'][$skillKey]['target'] ?? null; @endphp
+                                <tr>
+                                    <td class="py-2.5 text-slate-700">{{ $skillLabel }}</td>
+                                    <td class="py-2.5 text-center font-semibold {{ $score === null ? 'text-stone-400' : ($skillTarget !== null && $score < $skillTarget ? 'text-amber-700' : 'text-slate-800') }}">{{ $score !== null ? number_format($score, 1) : '—' }}</td>
+                                    <td class="py-2.5 text-center text-slate-500">{{ $skillTarget !== null ? number_format($skillTarget, 1) : '—' }}</td>
+                                </tr>
+                            @endforeach
+                            <tr class="bg-red-50/60">
+                                <td class="py-2.5 font-bold text-slate-800">Overall</td>
+                                <td class="py-2.5 text-center font-extrabold text-[#C8102E]">{{ $modal['overall'] !== null ? number_format($modal['overall'], 1) : '—' }}</td>
+                                <td class="py-2.5 text-center text-slate-500">{{ $targetOverall !== null ? number_format($targetOverall, 1) : '—' }}</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                    @if ($modal['overall'] === null)
+                        <p class="mt-3 text-xs text-slate-500">Chưa có điểm cho kỳ kiểm tra này.</p>
+                    @endif
+                </div>
+            </x-modal>
+        @endforeach
     @endif
 </div>
 @endsection

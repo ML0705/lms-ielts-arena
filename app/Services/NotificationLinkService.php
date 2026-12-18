@@ -255,12 +255,8 @@ class NotificationLinkService
             $classId ??= (int) $sub->assignmentDistribution?->lessonSession?->course_class_id ?: null;
         }
 
-        // Bảo lưu / Hủy khỏi lớp -> không link; chỉ link khi Test lại đạt (target = student_class)
+        // Bảo lưu / Hủy khỏi lớp / Kết quả test lại -> chỉ để đọc, không kèm nút link
         if ($type === 'reservation') {
-            if (($meta['target'] ?? null) === 'student_class' && $classId && $user->isStudent()) {
-                return $this->studentClassLink($classId, $user, $context, 'Vào lớp học');
-            }
-
             return null;
         }
 
