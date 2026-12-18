@@ -90,6 +90,7 @@
                     $hasChildErrors = collect($groupQuestionIndices)->contains(fn ($qIdx) => ! empty($itemErrors["question.$qIdx"]));
                     $passageHasError = ! empty($pErrors);
                     $passageCode = $passage['code'] ?? ('P' . ($pIdx + 1));
+                    $passageCodeLabel = trim((string) $passageCode) !== '' ? $passageCode : 'chưa có mã';
                 @endphp
                 <div
                     id="passage-group-{{ $pIdx }}"
@@ -98,7 +99,7 @@
                     <div class="px-5 py-3 border-b {{ $passageHasError ? 'border-red-200 bg-red-100/70' : 'border-slate-200 bg-slate-50' }} flex flex-wrap items-center justify-between gap-2">
                         <div class="flex items-center gap-2">
                             <span class="text-sm font-bold text-slate-800">
-                                Đoạn văn #{{ $pIdx + 1 }} ({{ $passageCode }})
+                                Đoạn văn #{{ $pIdx + 1 }} ({{ $passageCodeLabel }})
                             </span>
                             @if ($passageHasError)
                                 <x-badge variant="danger">Đoạn văn có lỗi</x-badge>
@@ -207,7 +208,7 @@
                         {{-- Các câu hỏi thuộc đoạn văn này --}}
                         <div class="border-t border-slate-200 pt-4 space-y-3">
                             <div class="text-xs font-bold uppercase tracking-wider text-slate-600">
-                                Câu hỏi thuộc đoạn {{ $passageCode }}
+                                Câu hỏi thuộc đoạn {{ $passageCodeLabel }}
                             </div>
                             <div id="passage-questions-{{ $pIdx }}" class="space-y-3">
                                 @foreach ($groupQuestionIndices as $qIdx)

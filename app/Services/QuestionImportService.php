@@ -104,7 +104,10 @@ class QuestionImportService
             }
 
             if (! $hasPassageRef) {
-                $errors["question.$i"][] = 'Câu hỏi không tham chiếu tới mã đoạn văn hợp lệ nào.';
+                $refCode = trim((string) ($q['passage_code'] ?? ''));
+                $errors["question.$i"][] = $refCode !== ''
+                    ? "Mã đoạn \"{$refCode}\" không khớp với đoạn văn nào (kiểm tra lại mã đoạn của câu hỏi hoặc của đoạn văn)."
+                    : 'Câu hỏi không tham chiếu tới mã đoạn văn hợp lệ nào.';
             }
 
             if (trim((string) ($q['text'] ?? '')) === '') {
@@ -288,7 +291,9 @@ class QuestionImportService
 
         foreach (array_values($rawPassages) as $idx => $p) {
             $order = $idx + 1;
-            $code = trim((string) ($p['code'] ?? ('P' . $order)));
+            // Ô mã đoạn bị xóa trống (gửi lên là null/'') phải giữ trống để báo lỗi "Thiếu mã đoạn văn",
+            // chỉ tự sinh "P{n}" khi dữ liệu hoàn toàn không có trường mã đoạn.
+            $code = array_key_exists('code', $p) ? trim((string) $p['code']) : 'P' . $order;
             if ($code !== '') {
                 $codeToOrder[mb_strtolower($code)] = $order;
             }
