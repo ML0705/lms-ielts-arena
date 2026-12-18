@@ -355,9 +355,10 @@ class UserAndClassSeeder extends Seeder
     // =====================================================================
     private function seedMaterials(): void
     {
+        // Chỉ giảng viên phụ trách lớp được tải tài liệu lên; trợ lý lớp học chỉ xem/tải về
         $files = [
             [3, 2, 'Cẩm nang chiến thuật IELTS Reading & Listening Band 7.0+', 'uploads/materials/demo_cam_nang_reading_listening.pdf'],
-            [3, 3, 'Từ vựng chủ đề Environment & Technology', 'uploads/materials/demo_tu_vung_chu_de.pdf'],
+            [3, 2, 'Từ vựng chủ đề Environment & Technology', 'uploads/materials/demo_tu_vung_chu_de.pdf'],
             [4, 10, 'Cấu trúc Writing Task 1 - Biểu đồ', 'uploads/materials/demo_writing_task1.pdf'],
             [1, 2, 'Ngữ pháp nền tảng cho IELTS', 'uploads/materials/demo_ngu_phap_nen_tang.pdf'],
             [2, 9, 'Bộ đề Listening luyện tập Section 1 - 4', 'uploads/materials/demo_listening_sections.pdf'],
