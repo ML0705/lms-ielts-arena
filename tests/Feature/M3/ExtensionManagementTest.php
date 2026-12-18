@@ -407,32 +407,34 @@ class ExtensionManagementTest extends TestCase
             ->assertRedirect($indexUrl)
             ->assertSessionHas('error');
 
-        // Duyệt với hạn không hợp lệ (<= hạn hiện tại hoặc > ngày kết thúc lớp) -> báo lỗi ở approved_deadline
+        // Hạn học viên xin không hợp lệ (sau ngày kết thúc lớp) -> không duyệt được, báo lỗi ở approved_deadline
+        $validDesired = $extension->desired_deadline->copy();
+        $extension->update(['desired_deadline' => now()->addDays(25)]);
         $this->actingAs($this->teacherA)
             ->from($indexUrl)
-            ->post(route('teacher.classes.extensions.approve', [$this->classA, $extension]), [
-                'approved_deadline' => now()->addHours(5)->format('Y-m-d\TH:i'),
-            ])
+            ->post(route('teacher.classes.extensions.approve', [$this->classA, $extension]))
             ->assertRedirect($indexUrl)
             ->assertSessionHasErrors('approved_deadline');
+        $this->assertSame(AssignmentExtension::PENDING, $extension->fresh()->status);
+        $extension->update(['desired_deadline' => $validDesired]);
 
+        // Trang duyệt không còn ô nhập hạn nộp mới
+        $this->actingAs($this->teacherA)
+            ->get($indexUrl)
+            ->assertOk()
+            ->assertDontSee('name="approved_deadline"', false)
+            ->assertSee('Hạn nộp mới tự động theo hạn học viên xin');
+
+        // Duyệt hợp lệ: hạn nộp mới tự động = hạn học viên xin (+5 ngày), giá trị gửi kèm (+6 ngày) bị bỏ qua
+        $newDeadline = $extension->fresh()->desired_deadline;
         $this->actingAs($this->teacherA)
             ->from($indexUrl)
             ->post(route('teacher.classes.extensions.approve', [$this->classA, $extension]), [
-                'approved_deadline' => now()->addDays(25)->format('Y-m-d\TH:i'),
-            ])
-            ->assertRedirect($indexUrl)
-            ->assertSessionHasErrors('approved_deadline');
-
-        // Duyệt hợp lệ (giáo viên chỉnh hạn từ +5 ngày sang +6 ngày)
-        $newDeadline = now()->addDays(6)->startOfMinute();
-        $this->actingAs($this->teacherA)
-            ->from($indexUrl)
-            ->post(route('teacher.classes.extensions.approve', [$this->classA, $extension]), [
-                'approved_deadline' => $newDeadline->format('Y-m-d\TH:i'),
+                'approved_deadline' => now()->addDays(6)->format('Y-m-d\TH:i'),
             ])
             ->assertRedirect($indexUrl)
             ->assertSessionHas('success', 'Duyệt gia hạn thành công');
+        $this->assertTrue($extension->fresh()->approved_deadline->equalTo($newDeadline));
 
         $extension->refresh();
         $this->assertSame(AssignmentExtension::APPROVED, $extension->status);

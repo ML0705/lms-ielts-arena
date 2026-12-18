@@ -36,7 +36,8 @@ class ExtensionController extends Controller
     public function approve(ExtensionDecisionRequest $request, CourseClass $class, AssignmentExtension $extension)
     {
         return $this->decide($class, $extension,
-            fn () => $this->extensions->approve($extension, Auth::user(), $request->validated('approved_deadline')),
+            // Hạn nộp mới = hạn học viên xin trong yêu cầu gia hạn
+            fn () => $this->extensions->approve($extension, Auth::user(), (string) $extension->desired_deadline),
             'Duyệt gia hạn thành công');
     }
 

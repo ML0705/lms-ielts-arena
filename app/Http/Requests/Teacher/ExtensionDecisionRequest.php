@@ -8,7 +8,7 @@ use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Carbon;
 use Illuminate\Validation\Validator;
 
-// [M3 - Người 3] Duyệt (cần hạn mới) hoặc từ chối (cần lý do) yêu cầu gia hạn (2.1.18)
+// [M3 - Người 3] Duyệt (hạn mới = hạn học viên xin, không sửa được) hoặc từ chối (cần lý do) yêu cầu gia hạn (2.1.18)
 class ExtensionDecisionRequest extends FormRequest
 {
     public function authorize(): bool
@@ -19,7 +19,7 @@ class ExtensionDecisionRequest extends FormRequest
     public function rules(): array
     {
         return $this->routeIs('*.approve')
-            ? ['approved_deadline' => ['required', 'date']]
+            ? []
             : ['reject_reason' => ['required', 'string', 'max:2000']];
     }
 
@@ -40,10 +40,6 @@ class ExtensionDecisionRequest extends FormRequest
         }
 
         $validator->after(function (Validator $validator) {
-            if ($validator->errors()->has('approved_deadline')) {
-                return;
-            }
-
             $extension = $this->route('extension');
             $teacher = $this->user();
             if (! $extension instanceof AssignmentExtension || ! $teacher) {
@@ -59,15 +55,20 @@ class ExtensionDecisionRequest extends FormRequest
             $distribution = $extension->distribution;
             $class = $distribution->lessonSession?->courseClass;
             $current = app(DeadlineService::class)->forStudent($distribution, $extension->user_id);
-            $deadline = Carbon::parse($this->input('approved_deadline'));
+            // Hạn nộp mới tự động lấy theo hạn học viên xin trong yêu cầu gia hạn (giảng viên không sửa)
+            if (! $extension->desired_deadline) {
+                $validator->errors()->add('approved_deadline', 'Yêu cầu gia hạn không có hạn học viên xin, vui lòng từ chối yêu cầu này.');
+                return;
+            }
+            $deadline = Carbon::parse($extension->desired_deadline);
 
             if (($current && $deadline->lte($current)) || $deadline->lte(now())) {
-                $validator->errors()->add('approved_deadline', 'Hạn nộp mới phải sau hạn nộp hiện tại và sau thời điểm hiện tại.');
+                $validator->errors()->add('approved_deadline', 'Hạn học viên xin đã qua hoặc không sau hạn nộp hiện tại nên không thể duyệt, vui lòng từ chối yêu cầu này.');
                 return;
             }
 
             if ($class?->end_date && $deadline->gt(Carbon::parse($class->end_date)->endOfDay())) {
-                $validator->errors()->add('approved_deadline', 'Hạn nộp mới không được sau ngày kết thúc lớp.');
+                $validator->errors()->add('approved_deadline', 'Hạn học viên xin sau ngày kết thúc lớp nên không thể duyệt, vui lòng từ chối yêu cầu này.');
             }
         });
     }

@@ -213,19 +213,19 @@
                     </div>
 
                     <div>
-                        <label for="approve_deadline_input" class="block text-sm font-semibold text-slate-700 mb-1.5">
-                            Hạn nộp mới <span class="text-red-600">*</span>
+                        <label for="approve_deadline_display" class="block text-sm font-semibold text-slate-700 mb-1.5">
+                            Hạn nộp mới
                         </label>
                         <input
-                            id="approve_deadline_input"
-                            type="datetime-local"
-                            name="approved_deadline"
-                            x-model="approvedDeadline"
-                            required
-                            class="w-full rounded-lg border text-sm shadow-sm px-3 py-2 focus:outline-none focus:ring-2"
-                            :class="approveError ? 'border-red-500 text-red-900 focus:border-red-500 focus:ring-red-200' : 'border-slate-300 text-slate-800 focus:border-[#C8102E] focus:ring-red-100'"
+                            id="approve_deadline_display"
+                            type="text"
+                            :value="active?.desiredDeadlineDisplay"
+                            readonly
+                            disabled
+                            class="w-full rounded-lg border text-sm font-semibold shadow-sm px-3 py-2 bg-slate-100 cursor-not-allowed"
+                            :class="approveError ? 'border-red-500 text-red-900' : 'border-slate-300 text-slate-700'"
                         >
-                        <p class="mt-1 text-xs text-slate-500">Hạn mới phải sau hạn nộp hiện tại, sau thời điểm hiện tại và không sau ngày kết thúc lớp.</p>
+                        <p class="mt-1 text-xs text-slate-500">Hạn nộp mới tự động theo hạn học viên xin, không chỉnh sửa được. Nếu không đồng ý với hạn này, vui lòng từ chối yêu cầu.</p>
                         <p x-show="approveError" x-text="approveError" class="mt-1 text-xs font-medium text-red-600"></p>
                     </div>
                 </div>
