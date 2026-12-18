@@ -20,6 +20,7 @@ use Illuminate\Support\Facades\Schema;
  *  - Chỉ giao cho lớp giáo viên phụ trách và chưa kết thúc.
  *  - Loại bài tập chọn lúc giao (chỉ 1: Bài tập về nhà, 2: Bài tập trên lớp).
  *  - Kiểm tra open_time < close_time và (close_time - open_time) >= duration_minutes.
+ *  - Thời gian mở bài / đóng bài không được ở trong quá khứ.
  *  - Số lần làm lại: nhập số >= 1 hoặc chọn "Không giới hạn" (lưu max_attempts = 0).
  *  - Nếu đã đến open_time: kích hoạt ngay ("Đang mở"), gửi thông báo tài khoản + email.
  *  - Nếu chưa đến open_time: lưu trạng thái "Chưa mở", chờ kích hoạt khi đến thời gian mở.
@@ -177,6 +178,11 @@ class AssignmentDistributionService
             try {
                 $openTime = Carbon::parse($openRaw);
                 $closeTime = Carbon::parse($closeRaw);
+
+                // Không cho chọn thời gian mở bài trong quá khứ (chừa 5 phút cho bước xác nhận giao bài)
+                if ($openTime->lt(now()->subMinutes(5)->startOfMinute())) {
+                    $errors['open_time'] = 'Thời gian mở bài không được ở trong quá khứ.';
+                }
 
                 if ($closeTime->lte(now())) {
                     $errors['close_time'] = 'Thời gian đóng bài phải sau thời điểm hiện tại.';

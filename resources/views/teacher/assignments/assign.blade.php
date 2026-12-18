@@ -96,6 +96,27 @@
                         maxAttempts: @js((string) old('max_attempts', '1')),
                         checking: false,
                         confirmOpen: false,
+                        nowMin: '',
+                        refreshNowMin() {
+                            // Giá trị nhỏ nhất cho ô ngày giờ = thời điểm hiện tại (không cho chọn quá khứ)
+                            const d = new Date();
+                            const pad = (n) => String(n).padStart(2, '0');
+                            this.nowMin = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+                        },
+                        get closeMin() {
+                            return this.openTime && this.openTime > this.nowMin ? this.openTime : this.nowMin;
+                        },
+                        checkPastTimes() {
+                            this.refreshNowMin();
+                            const errors = {};
+                            if (this.openTime && this.openTime < this.nowMin) {
+                                errors.open_time = ['Thời gian mở bài không được ở trong quá khứ.'];
+                            }
+                            if (this.closeTime && this.closeTime < this.nowMin) {
+                                errors.close_time = ['Thời gian đóng bài không được ở trong quá khứ.'];
+                            }
+                            return errors;
+                        },
                         clientErrors: {},
                         errorList: [],
                         formatDateTime(val) {
@@ -111,6 +132,14 @@
                         async validateAndConfirm() {
                             this.clientErrors = {};
                             this.errorList = [];
+
+                            const pastErrors = this.checkPastTimes();
+                            if (Object.keys(pastErrors).length > 0) {
+                                this.clientErrors = pastErrors;
+                                this.errorList = Object.values(pastErrors).flat();
+                                return;
+                            }
+
                             this.checking = true;
 
                             try {
@@ -147,6 +176,7 @@
                         }
                     }"
                     x-on:keydown.escape.window="confirmOpen = false"
+                    x-init="refreshNowMin()"
                 >
                     <x-card title="BƯỚC 2: CẤU HÌNH GIAO BÀI">
                         <x-slot:actions>
@@ -261,9 +291,11 @@
                                         type="datetime-local"
                                         name="open_time"
                                         x-model="openTime"
+                                        :min="nowMin"
+                                        @focus="refreshNowMin()"
                                         class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 shadow-sm focus:border-[#C8102E] focus:outline-none focus:ring-2 focus:ring-red-100"
                                     >
-                                    <p class="mt-1 text-[11px] text-slate-500">Nếu ≤ hiện tại, bài tập sẽ mở ngay sau khi giao.</p>
+                                    <p class="mt-1 text-[11px] text-slate-500">Không được chọn thời điểm trong quá khứ. Chọn đúng thời điểm hiện tại thì bài tập mở ngay sau khi giao.</p>
                                     @error('open_time')
                                         <p class="mt-1 text-xs font-medium text-red-600">{{ $message }}</p>
                                     @enderror
@@ -279,6 +311,8 @@
                                         type="datetime-local"
                                         name="close_time"
                                         x-model="closeTime"
+                                        :min="closeMin"
+                                        @focus="refreshNowMin()"
                                         class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 shadow-sm focus:border-[#C8102E] focus:outline-none focus:ring-2 focus:ring-red-100"
                                     >
                                     @error('close_time')

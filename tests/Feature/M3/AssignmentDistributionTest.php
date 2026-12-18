@@ -260,6 +260,22 @@ class AssignmentDistributionTest extends TestCase
         $res3->assertStatus(422)
             ->assertJsonValidationErrors(['lesson_session_id']);
 
+        // Thời gian mở bài nằm trong quá khứ
+        $res4 = $this->actingAs($this->teacherA)->postJson(
+            route('teacher.assignments.assign.validate', $this->exam->id),
+            [
+                'course_class_id'    => $this->classA->id,
+                'assignment_type_id' => 1,
+                'lesson_session_id'  => $this->sessionA1->id,
+                'open_time'          => now()->subDays(7)->format('Y-m-d\TH:i'),
+                'close_time'         => now()->addHours(3)->format('Y-m-d\TH:i'),
+                'duration_minutes'   => 45,
+                'max_attempts'       => 1,
+            ]
+        );
+        $res4->assertStatus(422)
+            ->assertJsonValidationErrors(['open_time' => 'Thời gian mở bài không được ở trong quá khứ.']);
+
         // Hợp lệ -> 200 JSON để mở popup xác nhận (HĐ11)
         $resOk = $this->actingAs($this->teacherA)->postJson(
             route('teacher.assignments.assign.validate', $this->exam->id),
