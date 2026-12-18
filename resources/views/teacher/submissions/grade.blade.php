@@ -193,7 +193,7 @@
 
             {{-- Cột phải: Panel điểm tổng hợp --}}
             <div class="lg:col-span-4 lg:sticky lg:top-20">
-                <x-card title="Điểm số thành phần &amp; Nhận xét">
+                <x-card title="Điểm số thành phần & Nhận xét">
                     <div class="space-y-4">
                         <div class="grid grid-cols-2 gap-3">
                             <div class="rounded-lg bg-slate-50 border border-slate-200 p-3">

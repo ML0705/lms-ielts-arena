@@ -121,7 +121,7 @@
                 </div>
             </x-card>
 
-            <x-card title="Chuyên cần &amp; Hoàn thành bài tập" subtitle="So sánh với ngưỡng đảm bảo chất lượng đầu ra">
+            <x-card title="Chuyên cần & Hoàn thành bài tập" subtitle="So sánh với ngưỡng đảm bảo chất lượng đầu ra">
                 <div class="h-72">
                     <canvas id="studentDisciplineChart"></canvas>
                 </div>
